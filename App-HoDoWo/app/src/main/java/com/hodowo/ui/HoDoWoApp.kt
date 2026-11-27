@@ -165,7 +165,7 @@ fun HoDoWoApp(
             sellerRating = sellerRating,
             onBack = { selectedSellerProfile = null },
             onChatWithSeller = {
-                messagesViewModel.contactSeller("", false)
+                messagesViewModel.loadInbox()
                 selectedSellerProfile = null
                 showMessages = true
                 currentTab = AppNavTab.MARKET
