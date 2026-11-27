@@ -31,8 +31,7 @@ import com.hodowo.viewmodel.ListingStatus
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays user info, chat action, and posted second-hand listings without private controls,
- * edit buttons, owned appliances, or sign out.
+ * Displays user info, chat action with specific listing context, and posted second-hand listings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +39,7 @@ fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
     onBack: () -> Unit,
-    onChatWithSeller: () -> Unit = {},
+    onChatWithSeller: (String) -> Unit = {},
     onOpenListing: (Listing) -> Unit = {}
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
@@ -123,9 +122,9 @@ fun PublicProfileScreen(
                             }
                         }
 
-                        // Chat with seller action button
+                        // Chat with seller action button passing the primary listing ID
                         Button(
-                            onClick = onChatWithSeller,
+                            onClick = { onChatWithSeller(listings.firstOrNull()?.id ?: "pub-1") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             shape = RoundedCornerShape(12.dp)
