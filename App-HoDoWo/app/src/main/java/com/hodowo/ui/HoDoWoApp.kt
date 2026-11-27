@@ -175,9 +175,9 @@ fun HoDoWoApp(
                 currentTab = AppNavTab.MARKET
             },
             onOpenListing = { listing ->
-                selectedSellerProfile = null
-                currentTab = AppNavTab.MARKET
                 selectedMarketProduct = listing.toMarketplaceProduct()
+                currentTab = AppNavTab.MARKET
+                selectedSellerProfile = null
             }
         )
         return@HoDoWoApp
