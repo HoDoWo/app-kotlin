@@ -34,7 +34,7 @@ import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays real user info, direct chat action, and real marketplace listings posted by this seller.
+ * Displays user info, direct chat action, and strictly the listings posted by this specific seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,8 +48,8 @@ fun PublicProfileScreen(
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
     val allProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
+    // Strictly filter products by sellerName
     val sellerProducts = allProducts.filter { it.sellerName.equals(sellerName, ignoreCase = true) }
-        .ifEmpty { allProducts.filter { it.type == "used" }.ifEmpty { allProducts } }
 
     Scaffold(
         topBar = {
@@ -131,7 +131,7 @@ fun PublicProfileScreen(
                     }
                 }
 
-                // 2. REAL LISTINGS POSTED BY SELLER
+                // 2. STRICTLY LISTINGS POSTED BY SELLER
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Listings by $sellerName",
