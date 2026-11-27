@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
@@ -97,7 +98,9 @@ fun ProductDetailScreen(
     /** "Buy now" put the product in the cart: show the cart to pay. */
     onOpenCart: () -> Unit = {},
     /** Second-hand listings: message the seller, or make an offer (true). Null hides the buttons. */
-    onContactSeller: ((makeOffer: Boolean) -> Unit)? = null
+    onContactSeller: ((makeOffer: Boolean) -> Unit)? = null,
+    /** Opens the public profile of the community seller (#250). */
+    onOpenSellerProfile: ((String, Double?) -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -172,7 +175,7 @@ fun ProductDetailScreen(
                 }
                 state.product != null -> {
                     AdaptiveContent(maxWidth = 1000.dp) {
-                        ProductDetailContent(product = state.product!!, onContactSeller = onContactSeller) {
+                        ProductDetailContent(product = state.product!!, onContactSeller = onContactSeller, onOpenSellerProfile = onOpenSellerProfile) {
                             Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                                 if (reviewsViewModel != null && reviewsState != null) {
                                     ProductReviewsSection(state = reviewsState, viewModel = reviewsViewModel)
@@ -207,6 +210,7 @@ fun ProductDetailScreen(
 private fun ProductDetailContent(
     product: ProductDetail,
     onContactSeller: ((makeOffer: Boolean) -> Unit)? = null,
+    onOpenSellerProfile: ((String, Double?) -> Unit)? = null,
     forum: @Composable () -> Unit = {}
 ) {
     Column(
@@ -257,7 +261,7 @@ private fun ProductDetailContent(
 
         when (product) {
             is ProductDetail.New -> NewProductSections(product)
-            is ProductDetail.SecondHand -> SecondHandSection(product, onContactSeller)
+            is ProductDetail.SecondHand -> SecondHandSection(product, onContactSeller, onOpenSellerProfile)
             is ProductDetail.Part -> PartSection(product)
         }
 
@@ -496,7 +500,11 @@ private fun StarRow(rating: Int) {
 // ---------- Second-hand ----------
 
 @Composable
-private fun SecondHandSection(product: ProductDetail.SecondHand, onContactSeller: ((makeOffer: Boolean) -> Unit)?) {
+private fun SecondHandSection(
+    product: ProductDetail.SecondHand,
+    onContactSeller: ((makeOffer: Boolean) -> Unit)? = null,
+    onOpenSellerProfile: ((String, Double?) -> Unit)? = null
+) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = RoundedCornerShape(12.dp),
@@ -514,13 +522,28 @@ private fun SecondHandSection(product: ProductDetail.SecondHand, onContactSeller
                 Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Text(text = product.location, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = if (onOpenSellerProfile != null) {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenSellerProfile(product.sellerName, product.sellerRating) }
+                        .padding(vertical = 4.dp)
+                } else Modifier
+            ) {
                 Icon(Icons.Outlined.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Text(
                     text = "Sold by ${product.sellerName}" + (product.sellerRating?.let { " · $it★" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (onOpenSellerProfile != null) Primary else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (onOpenSellerProfile != null) FontWeight.SemiBold else FontWeight.Normal
                 )
+                if (onOpenSellerProfile != null) {
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Default.ChevronRight, contentDescription = "View profile", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
             }
             if (onContactSeller != null) {
                 // Like Vinted: ask the seller, or propose a price they can accept.
