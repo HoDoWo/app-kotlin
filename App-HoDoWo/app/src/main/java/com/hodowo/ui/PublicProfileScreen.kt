@@ -45,14 +45,25 @@ fun PublicProfileScreen(
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
     val listings = listOf(
         Listing(
-            id = "pub-1",
-            title = "$sellerName's Verified Offering",
-            description = "Verified second-hand listing offered by $sellerName.",
+            id = "demo-used-1",
+            title = "Philips Airfryer XL (Like New)",
+            description = "Original basket and manual included. Light scuffs on the base, works perfectly.",
             condition = "Like new",
-            priceLabel = "$95.00",
+            priceLabel = "$45.00",
             status = ListingStatus.ACTIVE,
             inquiryCount = 2,
-            postedAgo = "1d ago"
+            postedAgo = "4d ago",
+            imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuA2PRiUn1zjW5KahamBuKidyFxYNSJunvClw_7mq8byBMOctbXd0uQPd8vtI428xZAIzaviNaSmINuVsEfVT_MKs_kZQkBuyhNqoV0FLGiHXsAAR1L1drpdoXKpb7ceXHMr4Fm2vzAVhYNcrVs6viHI0re4EuzXYQLgR8O5_4iepXK52RIOop-N4DeFMNLz3JMns87DR-bO-JCycTr9-aQXcxSLL3WuF0pnGaxZ84I"
+        ),
+        Listing(
+            id = "demo-used-2",
+            title = "De'Longhi Dedica Espresso Machine",
+            description = "Refurbished pump, descaled recently. Makes exceptional espresso.",
+            condition = "Refurbished",
+            priceLabel = "$85.00",
+            status = ListingStatus.ACTIVE,
+            inquiryCount = 5,
+            postedAgo = "1w ago"
         )
     )
 
@@ -179,13 +190,22 @@ private fun PublicListingCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.size(54.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Sell, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            if (!listing.imageUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = imageData(listing.imageUrl),
+                    contentDescription = listing.title,
+                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.size(54.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Sell, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                    }
                 }
             }
 
