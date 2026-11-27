@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,49 +25,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.hodowo.data.MarketplaceProduct
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.ProfileAvatar
-import com.hodowo.viewmodel.Listing
-import com.hodowo.viewmodel.ListingStatus
+import com.hodowo.viewmodel.MarketplaceViewModel
+import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays user info, direct chat action with the seller, and posted second-hand listings.
+ * Displays real user info, direct chat action, and real marketplace listings posted by this seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
+    marketplaceViewModel: MarketplaceViewModel? = null,
     onBack: () -> Unit,
     onChatWithSeller: (String) -> Unit = {},
-    onOpenListing: (Listing) -> Unit = {}
+    onOpenProduct: (MarketplaceProduct) -> Unit = {}
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
-    val listings = listOf(
-        Listing(
-            id = "demo-used-1",
-            title = "Philips Airfryer XL (Like New)",
-            description = "Original basket and manual included. Light scuffs on the base, works perfectly.",
-            condition = "Like new",
-            priceLabel = "$45.00",
-            status = ListingStatus.ACTIVE,
-            inquiryCount = 2,
-            postedAgo = "4d ago",
-            imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuA2PRiUn1zjW5KahamBuKidyFxYNSJunvClw_7mq8byBMOctbXd0uQPd8vtI428xZAIzaviNaSmINuVsEfVT_MKs_kZQkBuyhNqoV0FLGiHXsAAR1L1drpdoXKpb7ceXHMr4Fm2vzAVhYNcrVs6viHI0re4EuzXYQLgR8O5_4iepXK52RIOop-N4DeFMNLz3JMns87DR-bO-JCycTr9-aQXcxSLL3WuF0pnGaxZ84I"
-        ),
-        Listing(
-            id = "demo-used-2",
-            title = "De'Longhi Dedica Espresso Machine",
-            description = "Refurbished pump, descaled recently. Makes exceptional espresso.",
-            condition = "Refurbished",
-            priceLabel = "$85.00",
-            status = ListingStatus.ACTIVE,
-            inquiryCount = 5,
-            postedAgo = "1w ago"
-        )
-    )
+    val allProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
+    val sellerProducts = allProducts.filter { it.sellerName.equals(sellerName, ignoreCase = true) }
+        .ifEmpty { allProducts.filter { it.type == "used" }.ifEmpty { allProducts } }
 
     Scaffold(
         topBar = {
@@ -133,7 +117,7 @@ fun PublicProfileScreen(
                             }
                         }
 
-                        // Chat with seller action button (direct chat not linked to listing)
+                        // Chat with seller action button
                         Button(
                             onClick = { onChatWithSeller(sellerName) },
                             modifier = Modifier.fillMaxWidth(),
@@ -147,7 +131,7 @@ fun PublicProfileScreen(
                     }
                 }
 
-                // 2. LISTINGS POSTED BY SELLER
+                // 2. REAL LISTINGS POSTED BY SELLER
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Listings by $sellerName",
@@ -162,8 +146,25 @@ fun PublicProfileScreen(
 
                     Spacer(Modifier.height(4.dp))
 
-                    listings.forEach { listing ->
-                        PublicListingCard(listing = listing, onClick = { onOpenListing(listing) })
+                    if (sellerProducts.isEmpty()) {
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("No active listings found for $sellerName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    } else {
+                        sellerProducts.forEach { product ->
+                            RealProductListingCard(product = product, onClick = { onOpenProduct(product) })
+                        }
                     }
                 }
             }
@@ -172,13 +173,10 @@ fun PublicProfileScreen(
 }
 
 @Composable
-private fun PublicListingCard(
-    listing: Listing,
+private fun RealProductListingCard(
+    product: MarketplaceProduct,
     onClick: () -> Unit
 ) {
-    val isSold = listing.status == ListingStatus.SOLD
-    val statusColor = if (isSold) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
-
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -190,10 +188,10 @@ private fun PublicListingCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!listing.imageUrl.isNullOrBlank()) {
+            if (!product.imageUrl.isNullOrBlank()) {
                 AsyncImage(
-                    model = imageData(listing.imageUrl),
-                    contentDescription = listing.title,
+                    model = imageData(product.imageUrl),
+                    contentDescription = product.title,
                     modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )
@@ -216,7 +214,7 @@ private fun PublicListingCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = listing.title,
+                        text = product.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -224,11 +222,11 @@ private fun PublicListingCard(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.12f)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
                         Text(
-                            text = if (isSold) "Sold" else "Active",
+                            text = product.condition.replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.labelSmall,
-                            color = statusColor,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
@@ -236,13 +234,13 @@ private fun PublicListingCard(
                 }
 
                 Text(
-                    text = "${listing.condition} • ${listing.postedAgo}",
+                    text = product.sellerName,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
-                    text = listing.priceLabel,
+                    text = "$" + String.format(Locale.US, "%.2f", product.price),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

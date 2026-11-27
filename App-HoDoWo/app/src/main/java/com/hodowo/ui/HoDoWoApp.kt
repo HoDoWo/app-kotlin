@@ -163,6 +163,7 @@ fun HoDoWoApp(
         PublicProfileScreen(
             sellerName = sellerName,
             sellerRating = sellerRating,
+            marketplaceViewModel = marketplaceViewModel,
             onBack = { selectedSellerProfile = null },
             onChatWithSeller = { name ->
                 messagesViewModel.loadInbox()
@@ -174,8 +175,8 @@ fun HoDoWoApp(
                 showMessages = true
                 currentTab = AppNavTab.MARKET
             },
-            onOpenListing = { listing ->
-                selectedMarketProduct = listing.toMarketplaceProduct()
+            onOpenProduct = { product ->
+                selectedMarketProduct = product
                 currentTab = AppNavTab.MARKET
                 selectedSellerProfile = null
             }
