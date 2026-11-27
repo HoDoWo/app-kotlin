@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
@@ -30,7 +31,7 @@ import com.hodowo.viewmodel.ListingStatus
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays user info and posted second-hand listings without private controls,
+ * Displays user info, chat action, and posted second-hand listings without private controls,
  * edit buttons, owned appliances, or sign out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +40,7 @@ fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
     onBack: () -> Unit,
+    onChatWithSeller: () -> Unit = {},
     onOpenListing: (Listing) -> Unit = {}
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
@@ -82,38 +84,55 @@ fun PublicProfileScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        ProfileAvatar(name = sellerName, size = 64, photoUrl = null)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = sellerName,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = displaySubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            ProfileAvatar(name = sellerName, size = 64, photoUrl = null)
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Verified Community Member",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = sellerName,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = displaySubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    Text(
+                                        text = "Verified Community Member",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
+                        }
+
+                        // Chat with seller action button
+                        Button(
+                            onClick = onChatWithSeller,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Chat with $sellerName", fontWeight = FontWeight.Bold)
                         }
                     }
                 }

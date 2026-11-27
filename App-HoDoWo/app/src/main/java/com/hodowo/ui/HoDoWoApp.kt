@@ -164,6 +164,12 @@ fun HoDoWoApp(
             sellerName = sellerName,
             sellerRating = sellerRating,
             onBack = { selectedSellerProfile = null },
+            onChatWithSeller = {
+                messagesViewModel.contactSeller("", false)
+                selectedSellerProfile = null
+                showMessages = true
+                currentTab = AppNavTab.MARKET
+            },
             onOpenListing = { listing ->
                 selectedSellerProfile = null
                 currentTab = AppNavTab.MARKET
