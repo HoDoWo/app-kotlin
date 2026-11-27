@@ -164,8 +164,12 @@ fun HoDoWoApp(
             sellerName = sellerName,
             sellerRating = sellerRating,
             onBack = { selectedSellerProfile = null },
-            onChatWithSeller = { listingId ->
-                messagesViewModel.contactSeller(listingId, false)
+            onChatWithSeller = { name ->
+                messagesViewModel.loadInbox()
+                val existing = messagesState.conversations.find { it.otherName.equals(name, ignoreCase = true) }
+                if (existing != null) {
+                    messagesViewModel.openConversation(existing.id)
+                }
                 selectedSellerProfile = null
                 showMessages = true
                 currentTab = AppNavTab.MARKET

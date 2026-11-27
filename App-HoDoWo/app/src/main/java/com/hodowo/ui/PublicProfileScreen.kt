@@ -31,7 +31,7 @@ import com.hodowo.viewmodel.ListingStatus
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays user info, chat action with specific listing context, and posted second-hand listings.
+ * Displays user info, direct chat action with the seller, and posted second-hand listings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,9 +122,9 @@ fun PublicProfileScreen(
                             }
                         }
 
-                        // Chat with seller action button passing the primary listing ID
+                        // Chat with seller action button (direct chat not linked to listing)
                         Button(
-                            onClick = { onChatWithSeller(listings.firstOrNull()?.id ?: "pub-1") },
+                            onClick = { onChatWithSeller(sellerName) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             shape = RoundedCornerShape(12.dp)
