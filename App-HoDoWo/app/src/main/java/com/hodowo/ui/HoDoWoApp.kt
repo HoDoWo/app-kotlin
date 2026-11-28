@@ -156,6 +156,7 @@ fun HoDoWoApp(
     val messagesState by messagesViewModel.uiState.collectAsState()
     // Public seller profile opened from Product Detail (#250).
     var selectedSellerProfile by rememberSaveable { mutableStateOf<Pair<String, Double?>?>(null) }
+    var activeSellerChatFilter by rememberSaveable { mutableStateOf<String?>(null) }
 
     // If viewing a public seller profile, render it full screen with a back button.
     selectedSellerProfile?.let { (sellerName, sellerRating) ->
@@ -168,6 +169,7 @@ fun HoDoWoApp(
             onBack = { selectedSellerProfile = null },
             onChatWithSeller = { name ->
                 messagesViewModel.loadInbox()
+                activeSellerChatFilter = name
                 val existing = messagesState.conversations.find { it.otherName.equals(name, ignoreCase = true) }
                 if (existing != null) {
                     messagesViewModel.openConversation(existing.id)
@@ -516,8 +518,16 @@ fun HoDoWoApp(
                                         } else if (showMessages && !showCart) {
                                             MessagesScreen(
                                                 viewModel = messagesViewModel,
-                                                onBack = { showMessages = false },
-                                                onOpenCart = { showCart = true }
+                                                onBack = {
+                                                    showMessages = false
+                                                    activeSellerChatFilter = null
+                                                },
+                                                onOpenCart = { showCart = true },
+                                                sellerName = activeSellerChatFilter,
+                                                onStartNewChatWithSeller = { name ->
+                                                    val sellerItem = marketplaceViewModel.products.value.find { it.sellerName.equals(name, ignoreCase = true) }
+                                                    messagesViewModel.contactSeller(sellerItem?.id ?: "demo-used-1", false)
+                                                }
                                             )
                                         } else if (showCart) {
                                             BackHandler { showCart = false }
