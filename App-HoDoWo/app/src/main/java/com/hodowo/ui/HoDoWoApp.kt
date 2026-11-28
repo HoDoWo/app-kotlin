@@ -172,6 +172,7 @@ fun HoDoWoApp(
                 if (existing != null) {
                     messagesViewModel.openConversation(existing.id)
                 }
+                selectedMarketProduct = null
                 selectedSellerProfile = null
                 showMessages = true
                 currentTab = AppNavTab.MARKET
