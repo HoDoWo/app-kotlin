@@ -42,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,7 +88,7 @@ private const val POLL_MILLIS = 10_000L
  * Messages between buyers and sellers: the inbox, or the open conversation with
  * its offer card. While a conversation is open it is reloaded every few seconds.
  *
- * Supports filtering chats for a specific public seller profile ([sellerName]) with a "Start new chat" button.
+ * Supports filtering chats for a specific public seller profile ([sellerName]) with an appliance selector dialog.
  */
 @Composable
 fun MessagesScreen(
@@ -97,8 +98,10 @@ fun MessagesScreen(
     onOpenCart: () -> Unit,
     /** Filter chats to a specific seller when navigating from a public profile (#250). */
     sellerName: String? = null,
-    /** Action to start a new chat with the seller. */
-    onStartNewChatWithSeller: ((String) -> Unit)? = null
+    /** Appliances posted by this specific seller (ID to title pairs). */
+    sellerAppliances: List<Pair<String, String>> = emptyList(),
+    /** Action to start a new chat with the seller for a specific appliance ID. */
+    onStartNewChatWithSeller: ((sellerName: String, applianceId: String) -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -145,6 +148,7 @@ fun MessagesScreen(
             isLoading = state.isLoading || state.isOpening,
             error = state.error,
             sellerName = sellerName,
+            sellerAppliances = sellerAppliances,
             onBack = onBack,
             onRetry = viewModel::loadInbox,
             onOpen = viewModel::openConversation,
@@ -161,11 +165,14 @@ private fun InboxContent(
     isLoading: Boolean,
     error: String?,
     sellerName: String? = null,
+    sellerAppliances: List<Pair<String, String>> = emptyList(),
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpen: (String) -> Unit,
-    onStartNewChatWithSeller: ((String) -> Unit)? = null
+    onStartNewChatWithSeller: ((sellerName: String, applianceId: String) -> Unit)? = null
 ) {
+    var showAppliancePicker by remember { mutableStateOf(false) }
+
     val filteredConversations = remember(conversations, sellerName) {
         if (sellerName.isNullOrBlank()) conversations
         else conversations.filter { it.otherName.equals(sellerName, ignoreCase = true) }
@@ -212,7 +219,7 @@ private fun InboxContent(
                     )
                     if (!sellerName.isNullOrBlank() && onStartNewChatWithSeller != null) {
                         Button(
-                            onClick = { onStartNewChatWithSeller(sellerName) },
+                            onClick = { showAppliancePicker = true },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Primary),
                             modifier = Modifier.padding(top = 8.dp)
@@ -241,7 +248,7 @@ private fun InboxContent(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Button(
-                                    onClick = { onStartNewChatWithSeller(sellerName) },
+                                    onClick = { showAppliancePicker = true },
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -262,6 +269,78 @@ private fun InboxContent(
                 }
             }
         }
+    }
+
+    // Appliance Selector Dialog when starting a new chat with a seller
+    if (showAppliancePicker && !sellerName.isNullOrBlank()) {
+        val options = remember(sellerAppliances, sellerName) {
+            sellerAppliances.ifEmpty {
+                listOf("demo-used-1" to "General inquiry about $sellerName's items")
+            }
+        }
+        var selectedApplianceId by remember(options) { mutableStateOf(options.first().first) }
+
+        AlertDialog(
+            onDismissRequest = { showAppliancePicker = false },
+            title = { Text("New chat with $sellerName") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Which appliance or item is this chat about?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant
+                    )
+
+                    options.forEach { (id, label) ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selectedApplianceId == id) Primary.copy(alpha = 0.12f) else SurfaceContainerLow,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedApplianceId == id) Primary else OutlineVariant.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedApplianceId = id }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                RadioButton(
+                                    selected = selectedApplianceId == id,
+                                    onClick = { selectedApplianceId = id }
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selectedApplianceId == id) FontWeight.Bold else FontWeight.Normal,
+                                    color = OnSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAppliancePicker = false
+                        onStartNewChatWithSeller?.invoke(sellerName, selectedApplianceId)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                ) {
+                    Text("Start chat", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAppliancePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

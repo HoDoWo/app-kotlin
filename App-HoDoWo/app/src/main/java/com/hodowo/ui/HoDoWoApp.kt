@@ -512,6 +512,25 @@ fun HoDoWoApp(
                                                 }
                                             )
                                         } else if (showMessages && !showCart) {
+                                            val marketProducts = marketplaceViewModel.products.collectAsState().value
+                                            val activeSellerAppliances = remember(activeSellerChatFilter, marketProducts, messagesState.conversations) {
+                                                val filterName = activeSellerChatFilter
+                                                if (filterName.isNullOrBlank()) emptyList()
+                                                else {
+                                                    val fromConvs = messagesState.conversations
+                                                        .filter { it.otherName.equals(filterName, ignoreCase = true) }
+                                                        .map { it.listing.id to it.listing.title }
+
+                                                    val fromMarket = marketProducts
+                                                        .filter { it.sellerName.equals(filterName, ignoreCase = true) }
+                                                        .map { it.id to it.title }
+
+                                                    (fromConvs + fromMarket)
+                                                        .filter { it.first.isNotBlank() && it.second.isNotBlank() }
+                                                        .distinctBy { it.first }
+                                                }
+                                            }
+
                                             MessagesScreen(
                                                 viewModel = messagesViewModel,
                                                 onBack = {
@@ -520,9 +539,9 @@ fun HoDoWoApp(
                                                 },
                                                 onOpenCart = { showCart = true },
                                                 sellerName = activeSellerChatFilter,
-                                                onStartNewChatWithSeller = { name ->
-                                                    val sellerItem = marketplaceViewModel.products.value.find { it.sellerName.equals(name, ignoreCase = true) }
-                                                    messagesViewModel.contactSeller(sellerItem?.id ?: "demo-used-1", false)
+                                                sellerAppliances = activeSellerAppliances,
+                                                onStartNewChatWithSeller = { name, applianceId ->
+                                                    messagesViewModel.contactSeller(applianceId, false)
                                                 }
                                             )
                                         } else if (showCart) {
