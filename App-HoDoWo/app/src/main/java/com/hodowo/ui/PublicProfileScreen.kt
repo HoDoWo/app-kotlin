@@ -23,13 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.hodowo.data.ListingsService
 import com.hodowo.data.MarketplaceProduct
-import com.hodowo.data.toMarketplaceProduct
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.ProfileAvatar
-import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.MarketplaceViewModel
 import java.util.Locale
 
@@ -42,7 +39,6 @@ import java.util.Locale
 fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
-    listingsService: ListingsService? = null,
     marketplaceViewModel: MarketplaceViewModel? = null,
     selectedProduct: MarketplaceProduct? = null,
     onBack: () -> Unit,
@@ -51,33 +47,14 @@ fun PublicProfileScreen(
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
     val allMarketProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
-    var fetchedListings by remember { mutableStateOf<List<Listing>>(emptyList()) }
 
-    // Fetch user's posted items from the backend
-    LaunchedEffect(sellerName) {
-        if (listingsService != null) {
-            try {
-                fetchedListings = listingsService.sellerListings(sellerName)
-            } catch (_: Exception) {}
+    // Strictly match products that belong to sellerName
+    val sellerProducts = remember(allMarketProducts, selectedProduct, sellerName) {
+        val candidates = (listOfNotNull(selectedProduct) + allMarketProducts).distinctBy { it.id }
+        candidates.filter { product ->
+            product.sellerName.equals(sellerName, ignoreCase = true) ||
+                    (product.partnerName != null && product.partnerName.equals(sellerName, ignoreCase = true))
         }
-    }
-
-    // Strictly match products posted by sellerName
-    val sellerProducts = remember(fetchedListings, allMarketProducts, selectedProduct, sellerName) {
-        val fetchedAsProducts = fetchedListings.map { it.toMarketplaceProduct(sellerName) }
-
-        val searchMatched = allMarketProducts.filter { product ->
-            product.sellerName.equals(sellerName, ignoreCase = true)
-        }
-
-        val selectedIfMatches = selectedProduct?.takeIf {
-            it.sellerName.equals(sellerName, ignoreCase = true) ||
-                    (it.partnerName != null && it.partnerName.equals(sellerName, ignoreCase = true))
-        }
-
-        (fetchedAsProducts + searchMatched + listOfNotNull(selectedIfMatches))
-            .distinctBy { it.id }
-            .map { it.copy(sellerName = sellerName) }
     }
 
     Scaffold(

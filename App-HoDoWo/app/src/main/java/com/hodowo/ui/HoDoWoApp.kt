@@ -163,7 +163,6 @@ fun HoDoWoApp(
         PublicProfileScreen(
             sellerName = sellerName,
             sellerRating = sellerRating,
-            listingsService = AiServiceProvider.listingsService,
             marketplaceViewModel = marketplaceViewModel,
             selectedProduct = selectedMarketProduct,
             onBack = { selectedSellerProfile = null },
