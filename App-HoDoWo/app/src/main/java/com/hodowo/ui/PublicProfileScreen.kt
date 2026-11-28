@@ -35,7 +35,7 @@ import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays real user info, direct chat action, and fetches the listings posted by this specific seller.
+ * Displays real user info, direct chat action, and strictly the listings posted by this specific seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,21 +62,22 @@ fun PublicProfileScreen(
         }
     }
 
-    // Combine fetched seller listings, selectedProduct, and marketplace search items matching sellerName
+    // Strictly match products posted by sellerName
     val sellerProducts = remember(fetchedListings, allMarketProducts, selectedProduct, sellerName) {
-        val cleanName = sellerName.trim().lowercase().takeWhile { it.isLetter() }
         val fetchedAsProducts = fetchedListings.map { it.toMarketplaceProduct(sellerName) }
 
-        val searchMatched = (listOfNotNull(selectedProduct) + allMarketProducts).distinctBy { it.type to it.id }
-            .filter { product ->
-                val pSeller = product.sellerName.trim().lowercase()
-                val pPartner = product.partnerName?.trim()?.lowercase().orEmpty()
-                pSeller.contains(cleanName) ||
-                        cleanName.contains(pSeller.takeWhile { it.isLetter() }) ||
-                        (pPartner.isNotEmpty() && (pPartner.contains(cleanName) || cleanName.contains(pPartner)))
-            }
+        val searchMatched = allMarketProducts.filter { product ->
+            product.sellerName.equals(sellerName, ignoreCase = true)
+        }
 
-        (fetchedAsProducts + searchMatched).distinctBy { it.id }
+        val selectedIfMatches = selectedProduct?.takeIf {
+            it.sellerName.equals(sellerName, ignoreCase = true) ||
+                    (it.partnerName != null && it.partnerName.equals(sellerName, ignoreCase = true))
+        }
+
+        (fetchedAsProducts + searchMatched + listOfNotNull(selectedIfMatches))
+            .distinctBy { it.id }
+            .map { it.copy(sellerName = sellerName) }
     }
 
     Scaffold(
@@ -159,7 +160,7 @@ fun PublicProfileScreen(
                     }
                 }
 
-                // 2. LISTINGS POSTED BY SELLER
+                // 2. STRICTLY LISTINGS POSTED BY SELLER
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Listings by $sellerName",
