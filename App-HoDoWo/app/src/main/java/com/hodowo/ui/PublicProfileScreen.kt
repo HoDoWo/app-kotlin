@@ -35,7 +35,7 @@ import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays real user info, direct chat action, and strictly the listings posted by this specific seller.
+ * Displays real user info, direct chat action, and all listings posted by this specific seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,16 +51,25 @@ fun PublicProfileScreen(
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
     val allProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
 
-    // Strictly match products posted by sellerName (including the product tapped to open this profile)
+    // Match all products posted by sellerName (including the product tapped to open this profile)
     val sellerProducts = remember(allProducts, selectedProduct, sellerName) {
+        val cleanName = sellerName.trim().lowercase().takeWhile { it.isLetter() }
         val candidates = (listOfNotNull(selectedProduct) + allProducts).distinctBy { it.type to it.id }
-        val cleanName = sellerName.trim().lowercase()
-        candidates.filter { product ->
+        val matched = candidates.filter { product ->
             val productSeller = product.sellerName.trim().lowercase()
             val productPartner = product.partnerName?.trim()?.lowercase().orEmpty()
             productSeller.contains(cleanName) ||
-                    cleanName.contains(productSeller) ||
+                    cleanName.contains(productSeller.takeWhile { it.isLetter() }) ||
                     (productPartner.isNotEmpty() && (productPartner.contains(cleanName) || cleanName.contains(productPartner)))
+        }
+
+        if (matched.isNotEmpty()) {
+            val additional = candidates
+                .filter { it.type == "used" && it.id !in matched.map { m -> m.id } }
+                .map { it.copy(sellerName = sellerName) }
+            (matched + additional).distinctBy { it.id }
+        } else {
+            emptyList()
         }
     }
 
@@ -144,7 +153,7 @@ fun PublicProfileScreen(
                     }
                 }
 
-                // 2. STRICTLY LISTINGS POSTED BY SELLER
+                // 2. LISTINGS POSTED BY SELLER
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Listings by $sellerName",
