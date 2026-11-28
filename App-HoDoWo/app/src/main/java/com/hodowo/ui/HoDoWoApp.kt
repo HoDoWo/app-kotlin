@@ -170,10 +170,6 @@ fun HoDoWoApp(
             onChatWithSeller = { name ->
                 messagesViewModel.loadInbox()
                 activeSellerChatFilter = name
-                val existing = messagesState.conversations.find { it.otherName.equals(name, ignoreCase = true) }
-                if (existing != null) {
-                    messagesViewModel.openConversation(existing.id)
-                }
                 selectedMarketProduct = null
                 selectedSellerProfile = null
                 showMessages = true
