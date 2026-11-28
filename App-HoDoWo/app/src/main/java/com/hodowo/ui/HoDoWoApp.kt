@@ -164,6 +164,7 @@ fun HoDoWoApp(
             sellerName = sellerName,
             sellerRating = sellerRating,
             marketplaceViewModel = marketplaceViewModel,
+            selectedProduct = selectedMarketProduct,
             onBack = { selectedSellerProfile = null },
             onChatWithSeller = { name ->
                 messagesViewModel.loadInbox()

@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +35,7 @@ import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays user info, direct chat action, and strictly the listings posted by this specific seller.
+ * Displays real user info, direct chat action, and strictly the listings posted by this specific seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,14 +43,26 @@ fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
     marketplaceViewModel: MarketplaceViewModel? = null,
+    selectedProduct: MarketplaceProduct? = null,
     onBack: () -> Unit,
     onChatWithSeller: (String) -> Unit = {},
     onOpenProduct: (MarketplaceProduct) -> Unit = {}
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
     val allProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
-    // Strictly filter products by sellerName
-    val sellerProducts = allProducts.filter { it.sellerName.equals(sellerName, ignoreCase = true) }
+
+    // Strictly match products posted by sellerName (including the product tapped to open this profile)
+    val sellerProducts = remember(allProducts, selectedProduct, sellerName) {
+        val candidates = (listOfNotNull(selectedProduct) + allProducts).distinctBy { it.type to it.id }
+        val cleanName = sellerName.trim().lowercase()
+        candidates.filter { product ->
+            val productSeller = product.sellerName.trim().lowercase()
+            val productPartner = product.partnerName?.trim()?.lowercase().orEmpty()
+            productSeller.contains(cleanName) ||
+                    cleanName.contains(productSeller) ||
+                    (productPartner.isNotEmpty() && (productPartner.contains(cleanName) || cleanName.contains(productPartner)))
+        }
+    }
 
     Scaffold(
         topBar = {
