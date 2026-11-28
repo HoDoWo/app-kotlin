@@ -14,10 +14,7 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,22 +23,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.hodowo.data.ListingsService
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.toMarketplaceProduct
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.ProfileAvatar
+import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.MarketplaceViewModel
 import java.util.Locale
 
 /**
  * Public Profile screen for a community seller (#250).
- * Displays real user info, direct chat action, and all listings posted by this specific seller.
+ * Displays real user info, direct chat action, and fetches the listings posted by this specific seller.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PublicProfileScreen(
     sellerName: String,
     sellerRating: Double? = null,
+    listingsService: ListingsService? = null,
     marketplaceViewModel: MarketplaceViewModel? = null,
     selectedProduct: MarketplaceProduct? = null,
     onBack: () -> Unit,
@@ -49,28 +50,33 @@ fun PublicProfileScreen(
     onOpenProduct: (MarketplaceProduct) -> Unit = {}
 ) {
     val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
-    val allProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
+    val allMarketProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
+    var fetchedListings by remember { mutableStateOf<List<Listing>>(emptyList()) }
 
-    // Match all products posted by sellerName (including the product tapped to open this profile)
-    val sellerProducts = remember(allProducts, selectedProduct, sellerName) {
+    // Fetch user's posted items from the backend
+    LaunchedEffect(sellerName) {
+        if (listingsService != null) {
+            try {
+                fetchedListings = listingsService.sellerListings(sellerName)
+            } catch (_: Exception) {}
+        }
+    }
+
+    // Combine fetched seller listings, selectedProduct, and marketplace search items matching sellerName
+    val sellerProducts = remember(fetchedListings, allMarketProducts, selectedProduct, sellerName) {
         val cleanName = sellerName.trim().lowercase().takeWhile { it.isLetter() }
-        val candidates = (listOfNotNull(selectedProduct) + allProducts).distinctBy { it.type to it.id }
-        val matched = candidates.filter { product ->
-            val productSeller = product.sellerName.trim().lowercase()
-            val productPartner = product.partnerName?.trim()?.lowercase().orEmpty()
-            productSeller.contains(cleanName) ||
-                    cleanName.contains(productSeller.takeWhile { it.isLetter() }) ||
-                    (productPartner.isNotEmpty() && (productPartner.contains(cleanName) || cleanName.contains(productPartner)))
-        }
+        val fetchedAsProducts = fetchedListings.map { it.toMarketplaceProduct(sellerName) }
 
-        if (matched.isNotEmpty()) {
-            val additional = candidates
-                .filter { it.type == "used" && it.id !in matched.map { m -> m.id } }
-                .map { it.copy(sellerName = sellerName) }
-            (matched + additional).distinctBy { it.id }
-        } else {
-            emptyList()
-        }
+        val searchMatched = (listOfNotNull(selectedProduct) + allMarketProducts).distinctBy { it.type to it.id }
+            .filter { product ->
+                val pSeller = product.sellerName.trim().lowercase()
+                val pPartner = product.partnerName?.trim()?.lowercase().orEmpty()
+                pSeller.contains(cleanName) ||
+                        cleanName.contains(pSeller.takeWhile { it.isLetter() }) ||
+                        (pPartner.isNotEmpty() && (pPartner.contains(cleanName) || cleanName.contains(pPartner)))
+            }
+
+        (fetchedAsProducts + searchMatched).distinctBy { it.id }
     }
 
     Scaffold(
