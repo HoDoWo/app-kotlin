@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.AlertDialog
@@ -39,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,13 +87,21 @@ private const val POLL_MILLIS = 10_000L
 /**
  * Messages between buyers and sellers: the inbox, or the open conversation with
  * its offer card. While a conversation is open it is reloaded every few seconds.
+ *
+ * Supports filtering chats for a specific public seller profile ([sellerName]) with an appliance selector dialog.
  */
 @Composable
 fun MessagesScreen(
     viewModel: MessagesViewModel,
     onBack: () -> Unit,
     /** An accepted offer was put in the cart: show the cart to pay. */
-    onOpenCart: () -> Unit
+    onOpenCart: () -> Unit,
+    /** Filter chats to a specific seller when navigating from a public profile (#250). */
+    sellerName: String? = null,
+    /** Appliances posted by this specific seller (ID to title pairs). */
+    sellerAppliances: List<Pair<String, String>> = emptyList(),
+    /** Action to start a new chat with the seller for a specific appliance ID. */
+    onStartNewChatWithSeller: ((sellerName: String, applianceId: String) -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -135,9 +147,12 @@ fun MessagesScreen(
             conversations = state.conversations,
             isLoading = state.isLoading || state.isOpening,
             error = state.error,
+            sellerName = sellerName,
+            sellerAppliances = sellerAppliances,
             onBack = onBack,
             onRetry = viewModel::loadInbox,
-            onOpen = viewModel::openConversation
+            onOpen = viewModel::openConversation,
+            onStartNewChatWithSeller = onStartNewChatWithSeller
         )
     }
 }
@@ -149,13 +164,23 @@ private fun InboxContent(
     conversations: List<Conversation>,
     isLoading: Boolean,
     error: String?,
+    sellerName: String? = null,
+    sellerAppliances: List<Pair<String, String>> = emptyList(),
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    onStartNewChatWithSeller: ((sellerName: String, applianceId: String) -> Unit)? = null
 ) {
+    var showAppliancePicker by remember { mutableStateOf(false) }
+
+    val filteredConversations = remember(conversations, sellerName) {
+        if (sellerName.isNullOrBlank()) conversations
+        else conversations.filter { it.otherName.equals(sellerName, ignoreCase = true) }
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         AppTopBar(
-            subtitle = "MESSAGES",
+            subtitle = if (!sellerName.isNullOrBlank()) "CHATS WITH ${sellerName.uppercase()}" else "MESSAGES",
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
@@ -164,8 +189,8 @@ private fun InboxContent(
         )
         Box(modifier = Modifier.fillMaxSize()) {
             when {
-                isLoading && conversations.isEmpty() -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                error != null && conversations.isEmpty() -> Column(
+                isLoading && filteredConversations.isEmpty() -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                error != null && filteredConversations.isEmpty() -> Column(
                     modifier = Modifier.align(Alignment.Center).padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -173,28 +198,149 @@ private fun InboxContent(
                     Text(error, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
                     OutlinedButton(onClick = onRetry) { Text("Try again") }
                 }
-                conversations.isEmpty() -> Column(
+                filteredConversations.isEmpty() -> Column(
                     modifier = Modifier.align(Alignment.Center).padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = OnSurfaceVariant,
-                        modifier = Modifier.size(40.dp))
-                    Text("No messages yet", style = MaterialTheme.typography.titleMedium, color = OnSurface)
+                        modifier = Modifier.size(44.dp))
                     Text(
-                        "Message a seller from a second-hand listing: the conversations with buyers and sellers appear here.",
+                        if (!sellerName.isNullOrBlank()) "No previous chats with $sellerName" else "No messages yet",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (!sellerName.isNullOrBlank()) "Start a conversation to inquire about items or arrange details."
+                        else "Message a seller from a second-hand listing: the conversations with buyers and sellers appear here.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
+                    if (!sellerName.isNullOrBlank() && onStartNewChatWithSeller != null) {
+                        Button(
+                            onClick = { showAppliancePicker = true },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Start new chat", fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-                    items(conversations, key = { it.id }) { conversation ->
-                        InboxRow(conversation = conversation, onClick = { onOpen(conversation.id) })
-                        HorizontalDivider(color = OutlineVariant.copy(alpha = 0.3f), modifier = Modifier.padding(start = 84.dp))
+                else -> Column {
+                    if (!sellerName.isNullOrBlank() && onStartNewChatWithSeller != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Conversations with $sellerName",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Button(
+                                    onClick = { showAppliancePicker = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("New chat", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+                        items(filteredConversations, key = { it.id }) { conversation ->
+                            InboxRow(conversation = conversation, onClick = { onOpen(conversation.id) })
+                            HorizontalDivider(color = OutlineVariant.copy(alpha = 0.3f), modifier = Modifier.padding(start = 84.dp))
+                        }
                     }
                 }
             }
         }
+    }
+
+    // Appliance Selector Dialog when starting a new chat with a seller
+    if (showAppliancePicker && !sellerName.isNullOrBlank()) {
+        val options = remember(sellerAppliances, sellerName) {
+            sellerAppliances.ifEmpty {
+                listOf("demo-used-1" to "General inquiry about $sellerName's items")
+            }
+        }
+        var selectedApplianceId by remember(options) { mutableStateOf(options.first().first) }
+
+        AlertDialog(
+            onDismissRequest = { showAppliancePicker = false },
+            title = { Text("New chat with $sellerName") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Which appliance or item is this chat about?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant
+                    )
+
+                    options.forEach { (id, label) ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selectedApplianceId == id) Primary.copy(alpha = 0.12f) else SurfaceContainerLow,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedApplianceId == id) Primary else OutlineVariant.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedApplianceId = id }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                RadioButton(
+                                    selected = selectedApplianceId == id,
+                                    onClick = { selectedApplianceId = id }
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selectedApplianceId == id) FontWeight.Bold else FontWeight.Normal,
+                                    color = OnSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAppliancePicker = false
+                        onStartNewChatWithSeller?.invoke(sellerName, selectedApplianceId)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                ) {
+                    Text("Start chat", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAppliancePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -249,8 +395,15 @@ private fun ListingThumbnail(url: String?, size: Int) {
         modifier = Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(SurfaceContainerLow),
         contentAlignment = Alignment.Center
     ) {
-        if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (url.isNullOrBlank()) {
+            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = OnSurfaceVariant)
+        } else {
+            AsyncImage(
+                model = imageData(url),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -270,272 +423,203 @@ private fun ConversationContent(
     onDecline: () -> Unit,
     onPay: () -> Unit
 ) {
-    var draft by remember(conversation.id) { mutableStateOf("") }
-    var showOfferDialog by remember { mutableStateOf(false) }
+    var textInput by remember { mutableStateOf("") }
+    var showOfferDialog by remember(askOffer) { mutableStateOf(askOffer) }
+    var offerInput by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
     LaunchedEffect(askOffer) {
-        if (askOffer) {
-            showOfferDialog = true
-            onOfferDialogShown()
-        }
-    }
-    LaunchedEffect(conversation.messages.size) {
-        if (conversation.messages.isNotEmpty()) listState.animateScrollToItem(conversation.messages.size - 1)
+        if (askOffer) onOfferDialogShown()
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).imePadding()) {
+    LaunchedEffect(conversation.messages.size) {
+        if (conversation.messages.isNotEmpty()) listState.animateScrollToItem(conversation.messages.lastIndex)
+    }
+
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         AppTopBar(
             subtitle = conversation.otherName.uppercase(),
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to messages")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
                 }
             }
         )
-        ListingHeader(conversation)
-        conversation.offer?.let { offer ->
-            OfferCard(
-                offer = offer,
-                buying = conversation.buying,
-                isSending = isSending,
-                onAccept = onAccept,
-                onDecline = onDecline,
-                onCounter = { showOfferDialog = true },
-                onPay = onPay
-            )
-        }
+
+        ConversationHeader(conversation = conversation, onOpenOfferDialog = { showOfferDialog = true })
+
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (conversation.messages.isEmpty()) {
-                item {
-                    Text(
-                        text = if (conversation.buying) "Ask ${conversation.otherName} about the item, or make an offer."
-                        else "Say hello to ${conversation.otherName}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                }
+            items(conversation.messages, key = { it.id }) { message ->
+                MessageBubble(message = message, sellerName = conversation.otherName)
             }
-            items(conversation.messages, key = { it.id }) { message -> MessageBubble(message) }
         }
-        Composer(
-            draft = draft,
-            onDraftChange = { draft = it },
-            canOffer = conversation.canOffer,
+
+        ConversationInputRow(
+            text = textInput,
+            onTextChange = { textInput = it },
             isSending = isSending,
-            onOfferClick = { showOfferDialog = true },
             onSend = {
-                onSend(draft)
-                draft = ""
+                onSend(textInput)
+                textInput = ""
             }
         )
     }
 
     if (showOfferDialog) {
-        OfferDialog(
-            listPriceCents = conversation.listing.priceCents,
-            counter = conversation.offer?.canAnswer == true,
-            onDismiss = { showOfferDialog = false },
-            onConfirm = { amount -> if (onOffer(amount)) showOfferDialog = false }
+        AlertDialog(
+            onDismissRequest = { showOfferDialog = false },
+            title = { Text("Make an offer") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Propose a price to ${conversation.otherName}. They can accept or decline.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        value = offerInput,
+                        onValueChange = { offerInput = it },
+                        label = { Text("Offer amount") },
+                        placeholder = { Text("85") },
+                        leadingIcon = { Text("€") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (onOffer(offerInput)) showOfferDialog = false
+                    }
+                ) { Text("Send offer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOfferDialog = false }) { Text("Cancel") }
+            }
         )
     }
 }
 
 @Composable
-private fun ListingHeader(conversation: Conversation) {
-    val listing = conversation.listing
-    Row(
-        modifier = Modifier.fillMaxWidth().background(SurfaceContainerLowest).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ListingThumbnail(listing.imageUrl, size = 44)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(listing.title, style = MaterialTheme.typography.titleSmall, color = OnSurface, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            val status = when (listing.status) {
-                "sold" -> "Sold"
-                "removed" -> "No longer listed"
-                else -> listing.priceCents?.let { formatPriceCents(it, CURRENCY) } ?: ""
-            }
-            Text(status, style = MaterialTheme.typography.labelMedium,
-                color = if (listing.status == "active") OnSurfaceVariant else Error)
-        }
-    }
-    HorizontalDivider(color = OutlineVariant.copy(alpha = 0.4f))
-}
-
-@Composable
-private fun OfferCard(
-    offer: Offer,
-    buying: Boolean,
-    isSending: Boolean,
-    onAccept: () -> Unit,
-    onDecline: () -> Unit,
-    onCounter: () -> Unit,
-    onPay: () -> Unit
-) {
-    val amount = formatPriceCents(offer.amountCents, CURRENCY)
-    val who = if (offer.fromMe) "Your offer" else if (buying) "Seller's offer" else "Buyer's offer"
-    val note = when (offer.status) {
-        "pending" -> if (offer.fromMe) "Waiting for an answer" else "Answer before it expires"
-        "accepted" -> if (buying) "Accepted: pay it from the cart within 48 hours" else "Accepted: waiting for the payment"
-        "declined" -> "Declined"
-        "used" -> "Paid"
-        else -> "Expired"
-    }
+private fun ConversationHeader(conversation: Conversation, onOpenOfferDialog: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = PrimaryFixed.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, Primary.copy(alpha = 0.25f))
+        color = SurfaceContainerLowest,
+        border = BorderStroke(1.dp, OutlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.LocalOffer, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
-                Text("$who: $amount", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                    color = OnSurface, modifier = Modifier.weight(1f))
-            }
-            Text(note, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            if (offer.canAnswer) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onAccept, enabled = !isSending, colors = ButtonDefaults.buttonColors(containerColor = Primary)) {
-                        Text("Accept")
-                    }
-                    OutlinedButton(onClick = onCounter, enabled = !isSending) { Text("Counter") }
-                    TextButton(onClick = onDecline, enabled = !isSending) { Text("Decline") }
-                }
-            }
-            if (offer.canPay) {
-                Button(
-                    onClick = onPay,
-                    enabled = !isSending,
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Buy for $amount") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MessageBubble(message: ConversationMessage) {
-    val isEvent = message.kind != "text"
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = when {
-            isEvent -> Arrangement.Center
-            message.mine -> Arrangement.End
-            else -> Arrangement.Start
-        }
-    ) {
-        if (isEvent) {
-            // Offers and answers: a small line in the middle, like Vinted.
-            Surface(shape = RoundedCornerShape(50), color = SurfaceContainerLow) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ListingThumbnail(conversation.listing.imageUrl, size = 48)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = (if (message.mine) "You: " else "") + message.text,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    text = conversation.listing.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = OnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-            }
-        } else {
-            Column(horizontalAlignment = if (message.mine) Alignment.End else Alignment.Start) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (message.mine) Primary else SurfaceContainerLowest,
-                    border = if (message.mine) null else BorderStroke(1.dp, OutlineVariant.copy(alpha = 0.4f)),
-                    modifier = Modifier.widthIn(max = 300.dp)
-                ) {
+                conversation.listing.priceCents?.let { cents ->
                     Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (message.mine) OnPrimary else OnSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        text = formatPriceCents(cents, CURRENCY),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Primary
                     )
                 }
-                Text(formatTimeAgo(message.createdAt), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp))
+            }
+
+            if (conversation.canOffer) {
+                OutlinedButton(onClick = onOpenOfferDialog, shape = RoundedCornerShape(10.dp)) {
+                    Icon(Icons.Outlined.LocalOffer, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Make offer")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Composer(
-    draft: String,
-    onDraftChange: (String) -> Unit,
-    canOffer: Boolean,
+private fun MessageBubble(message: ConversationMessage, sellerName: String) {
+    val isMine = message.mine
+    val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
+    val bg = if (isMine) Primary else SurfaceContainerLow
+    val textColor = if (isMine) OnPrimary else OnSurface
+
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = if (isMine) 16.dp else 4.dp,
+                bottomEnd = if (isMine) 4.dp else 16.dp
+            ),
+            color = bg,
+            modifier = Modifier.widthIn(max = 280.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(text = message.text, style = MaterialTheme.typography.bodyMedium, color = textColor)
+                message.createdAt?.let { ts ->
+                    Text(
+                        text = formatTimeAgo(ts),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = textColor.copy(alpha = 0.7f),
+                        modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversationInputRow(
+    text: String,
+    onTextChange: (String) -> Unit,
     isSending: Boolean,
-    onOfferClick: () -> Unit,
     onSend: () -> Unit
 ) {
-    Surface(color = SurfaceContainerLowest, shadowElevation = 4.dp) {
+    Surface(
+        color = SurfaceContainerLowest,
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth().imePadding()
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (canOffer) {
-                IconButton(onClick = onOfferClick, enabled = !isSending) {
-                    Icon(Icons.Outlined.LocalOffer, contentDescription = "Make an offer", tint = Primary)
-                }
-            }
             OutlinedTextField(
-                value = draft,
-                onValueChange = { if (it.length <= MAX_MESSAGE) onDraftChange(it) },
-                placeholder = { Text("Write a message") },
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = { Text("Write a message...") },
+                modifier = Modifier.weight(1f),
                 maxLines = 4,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(1f)
+                shape = RoundedCornerShape(20.dp)
             )
+
             IconButton(
                 onClick = onSend,
-                enabled = draft.isNotBlank() && !isSending,
-                modifier = Modifier.clip(CircleShape).background(if (draft.isNotBlank()) Primary else SurfaceContainerLow)
+                enabled = text.isNotBlank() && !isSending,
+                modifier = Modifier.size(44.dp).background(if (text.isNotBlank()) Primary else SurfaceContainerLow, CircleShape)
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send",
-                    tint = if (draft.isNotBlank()) OnPrimary else OnSurfaceVariant)
+                if (isSending) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OnPrimary, strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Send message",
+                        tint = if (text.isNotBlank()) OnPrimary else OnSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
-}
-
-private const val MAX_MESSAGE = 1000
-
-@Composable
-private fun OfferDialog(listPriceCents: Int?, counter: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var amount by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (counter) "Make a counter-offer" else "Make an offer") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listPriceCents?.let {
-                    Text("Listed at ${formatPriceCents(it, CURRENCY)}. Offers start from half the price.",
-                        style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
-                }
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it.take(10) },
-                    label = { Text("Your price (€)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-                Spacer(Modifier.size(4.dp))
-                Text("If it is accepted, you can buy it at this price for 48 hours.",
-                    style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onConfirm(amount) }, enabled = amount.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)) { Text("Send offer") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
 }

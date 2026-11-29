@@ -132,7 +132,7 @@ fun PersistentBottomChatDock(
                     }
 
                     // Hold-to-Talk Microphone Button
-                    val activeMicColor = Color(0xFFE53935)
+                    val activeMicColor = MaterialTheme.colorScheme.error
                     val animatedMicBg by animateColorAsState(
                         targetValue = if (isListening) activeMicColor else Color.Transparent,
                         label = "micBg"
@@ -165,7 +165,7 @@ fun PersistentBottomChatDock(
                             Icon(
                                 imageVector = Icons.Default.Mic,
                                 contentDescription = "Hold to speak",
-                                tint = if (isListening) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isListening) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
