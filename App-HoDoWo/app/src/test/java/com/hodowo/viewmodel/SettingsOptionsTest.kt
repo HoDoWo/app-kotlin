@@ -32,4 +32,38 @@ class SettingsOptionsTest {
         assertEquals("", languageOptionFor("").tag)
         assertEquals("", languageOptionFor("xx").tag)
     }
+
+    @Test
+    fun theSliderGoesFrom85To200PercentIn5PercentSteps() {
+        // 85, 90, …, 200 → 24 positions, 22 between the ends.
+        assertEquals(22, TEXT_SCALE_SLIDER_STEPS)
+    }
+
+    @Test
+    fun valuesSnapToTheNearestStep() {
+        assertEquals(1f, snapTextScale(0.99f))
+        assertEquals(1.15f, snapTextScale(1.16f))
+        assertEquals(1.25f, snapTextScale(1.24f))
+        assertEquals(1f, snapTextScale(0.85f + 3 * 0.05f))
+    }
+
+    @Test
+    fun valuesOutsideTheRangeStopAtItsEnds() {
+        assertEquals(MIN_TEXT_SCALE, snapTextScale(0.5f))
+        assertEquals(MAX_TEXT_SCALE, snapTextScale(3f))
+        assertEquals(MIN_TEXT_SCALE, snapTextScale(MIN_TEXT_SCALE))
+        assertEquals(MAX_TEXT_SCALE, snapTextScale(MAX_TEXT_SCALE))
+    }
+
+    @Test
+    fun resetIsOneHundredPercent() {
+        assertEquals(100, textSizePercent(DEFAULT_TEXT_SCALE))
+        assertEquals(DEFAULT_TEXT_SCALE, snapTextScale(Float.NaN))
+        assertEquals(TextSizeOption.DEFAULT, textSizeOptionFor(DEFAULT_TEXT_SCALE))
+    }
+
+    @Test
+    fun everyPresetIsOnTheSlider() {
+        TextSizeOption.entries.forEach { assertEquals(it.scale, snapTextScale(it.scale)) }
+    }
 }

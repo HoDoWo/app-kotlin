@@ -24,6 +24,13 @@
     <string name="settings_text_size_custom">%1$d%%</string>
     <string name="settings_text_size_preview">Gira la manopola del timer fino a 30 minuti.</string>
 
+    <string name="settings_text_size_reset" formatted="false">Ripristina 100%</string>
+    <string name="settings_text_size_presets">Dimensioni rapide</string>
+    <string name="settings_text_size_preview_title">Anteprima</string>
+    <string name="settings_text_size_preview_button">Chiedi all\'AI</string>
+    <string name="settings_text_size_preview_field">Modello dell\'elettrodomestico</string>
+    <string name="settings_text_size_system_note">Vale anche la dimensione del testo del telefono: questa impostazione la ingrandisce o la riduce.</string>
+
     <string name="settings_high_contrast">Contrasto elevato</string>
     <string name="settings_high_contrast_summary">Colori più marcati per testi e bordi</string>
 
