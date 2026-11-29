@@ -2,7 +2,7 @@ package com.hodowo.viewmodel
 
 import kotlin.math.abs
 
-/** The text sizes offered in Settings (#210); the fine-grained slider comes with #216. */
+/** Quick text sizes (#210), next to the slider (#216). */
 enum class TextSizeOption(val scale: Float) {
     SMALL(0.85f),
     DEFAULT(1f),
@@ -20,6 +20,25 @@ fun textSizeOptionFor(scale: Float): TextSizeOption? =
 fun textSizePercent(scale: Float): Int = Math.round(scale * PERCENT)
 
 private const val PERCENT = 100f
+
+/** The text size slider (#216): 85 % to 200 % in 5 % steps. */
+const val MIN_TEXT_SCALE = 0.85f
+const val MAX_TEXT_SCALE = 2f
+const val TEXT_SCALE_STEP = 0.05f
+
+/** Positions between the ends of the slider (Compose counts only the inner ones). */
+val TEXT_SCALE_SLIDER_STEPS: Int = Math.round((MAX_TEXT_SCALE - MIN_TEXT_SCALE) / TEXT_SCALE_STEP) - 1
+
+/** The default size, for Reset. */
+const val DEFAULT_TEXT_SCALE = 1f
+
+/** [scale] on the nearest 5 % step, kept between 85 % and 200 %. */
+fun snapTextScale(scale: Float): Float {
+    if (!scale.isFinite()) return DEFAULT_TEXT_SCALE
+    val steps = Math.round((scale.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE) - MIN_TEXT_SCALE) / TEXT_SCALE_STEP)
+    // Rounded to two decimals so 0.85 + 3 × 0.05 is stored as 1.0, not 0.99999.
+    return Math.round((MIN_TEXT_SCALE + steps * TEXT_SCALE_STEP) * PERCENT) / PERCENT
+}
 
 /**
  * An app language: its BCP 47 tag ("" follows the system) and its name in itself,

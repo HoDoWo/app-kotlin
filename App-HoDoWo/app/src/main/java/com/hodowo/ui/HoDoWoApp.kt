@@ -144,6 +144,8 @@ fun HoDoWoApp(
     var editingListing by remember { mutableStateOf<Listing?>(null) }
     var showSponsored by rememberSaveable { mutableStateOf(false) }
     var showCart by rememberSaveable { mutableStateOf(false) }
+    // Product opened from a marketplace card: its Product Detail page (#140) with the forum (#150).
+    var selectedMarketProduct by remember { mutableStateOf<MarketplaceProduct?>(null) }
     // Order confirmation after paying and the purchase history in the profile (#144).
     val ordersViewModel: OrdersViewModel = viewModel(factory = AiServiceProvider.ordersViewModelFactory())
     var showOrderConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +154,36 @@ fun HoDoWoApp(
     var showMessages by rememberSaveable { mutableStateOf(false) }
     val messagesViewModel: MessagesViewModel = viewModel(factory = AiServiceProvider.messagesViewModelFactory())
     val messagesState by messagesViewModel.uiState.collectAsState()
+    // Public seller profile opened from Product Detail (#250).
+    var selectedSellerProfile by rememberSaveable { mutableStateOf<Pair<String, Double?>?>(null) }
+    var activeSellerChatFilter by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // If viewing a public seller profile, render it full screen with a back button.
+    selectedSellerProfile?.let { (sellerName, sellerRating) ->
+        BackHandler { selectedSellerProfile = null }
+        PublicProfileScreen(
+            sellerName = sellerName,
+            sellerRating = sellerRating,
+            marketplaceViewModel = marketplaceViewModel,
+            selectedProduct = selectedMarketProduct,
+            onBack = { selectedSellerProfile = null },
+            onChatWithSeller = { name ->
+                messagesViewModel.loadInbox()
+                activeSellerChatFilter = name
+                selectedMarketProduct = null
+                selectedSellerProfile = null
+                showMessages = true
+                currentTab = AppNavTab.MARKET
+            },
+            onOpenProduct = { product ->
+                selectedMarketProduct = product
+                currentTab = AppNavTab.MARKET
+                selectedSellerProfile = null
+            }
+        )
+        return@HoDoWoApp
+    }
+
     // The unread badge on the marketplace: refreshed every time the marketplace is shown.
     LaunchedEffect(currentTab) {
         if (currentTab == AppNavTab.MARKET) messagesViewModel.loadInbox()
@@ -169,8 +201,6 @@ fun HoDoWoApp(
             delay(NOTIFICATIONS_REFRESH_MS)
         }
     }
-    // Product opened from a marketplace card: its Product Detail page (#140) with the forum (#150).
-    var selectedMarketProduct by remember { mutableStateOf<MarketplaceProduct?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -217,6 +247,7 @@ fun HoDoWoApp(
         showMessages = false
         showSettings = false
         selectedMarketProduct = null
+        selectedSellerProfile = null
         currentTab = AppNavTab.MARKET
         when (target) {
             is NotificationTarget.Conversation -> {
@@ -286,6 +317,7 @@ fun HoDoWoApp(
                                     showMessages = false
                                     showSettings = false
                                     selectedMarketProduct = null
+                                    selectedSellerProfile = null
                                     currentTab = it
                                 },
                                 bottomActions = {
@@ -303,6 +335,7 @@ fun HoDoWoApp(
                                             showOrderConfirmation = false
                                             showCart = false
                                             selectedMarketProduct = null
+                                            selectedSellerProfile = null
                                             currentTab = AppNavTab.PROFILE
                                         },
                                         photoUrl = chatState.userProfile?.photoUrl
@@ -479,10 +512,37 @@ fun HoDoWoApp(
                                                 }
                                             )
                                         } else if (showMessages && !showCart) {
+                                            val marketProducts = marketplaceViewModel.products.collectAsState().value
+                                            val activeSellerAppliances = remember(activeSellerChatFilter, marketProducts, messagesState.conversations) {
+                                                val filterName = activeSellerChatFilter
+                                                if (filterName.isNullOrBlank()) emptyList()
+                                                else {
+                                                    val fromConvs = messagesState.conversations
+                                                        .filter { it.otherName.equals(filterName, ignoreCase = true) }
+                                                        .map { it.listing.id to it.listing.title }
+
+                                                    val fromMarket = marketProducts
+                                                        .filter { it.sellerName.equals(filterName, ignoreCase = true) }
+                                                        .map { it.id to it.title }
+
+                                                    (fromConvs + fromMarket)
+                                                        .filter { it.first.isNotBlank() && it.second.isNotBlank() }
+                                                        .distinctBy { it.first }
+                                                }
+                                            }
+
                                             MessagesScreen(
                                                 viewModel = messagesViewModel,
-                                                onBack = { showMessages = false },
-                                                onOpenCart = { showCart = true }
+                                                onBack = {
+                                                    showMessages = false
+                                                    activeSellerChatFilter = null
+                                                },
+                                                onOpenCart = { showCart = true },
+                                                sellerName = activeSellerChatFilter,
+                                                sellerAppliances = activeSellerAppliances,
+                                                onStartNewChatWithSeller = { name, applianceId ->
+                                                    messagesViewModel.contactSeller(applianceId, false)
+                                                }
                                             )
                                         } else if (showCart) {
                                             BackHandler { showCart = false }
@@ -530,7 +590,10 @@ fun HoDoWoApp(
                                                         messagesViewModel.contactSeller(product.id, makeOffer)
                                                         showMessages = true
                                                     }
-                                                } else null
+                                                } else null,
+                                                onOpenSellerProfile = { name, rating ->
+                                                    selectedSellerProfile = Pair(name, rating)
+                                                }
                                             )
                                         } else if (showPostProduct) {
                                             PostProductScreen(
@@ -627,6 +690,7 @@ fun HoDoWoApp(
                                         showMessages = false
                                         showSettings = false
                                         selectedMarketProduct = null
+                                        selectedSellerProfile = null
                                         currentTab = it
                                     }
                                 )
