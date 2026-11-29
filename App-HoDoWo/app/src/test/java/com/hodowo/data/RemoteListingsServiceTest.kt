@@ -1,5 +1,6 @@
 package com.hodowo.data
 
+import com.hodowo.viewmodel.ListingEdit
 import com.hodowo.viewmodel.ListingStatus
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -7,6 +8,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -57,6 +59,32 @@ class RemoteListingsServiceTest {
     }
 
     @Test
+    fun sellerListingsFetchesItemsBySellerName() = runTest {
+        server.enqueue(
+            json(
+                """{"results": [{"id": "l1", "title": "Airfryer", "price": 45.0, "condition": "Like new",
+                    "status": "active", "inquiry_count": 1, "posted_ago": "1w ago"}]}"""
+            )
+        )
+
+        val listings = service.sellerListings("Davide")
+
+        val request = server.takeRequest()
+        assertEquals("/api/marketplace/listings?seller_name=Davide", request.path)
+        val listing = listings.single()
+        assertEquals("Airfryer", listing.title)
+    }
+
+    @Test
+    fun sellerListingsReturnsEmptyListOnException() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500))
+
+        val listings = service.sellerListings("Davide")
+
+        assertTrue(listings.isEmpty())
+    }
+
+    @Test
     fun aConditionKeyIsShownWithItsHumanLabel() = runTest {
         server.enqueue(
             json(
@@ -100,7 +128,7 @@ class RemoteListingsServiceTest {
         val details = service.myListings().single().details
 
         assertEquals(
-            com.hodowo.viewmodel.ListingEdit(
+            ListingEdit(
                 title = "Bosch pump", description = "Works well", category = "washing-machine",
                 brand = "Bosch", model = "P-12", listingKind = "part", condition = "used-good", price = 45.5,
                 imageUrls = listOf("https://x.test/a.jpg", "https://x.test/b.jpg"),
@@ -113,7 +141,7 @@ class RemoteListingsServiceTest {
     @Test
     fun anEditSendsEveryFieldOfTheSellForm() = runTest {
         server.enqueue(json("""{"id": "l1", "title": "Bosch pump", "price": 40.0, "status": "active"}"""))
-        val edit = com.hodowo.viewmodel.ListingEdit(
+        val edit = ListingEdit(
             title = " Bosch pump ", description = "A pump that works perfectly well", category = "dishwasher",
             brand = "Bosch", model = "P-12", listingKind = "part", condition = "like-new", price = 40.0,
             imageUrls = listOf("https://x.test/a.jpg"), handoverMethods = listOf("pickup", "shipping"),
@@ -138,7 +166,7 @@ class RemoteListingsServiceTest {
 
     @Test
     fun withoutShippingThePriceOfShippingIsCleared() {
-        val edit = com.hodowo.viewmodel.ListingEdit(
+        val edit = ListingEdit(
             "Pump", "A pump that works perfectly well", "other", "", "", "part", "used-good", 10.0,
             listOf("https://x.test/a.jpg"), listOf("pickup"), "28001", null
         )
@@ -191,7 +219,7 @@ class RemoteListingsServiceTest {
     @Test
     fun aSoldListingIsPutBackOnSaleWithTheEditsOfTheForm() = runTest {
         server.enqueue(json("""{"id": "l1", "title": "Airfryer", "price": 39.0, "status": "active"}"""))
-        val edit = com.hodowo.viewmodel.ListingEdit(
+        val edit = ListingEdit(
             title = "Airfryer", description = "Still works, cleaned and checked again", category = "airfryer",
             brand = "Philips", model = "HD9200", listingKind = "appliance", condition = "used-good", price = 39.0,
             imageUrls = listOf("https://x.test/a.jpg"), handoverMethods = listOf("pickup"),
