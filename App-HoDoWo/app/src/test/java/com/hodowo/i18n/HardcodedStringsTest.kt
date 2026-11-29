@@ -59,7 +59,8 @@ class HardcodedStringsTest {
             "ui/AuthDialog.kt",
             "ui/AuthMessages.kt",
             "ui/ProfileScreen.kt",
-            "ui/SettingsScreen.kt"
+            "ui/SettingsScreen.kt",
+            "ui/TextSizeScreen.kt"
         )
 
         /** A literal with at least two letters in a row: a word, not a symbol or a template. */

@@ -24,6 +24,13 @@
     <string name="settings_text_size_custom">%1$d%%</string>
     <string name="settings_text_size_preview">Turn the timer knob to 30 minutes.</string>
 
+    <string name="settings_text_size_reset" formatted="false">Reset to 100%</string>
+    <string name="settings_text_size_presets">Quick sizes</string>
+    <string name="settings_text_size_preview_title">Preview</string>
+    <string name="settings_text_size_preview_button">Ask the AI</string>
+    <string name="settings_text_size_preview_field">Appliance model</string>
+    <string name="settings_text_size_system_note">Your phone\'s text size is applied too: this setting makes it bigger or smaller.</string>
+
     <string name="settings_high_contrast">High contrast</string>
     <string name="settings_high_contrast_summary">Stronger colours for text and outlines</string>
 

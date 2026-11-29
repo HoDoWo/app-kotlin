@@ -2,6 +2,7 @@ package com.hodowo.ui
 
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,7 +61,7 @@ private val ROW_MIN_HEIGHT = 56.dp
 private val SCREEN_PADDING = 16.dp
 
 /** Which choice dialog is open. */
-private enum class SettingsDialog { THEME, TEXT_SIZE, LANGUAGE, RESET }
+private enum class SettingsDialog { THEME, LANGUAGE, RESET }
 
 /**
  * Settings hub (#210): appearance, accessibility and language in one place, each row
@@ -73,6 +74,16 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
     val preferences by viewModel.preferences.collectAsState()
     val current = preferences ?: UserPreferences()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    var showTextSize by rememberSaveable { mutableStateOf(false) }
+    if (showTextSize) {
+        BackHandler { showTextSize = false }
+        TextSizeScreen(
+            storedScale = current.fontScale,
+            onScaleChosen = viewModel::setFontScale,
+            onBack = { showTextSize = false }
+        )
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -115,7 +126,7 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
                 ValueRow(
                     title = stringResource(R.string.settings_text_size),
                     value = textSizeLabel(current.fontScale),
-                    onClick = { dialog = SettingsDialog.TEXT_SIZE }
+                    onClick = { showTextSize = true }
                 )
             }
 
@@ -157,20 +168,6 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
             selected = current.themeMode,
             onSelect = { viewModel.setThemeMode(it); close() },
             onDismiss = close
-        )
-        SettingsDialog.TEXT_SIZE -> ChoiceDialog(
-            title = stringResource(R.string.settings_text_size),
-            options = TextSizeOption.entries.map { it to stringResource(it.label()) },
-            selected = textSizeOptionFor(current.fontScale),
-            onSelect = { viewModel.setFontScale(it.scale); close() },
-            onDismiss = close,
-            footer = {
-                Text(
-                    text = stringResource(R.string.settings_text_size_preview),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-            }
         )
         SettingsDialog.LANGUAGE -> ChoiceDialog(
             title = stringResource(R.string.settings_app_language),
@@ -306,7 +303,7 @@ private fun ThemeMode.label(): Int = when (this) {
 }
 
 @StringRes
-private fun TextSizeOption.label(): Int = when (this) {
+internal fun TextSizeOption.label(): Int = when (this) {
     TextSizeOption.SMALL -> R.string.settings_text_size_small
     TextSizeOption.DEFAULT -> R.string.settings_text_size_default
     TextSizeOption.LARGE -> R.string.settings_text_size_large
