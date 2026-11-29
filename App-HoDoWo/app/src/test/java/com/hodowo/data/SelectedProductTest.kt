@@ -172,12 +172,27 @@ class SelectedProductTest {
             priceLabel = "$120.50", status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
             imageUrl = "http://example.com/o.jpg"
         )
-        val product = listing.toMarketplaceProduct()
+        val product = listing.toMarketplaceProduct("Davide")
         assertEquals("used", product.type)
         assertEquals(120.5, product.price, 0.001)
+        assertEquals("Davide", product.sellerName)
         val detail = product.toProductDetail() as ProductDetail.SecondHand
         assertEquals("Used, good", detail.condition)
         assertEquals("Used oven", detail.title)
+    }
+
+    @Test
+    fun listingToMarketplaceProductPreservesExplicitSellerName() {
+        val listing = Listing(
+            id = "l-1", title = "Used oven", description = "Works fine", condition = "Used, good",
+            priceLabel = "$120.50", status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
+            imageUrl = "http://example.com/o.jpg"
+        )
+        val productWithSeller = listing.toMarketplaceProduct("Davide")
+        assertEquals("Davide", productWithSeller.sellerName)
+
+        val productDefault = listing.toMarketplaceProduct()
+        assertEquals("Community seller", productDefault.sellerName)
     }
 
     @Test

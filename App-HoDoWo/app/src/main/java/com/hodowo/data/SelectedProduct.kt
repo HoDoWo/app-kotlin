@@ -105,13 +105,14 @@ fun OrderItem.toMarketplaceProduct(sellerName: String): MarketplaceProduct = Mar
 )
 
 /** A seller's own listing as buyers see it (#111): always a second-hand product. */
-fun Listing.toMarketplaceProduct(): MarketplaceProduct = MarketplaceProduct(
+fun Listing.toMarketplaceProduct(sellerName: String? = null): MarketplaceProduct = MarketplaceProduct(
     id = id,
     title = title,
     description = description,
     type = "used",
     condition = condition.ifBlank { "used-good" },
     price = priceLabel.filter { it.isDigit() || it == '.' }.toDoubleOrNull() ?: 0.0,
+    sellerName = sellerName ?: "Community seller",
     imageUrl = imageUrl,
     isPart = false
 )

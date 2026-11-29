@@ -15,11 +15,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /** Backend for "My Listings" (issue #146): edit, mark as sold and delete. */
 interface ListingsService {
     suspend fun myListings(): List<Listing>
+    /** Fetch listings posted by a specific seller (#250). */
+    suspend fun sellerListings(sellerName: String): List<Listing> = emptyList()
     suspend fun updateListing(id: String, title: String, description: String, condition: String, priceLabel: String): Listing
     suspend fun markAsSold(id: String): Listing
     suspend fun deleteListing(id: String)
@@ -70,6 +73,21 @@ class RemoteListingsService(
 
     override suspend fun myListings(): List<Listing> {
         val payload = jsonOf(get("$LISTINGS_PATH?mine=true"))
+        val array = payload.optJSONArray("results") ?: return emptyList()
+        val result = ArrayList<Listing>(array.length())
+        for (index in 0 until array.length()) {
+            array.optJSONObject(index)?.let { result.add(parseListing(it)) }
+        }
+        return result
+    }
+
+    override suspend fun sellerListings(sellerName: String): List<Listing> {
+        val encoded = URLEncoder.encode(sellerName, "UTF-8")
+        val payload = try {
+            jsonOf(get("$LISTINGS_PATH?seller_name=$encoded"))
+        } catch (_: Exception) {
+            return emptyList()
+        }
         val array = payload.optJSONArray("results") ?: return emptyList()
         val result = ArrayList<Listing>(array.length())
         for (index in 0 until array.length()) {
