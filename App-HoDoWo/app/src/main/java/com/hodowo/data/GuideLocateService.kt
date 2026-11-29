@@ -61,6 +61,7 @@ class RemoteGuideLocateService(
 
         val text = withContext(ioDispatcher) {
             httpClient.newCall(httpRequest).execute().use { response ->
+                response.trackAiQuota()
                 if (!response.isSuccessful) throw IOException("Server error ${response.code}")
                 response.body?.string().orEmpty()
             }

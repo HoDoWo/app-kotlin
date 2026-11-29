@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hodowo.BuildConfig
 import com.hodowo.R
+import com.hodowo.data.AiQuota
 import com.hodowo.ui.theme.Primary
 import com.hodowo.viewmodel.AlignPlan
 import com.hodowo.viewmodel.ArCameraPermission
@@ -144,9 +145,17 @@ internal fun ArTopBar(onClose: () -> Unit) {
  * readable in bright light; theme text styles follow the user's font size.
  */
 @Composable
-internal fun ArBottomPanel(state: ArGuideUiState, maxHeight: Dp, modifier: Modifier, actions: ArPanelActions) {
+internal fun ArBottomPanel(
+    state: ArGuideUiState,
+    maxHeight: Dp,
+    modifier: Modifier,
+    actions: ArPanelActions,
+    arQuota: AiQuota? = null
+) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val (primary, secondary) = panelActions(state, actions)
+    val retryAt = state.rateLimitedUntilMillis
+    val secondsLeft = rememberSecondsLeft(retryAt)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -169,6 +178,19 @@ internal fun ArBottomPanel(state: ArGuideUiState, maxHeight: Dp, modifier: Modif
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
+            // Remaining AI allowance and, after a 429, the refresh countdown.
+            AiQuotaChip(
+                quota = arQuota,
+                labelRes = R.string.ai_quota_ar,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
+            if (retryAt != null && arQuota == null) {
+                Text(
+                    text = stringResource(R.string.ai_quota_reset, formatCountdown(secondsLeft)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             // Guide navigation stays visible when the panel is lowered: it is what the user does most.
             if (state.currentStep != null) StepNavigation(state, actions)
             primary?.let { PrimaryAction(it) }
@@ -228,6 +250,7 @@ private fun panelActions(state: ArGuideUiState, actions: ArPanelActions): Pair<P
         val label = when (state.scanStatus) {
             ScanStatus.SEARCHING -> R.string.ar_scanning
             ScanStatus.IDLE -> R.string.ar_scan
+            ScanStatus.RATE_LIMITED -> R.string.ar_scan_wait
             else -> R.string.ar_scan_again
         }
         return PanelAction(stringResource(label), state.canScan, Icons.Filled.Refresh, actions.onScan) to listOf(reset)

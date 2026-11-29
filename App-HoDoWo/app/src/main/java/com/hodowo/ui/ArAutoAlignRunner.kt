@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.data.AiQuotaExceededException
 import com.hodowo.data.GuideLocateRequest
 import com.hodowo.data.GuideLocateService
 import com.hodowo.viewmodel.AlignPlan
@@ -40,6 +41,9 @@ internal suspend fun runAutoAlign(
                 appliance = appliance
             )
         )
+    } catch (e: AiQuotaExceededException) {
+        // The screen turns this into a countdown and a dedicated message.
+        throw e
     } catch (e: IOException) {
         return AutoAlignResult.ERROR
     }

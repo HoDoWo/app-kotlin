@@ -51,6 +51,12 @@ object AiServiceProvider {
         if (backendUrl.isBlank()) null else RemoteArScanService(backendUrl, FirebaseTokenProvider()::token)
     }
 
+    /** Remaining chat/AR quota (`GET /api/ai/limits`); null without a backend URL. */
+    val aiQuotaService: RemoteAiQuotaService? by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) null else RemoteAiQuotaService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
     val cartStore by lazy {
         val backendUrl = BuildConfig.BACKEND_URL
         CartStore(
@@ -156,6 +162,7 @@ object AiServiceProvider {
                         uploader = FirebaseChatImageUploader(compress = { uri -> compressor.compress(uri) })
                     ),
                     profilePhotoStore = ProfilePhotoStore(context.applicationContext),
+                    aiQuotaService = aiQuotaService,
                     encodeProfilePhoto = { uri ->
                         try {
                             val bytes = compressor.compress(uri, maxSide = 512, quality = 75)

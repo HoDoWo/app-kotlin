@@ -40,12 +40,14 @@ enum class ArText {
     AUTO_NONE,
     AUTO_ERROR,
     AUTO_FIRST,
+    AUTO_RATE_LIMITED,
 
     // AR tab scan
     SCAN_IDLE,
     SCAN_SEARCHING,
     SCAN_NOTHING,
     SCAN_ERROR,
+    SCAN_RATE_LIMITED,
     SCAN_NO_CONTROLS,
     SCAN_ALL,
     SCAN_SOME,

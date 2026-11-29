@@ -38,6 +38,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.google.ar.core.HitResult
+import com.hodowo.data.AI_SCOPE_AR
+import com.hodowo.data.AiQuotaExceededException
+import com.hodowo.data.AiQuotaStore
 import com.hodowo.data.AiServiceProvider
 import com.hodowo.viewmodel.AlignPlan
 import com.hodowo.viewmodel.ArCameraPermission
@@ -84,6 +87,16 @@ fun ArGuideScreen(
     // Null without a backend URL: then only manual aiming is offered.
     val locateService = remember { AiServiceProvider.guideLocateService }
     val scanService = remember { AiServiceProvider.arScanService }
+    val quotas by AiQuotaStore.quotas.collectAsState()
+    val arQuota = quotas[AI_SCOPE_AR]
+
+    // Read the allowance on entry; the headers of every scan keep it up to date.
+    LaunchedEffect(Unit) { AiServiceProvider.aiQuotaService?.refresh() }
+    val retryAt = state.rateLimitedUntilMillis
+    val secondsLeft = rememberSecondsLeft(retryAt)
+    LaunchedEffect(retryAt, secondsLeft) {
+        if (retryAt != null && secondsLeft == 0L) viewModel.clearRateLimit()
+    }
 
     BackHandler(onBack = onClose)
     KeepScreenOn()
@@ -126,6 +139,8 @@ fun ArGuideScreen(
                     try {
                         val outcome = runArScan(captured, placement, scanService, scanLanguage.value)
                         viewModel.onScanFinished(outcome.device, outcome.labels)
+                    } catch (e: AiQuotaExceededException) {
+                        viewModel.onScanRateLimited(e.retryAtMillis)
                     } catch (e: IOException) {
                         viewModel.onScanError()
                     }
@@ -140,10 +155,14 @@ fun ArGuideScreen(
             placement.captureRequest = { captured ->
                 scope.launch {
                     val reference = photoUrl?.let { loadReferenceJpeg(context, it) }
-                    val result = runAutoAlign(
-                        captured, placement, viewModel.state.value, locateService, reference, applianceName
-                    )
-                    viewModel.onAutoAlignFinished(result)
+                    try {
+                        val result = runAutoAlign(
+                            captured, placement, viewModel.state.value, locateService, reference, applianceName
+                        )
+                        viewModel.onAutoAlignFinished(result)
+                    } catch (e: AiQuotaExceededException) {
+                        viewModel.onAutoAlignRateLimited(e.retryAtMillis)
+                    }
                 }
             }
         }
@@ -182,6 +201,7 @@ fun ArGuideScreen(
             state = state,
             maxHeight = maxHeight * PANEL_MAX_SCREEN_SHARE,
             modifier = Modifier.align(Alignment.BottomCenter),
+            arQuota = arQuota,
             actions = ArPanelActions(
                 onAllowCamera = askCamera,
                 onOpenSettings = { context.openAppSettings() },

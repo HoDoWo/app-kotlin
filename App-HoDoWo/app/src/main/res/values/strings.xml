@@ -138,4 +138,12 @@
         <item quantity="one">Manage your %d listing</item>
         <item quantity="other">Manage your %d listings</item>
     </plurals>
+
+    <!-- Dynamic AI limits: chat and AR only, refreshed every 10 minutes. -->
+    <string name="ai_quota_chat">%1$d of %2$d AI messages left · resets in %3$s</string>
+    <string name="ai_quota_ar">%1$d of %2$d AI scans left · resets in %3$s</string>
+    <string name="ai_quota_busy">Busy right now: the AI limit is lower while many people use it.</string>
+    <string name="ai_quota_wait_chat">AI message limit reached. You can ask again in %1$s.</string>
+    <string name="ai_quota_wait_ar">AI scan limit reached. You can scan again in %1$s.</string>
+    <string name="ai_quota_reset">Resets in %1$s</string>
 </resources>

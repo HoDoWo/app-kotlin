@@ -50,6 +50,7 @@ class RemoteArScanService(
             .build()
         val text = withContext(ioDispatcher) {
             httpClient.newCall(request).execute().use { response ->
+                response.trackAiQuota()
                 if (!response.isSuccessful) throw IOException("Server error ${response.code}")
                 response.body?.string().orEmpty()
             }
