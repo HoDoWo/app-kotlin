@@ -3,9 +3,13 @@ package com.hodowo.data
 import com.hodowo.viewmodel.Appliance
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
+import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -164,5 +168,33 @@ class AiQuotaTest {
         assertEquals(17, AiQuotaStore.quotas.value[AI_SCOPE_CHAT]?.remaining)
         assertEquals(4, AiQuotaStore.quotas.value[AI_SCOPE_AR]?.limit)
         assertEquals(3, AiQuotaStore.quotas.value[AI_SCOPE_AR]?.remaining)
+    }
+
+    @Test
+    fun aiQuotaExceededExceptionCalculatesRetryAtMillisWhenQuotaIsNull() {
+        val exception = AiQuotaExceededException(quota = null, retryAfterSeconds = 120)
+        assertTrue(exception.retryAtMillis > System.currentTimeMillis())
+        assertEquals("AI request limit reached", exception.message)
+    }
+
+    @Test
+    fun responseAiQuotaOrNullReturnsNullWhenHeadersAreMissingOrMalformed() {
+        val responseNoHeaders = Response.Builder()
+            .request(Request.Builder().url("http://localhost").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .build()
+        Assert.assertNull(responseNoHeaders.aiQuotaOrNull())
+
+        val responseBadLimit = Response.Builder()
+            .request(Request.Builder().url("http://localhost").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .addHeader("X-AI-Limit-Scope", "chat")
+            .addHeader("X-AI-Limit-Limit", "not-a-number")
+            .build()
+        Assert.assertNull(responseBadLimit.aiQuotaOrNull())
     }
 }

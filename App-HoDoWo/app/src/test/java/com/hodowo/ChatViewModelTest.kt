@@ -3,6 +3,7 @@ package com.hodowo.viewmodel
 import android.net.Uri
 import com.hodowo.data.AuthManager
 import com.hodowo.data.FirebaseRepository
+import com.hodowo.data.RemoteAiQuotaService
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -966,6 +967,29 @@ class ChatViewModelTest {
 
         assertNull(viewModel.uiState.value.messages[0].imageUri)
         assertEquals(picked, viewModel.uiState.value.selectedImageUri)
+    }
+
+    @Test
+    fun refreshQuotaDelegatesToAiQuotaService() = runTest(dispatcher) {
+        val quotaService = mockk<RemoteAiQuotaService>(relaxed = true)
+        val vm = ChatViewModel(service, firebaseRepository, authManager, cropper, aiQuotaService = quotaService)
+
+        vm.refreshQuota()
+        advanceUntilIdle()
+
+        coVerify { quotaService.refresh() }
+    }
+
+    @Test
+    fun clearRateLimitResetsDeadlineAndRefreshesQuota() = runTest(dispatcher) {
+        val quotaService = mockk<RemoteAiQuotaService>(relaxed = true)
+        val vm = ChatViewModel(service, firebaseRepository, authManager, cropper, aiQuotaService = quotaService)
+
+        vm.clearRateLimit()
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.rateLimitedUntilMillis)
+        coVerify { quotaService.refresh() }
     }
 
     private class FakeAiService : HoDoWoAiService {
