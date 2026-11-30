@@ -90,8 +90,8 @@
   "title": "Dark mode visual QA across every screen, dialog and empty state"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4hNw": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 216,
   "title": "Font size control: slider, presets, live preview and reset"
  },
