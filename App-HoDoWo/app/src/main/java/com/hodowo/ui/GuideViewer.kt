@@ -73,6 +73,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hodowo.data.StepPinLayout
+import com.hodowo.ui.components.scaledWithText
+import com.hodowo.ui.components.cappedFontSize
+import com.hodowo.ui.components.MAX_BOX_SCALE
 import com.hodowo.R
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
@@ -203,7 +206,7 @@ private fun ViewerTopBar(
             color = OnOverlay,
             fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
@@ -459,9 +462,15 @@ private fun StepRow(step: ManualStep, isSelected: Boolean, onClick: () -> Unit) 
 
 @Composable
 private fun StepNumber(number: Int) {
-    Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(28.dp)) {
+    Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(scaledWithText(28.dp))) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = "$number", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                text = "$number",
+                color = OnPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = cappedFontSize(14.sp),
+                lineHeight = cappedFontSize(18.sp)
+            )
         }
     }
 }
@@ -505,7 +514,7 @@ private fun StepCallout(
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
                     modifier = Modifier
-                        .heightIn(max = 140.dp)
+                        .heightIn(max = scaledWithText(140.dp, MAX_BOX_SCALE))
                         .verticalScroll(rememberScrollState())
                         .padding(end = 8.dp)
                 )

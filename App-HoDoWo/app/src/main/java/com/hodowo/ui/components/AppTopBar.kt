@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,8 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hodowo.R
@@ -65,46 +67,93 @@ fun AppTopBar(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
         shadowElevation = 1.dp
     ) {
-        Row(
+        TopBarLayout(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(60.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (navigationIcon != null) {
-                navigationIcon()
-                Spacer(modifier = Modifier.width(4.dp))
-            }
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            lead = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (navigationIcon != null) {
+                        navigationIcon()
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
 
-            if (showLogo) {
-                HoDoWoLogo(size = 38.dp)
-                Spacer(modifier = Modifier.width(10.dp))
-            }
+                    if (showLogo) {
+                        HoDoWoLogo(size = 38.dp)
+                        Spacer(modifier = Modifier.width(10.dp))
+                    }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Primary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.2).sp
+                    Column {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Primary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.2).sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            },
+            actions = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    content = actions
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.2.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
+        )
+    }
+}
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                content = actions
-            )
+/**
+ * Title on the left, actions on the right, on one line while the longest word of
+ * the title fits next to the actions. With large text or many actions (Market has
+ * five) the actions move to a second line, aligned to the end, so the title is
+ * never broken inside a word (#217).
+ */
+@Composable
+private fun TopBarLayout(
+    lead: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Layout(contents = listOf(lead, actions), modifier = modifier) { measurables, constraints ->
+        val (leadMeasurables, actionMeasurables) = measurables
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val width = constraints.maxWidth
+        val actionPlaceables = actionMeasurables.map { it.measure(loose) }
+        val actionsWidth = actionPlaceables.maxOfOrNull { it.width } ?: 0
+        val actionsHeight = actionPlaceables.maxOfOrNull { it.height } ?: 0
+        val room = (width - actionsWidth).coerceAtLeast(0)
+        val leadMeasurable = leadMeasurables.firstOrNull()
+        val leadMinWidth = leadMeasurable?.minIntrinsicWidth(constraints.maxHeight) ?: 0
+        // Stacked when the longest word of the title would not fit beside the actions.
+        val stacked = leadMinWidth > room
+        val leadPlaceable = leadMeasurable?.measure(loose.copy(maxWidth = if (stacked) width else room))
+        val leadHeight = leadPlaceable?.height ?: 0
+        val height = (if (stacked) leadHeight + actionsHeight else maxOf(leadHeight, actionsHeight))
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            if (stacked) {
+                leadPlaceable?.place(0, 0)
+                actionPlaceables.forEach { it.place(width - it.width, leadHeight) }
+            } else {
+                leadPlaceable?.place(0, (height - leadHeight) / 2)
+                actionPlaceables.forEach { it.place(width - it.width, (height - it.height) / 2) }
+            }
         }
     }
 }

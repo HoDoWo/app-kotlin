@@ -59,6 +59,8 @@ import com.hodowo.data.PinMarker
 import com.hodowo.data.StepPinLayout
 import com.hodowo.data.formatPriceCents
 import com.hodowo.ui.adaptive.LocalAppLayout
+import com.hodowo.ui.components.scaledWithText
+import com.hodowo.ui.components.cappedFontSize
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
 import com.hodowo.ui.theme.SurfaceContainerHigh
@@ -226,7 +228,9 @@ fun ManualGuideCard(
                     text = "Was this manual helpful?",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    // The question wraps; the two answers keep their size.
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,7 +288,7 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
                 Surface(
                     shape = CircleShape,
                     color = Primary,
-                    modifier = Modifier.size(28.dp).padding(top = 1.dp)
+                    modifier = Modifier.size(scaledWithText(28.dp)).padding(top = 1.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -292,7 +296,8 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
                             style = MaterialTheme.typography.labelMedium,
                             color = OnPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            fontSize = cappedFontSize(14.sp),
+                            lineHeight = cappedFontSize(18.sp)
                         )
                     }
                 }
@@ -366,7 +371,7 @@ private fun GuideImage(
             pins.forEach { pin ->
                 val step = steps[pin.index]
                 val selected = step.number == selectedStep
-                val size = if (selected) 34.dp else 26.dp
+                val size = scaledWithText(if (selected) 34.dp else 26.dp)
                 Surface(
                     shape = CircleShape,
                     color = pinColor(selected, pin.placed),
@@ -379,7 +384,13 @@ private fun GuideImage(
                         .semantics { contentDescription = "Step ${step.number}: ${step.title}" }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("${step.number}", color = OnOverlay, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            "${step.number}",
+                            color = OnOverlay,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = cappedFontSize(13.sp),
+                            lineHeight = cappedFontSize(17.sp)
+                        )
                     }
                 }
             }
