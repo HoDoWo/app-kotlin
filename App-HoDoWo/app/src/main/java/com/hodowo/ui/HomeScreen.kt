@@ -8,6 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +80,8 @@ import coil.request.ImageRequest
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.AppTopBar
+import com.hodowo.ui.components.scaledWithText
+import com.hodowo.ui.components.cappedFontSize
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.SettingsIconButton
 import com.hodowo.ui.components.ProfileAvatar
@@ -95,6 +100,10 @@ import com.hodowo.viewmodel.ManualGuide
 import com.hodowo.viewmodel.ManualsSection
 import com.hodowo.viewmodel.RecentManual
 import com.hodowo.viewmodel.relativeTimeLabel
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 
 /** Light orange of the "Market" action (tertiary-fixed in the mockup). */
 
@@ -404,46 +413,72 @@ private fun QuickActions(
     onOpenMarket: () -> Unit,
     onOpenMyListings: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        QuickActionButton(
-            label = "Diagnose",
-            subtitle = "Issue",
-            icon = Icons.Outlined.DocumentScanner,
-            iconTint = Primary,
-            iconBackground = Primary.copy(alpha = 0.1f),
-            onClick = onDiagnose,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionButton(
-            label = "ARcore",
-            icon = Icons.Outlined.Kitchen,
-            iconTint = Secondary,
-            iconBackground = SecondaryContainer,
-            onClick = onOpenArCore,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionButton(
-            label = "Market",
-            icon = Icons.Outlined.ShoppingBag,
-            iconTint = Tertiary,
-            iconBackground = TertiaryFixed,
-            onClick = onOpenMarket,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionButton(
-            label = "Selling",
-            subtitle = "My items",
-            icon = Icons.Outlined.Sell,
-            iconTint = Primary,
-            iconBackground = Primary.copy(alpha = 0.1f),
-            onClick = onOpenMyListings,
-            modifier = Modifier.weight(1f)
-        )
+    val primaryTint = Primary.copy(alpha = 0.1f)
+    val actions = listOf(
+        QuickAction("Diagnose", Icons.Outlined.DocumentScanner, Primary, primaryTint, onDiagnose, "Issue"),
+        QuickAction("ARcore", Icons.Outlined.Kitchen, Secondary, SecondaryContainer, onOpenArCore),
+        QuickAction("Market", Icons.Outlined.ShoppingBag, Tertiary, TertiaryFixed, onOpenMarket),
+        QuickAction("Selling", Icons.Outlined.Sell, Primary, primaryTint, onOpenMyListings, "My items")
+    )
+    // Four cards in a row leave about 80 dp each. When a label would be broken inside a
+    // word there (large text, a long translation) the cards go two by two.
+    BoxWithConstraints {
+        val measurer = rememberTextMeasurer()
+        val labelStyle = quickActionLabelStyle()
+        val subtitleStyle = quickActionSubtitleStyle()
+        val cardWidth = (maxWidth - QUICK_ACTION_GAP * (actions.size - 1)) / actions.size
+        val room = with(LocalDensity.current) { (cardWidth - QUICK_ACTION_PADDING * 2).roundToPx() }
+        // Wrapping between words is fine; only a word wider than the card is not.
+        fun fits(text: String?, style: TextStyle): Boolean = text == null ||
+            text.split(' ').all { word -> measurer.measure(word, style, softWrap = false).size.width <= room }
+        val fitsInOneRow = actions.all { fits(it.label, labelStyle) && fits(it.subtitle, subtitleStyle) }
+        QuickActionRows(actions, perRow = if (fitsInOneRow) actions.size else 2)
     }
 }
+
+@Composable
+private fun QuickActionRows(actions: List<QuickAction>, perRow: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(QUICK_ACTION_GAP)) {
+        actions.chunked(perRow).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(QUICK_ACTION_GAP)
+            ) {
+                row.forEach { action ->
+                    QuickActionButton(
+                        label = action.label,
+                        subtitle = action.subtitle,
+                        icon = action.icon,
+                        iconTint = action.tint,
+                        iconBackground = action.background,
+                        onClick = action.onClick,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val QUICK_ACTION_GAP = 8.dp
+private val QUICK_ACTION_PADDING = 8.dp
+
+@Composable
+private fun quickActionLabelStyle(): TextStyle =
+    MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+
+@Composable
+private fun quickActionSubtitleStyle(): TextStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp)
+
+/** One of the shortcut cards at the top of Home. */
+private data class QuickAction(
+    val label: String,
+    val icon: ImageVector,
+    val tint: Color,
+    val background: Color,
+    val onClick: () -> Unit,
+    val subtitle: String? = null
+)
 
 @Composable
 private fun QuickActionButton(
@@ -461,10 +496,10 @@ private fun QuickActionButton(
         color = SurfaceContainerLowest,
         shadowElevation = 1.dp,
         border = BorderStroke(1.dp, OutlineVariant.copy(alpha = 0.2f)),
-        modifier = modifier.height(100.dp)
+        modifier = modifier.heightIn(min = 100.dp)
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(QUICK_ACTION_PADDING),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -476,13 +511,17 @@ private fun QuickActionButton(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface
+                style = quickActionLabelStyle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             subtitle?.let {
-                Text(text = it, style = MaterialTheme.typography.labelMedium, fontSize = 13.sp, color = OnSurfaceVariant)
+                Text(
+                    text = it,
+                    style = quickActionSubtitleStyle(),
+                    color = OnSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
@@ -890,9 +929,15 @@ private fun ManualDetailDialog(
 
                 guide.steps.forEach { step ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(28.dp)) {
+                        Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(scaledWithText(28.dp))) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(text = "${step.number}", color = OnPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(
+                                    text = "${step.number}",
+                                    color = OnPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = cappedFontSize(14.sp),
+                                    lineHeight = cappedFontSize(18.sp)
+                                )
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {

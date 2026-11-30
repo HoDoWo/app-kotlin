@@ -571,7 +571,9 @@ fun FeedbackPill(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

@@ -290,7 +290,7 @@ fun ProfileScreen(
                 if (bookmarkedGuides.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(stringResource(R.string.profile_saved_manuals), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(stringResource(R.string.profile_saved_manuals_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -305,7 +305,8 @@ fun ProfileScreen(
                 // 3. OWNED APPLIANCES
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Column {
+                        // The title takes what is left, so the button keeps its word on one line.
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(stringResource(R.string.profile_owned_appliances), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(stringResource(R.string.profile_owned_appliances_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -323,7 +324,14 @@ fun ProfileScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                Text(stringResource(R.string.profile_add), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    stringResource(R.string.profile_add),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }

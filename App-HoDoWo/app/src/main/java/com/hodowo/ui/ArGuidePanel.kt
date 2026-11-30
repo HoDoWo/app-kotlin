@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import com.hodowo.BuildConfig
 import com.hodowo.R
 import com.hodowo.data.AiQuota
+import com.hodowo.ui.components.scaledWithText
+import com.hodowo.ui.components.cappedTo
 import com.hodowo.ui.theme.Primary
 import com.hodowo.viewmodel.AlignPlan
 import com.hodowo.viewmodel.ArCameraPermission
@@ -370,13 +372,13 @@ private fun NumberBadge(number: Int, filled: Boolean, dimmed: Boolean) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(28.dp)
+            .size(scaledWithText(28.dp))
             .background(if (filled) colour else Color.Transparent, CircleShape)
             .then(if (filled) Modifier else Modifier.background(colour.copy(alpha = 0.15f), CircleShape))
     ) {
         Text(
             text = number.toString(),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.cappedTo(),
             fontWeight = FontWeight.Bold,
             color = if (filled) MaterialTheme.colorScheme.onPrimary else colour
         )
