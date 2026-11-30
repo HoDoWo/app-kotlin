@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.hodowo.R
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.theme.Primary
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Single top banner shared by every main section of the app.
@@ -190,7 +191,11 @@ fun NotificationIconButton(onClick: (() -> Unit)? = null) {
         IconButton(onClick = onClick ?: bell?.open ?: {}, modifier = Modifier.size(36.dp)) {
             Icon(
                 imageVector = Icons.Default.Notifications,
-                contentDescription = if (badge > 0) "Notifications, $badge new" else "Notifications",
+                contentDescription = if (badge > 0) {
+                    pluralStringResource(R.plurals.topbar_notifications_new, badge, badge)
+                } else {
+                    stringResource(R.string.topbar_notifications)
+                },
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )

@@ -1105,9 +1105,9 @@ class ChatViewModel(
                     when (event) {
                         is ChatStreamEvent.Step -> {
                             val friendlyText = when {
-                                event.title.contains("appliance_identification", ignoreCase = true) -> "Identifying appliance model..."
-                                event.title.contains("search_manuals", ignoreCase = true) -> "Searching repair manuals..."
-                                event.title.contains("panel", ignoreCase = true) -> "Analyzing control panel..."
+                                event.title.contains("appliance_identification", ignoreCase = true) -> ChatText.STEP_IDENTIFYING
+                                event.title.contains("search_manuals", ignoreCase = true) -> ChatText.STEP_SEARCHING
+                                event.title.contains("panel", ignoreCase = true) -> ChatText.STEP_PANEL
                                 else -> event.title
                             }
                             _uiState.update { it.copy(currentStep = friendlyText, isSending = true) }
@@ -1145,7 +1145,7 @@ class ChatViewModel(
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    error = e.message ?: "Error while sending the message."
+                    error = e.message ?: ChatText.ERROR_SEND
                 )
             } finally {
                 finishStreaming(answerId)
@@ -1246,7 +1246,7 @@ class ChatViewModel(
 
         _uiState.value = _uiState.value.copy(
             isAnalyzing = true,
-            currentStep = "Analyzing uploaded appliance photo...",
+            currentStep = ChatText.STEP_PHOTO,
             error = null
         )
 
@@ -1276,7 +1276,7 @@ class ChatViewModel(
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    error = e.message ?: "Error while analyzing the image."
+                    error = e.message ?: ChatText.ERROR_IMAGE
                 )
             } finally {
                 _uiState.value = _uiState.value.copy(
@@ -1304,7 +1304,7 @@ class ChatViewModel(
         val uri = lastImageUri
         if (uri == null) {
             _uiState.value = _uiState.value.copy(
-                error = "Take a photo first, then tap the detect button."
+                error = ChatText.ERROR_PHOTO_FIRST
             )
 
             return false
@@ -1340,7 +1340,7 @@ class ChatViewModel(
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    error = e.message ?: "Error while detecting the controls."
+                    error = e.message ?: ChatText.ERROR_CONTROLS
                 )
             } finally {
                 _uiState.value = _uiState.value.copy(
@@ -1464,4 +1464,19 @@ class ChatViewModel(
     private companion object {
         const val GUEST_USER = "guest"
     }
+}
+
+/**
+ * Progress and error texts the chat keeps in its state. They stay in English here
+ * (logs, tests); the screen shows them translated through ui/ChatTexts.kt (#231).
+ */
+object ChatText {
+    const val STEP_IDENTIFYING = "Identifying appliance model..."
+    const val STEP_SEARCHING = "Searching repair manuals..."
+    const val STEP_PANEL = "Analyzing control panel..."
+    const val STEP_PHOTO = "Analyzing uploaded appliance photo..."
+    const val ERROR_SEND = "Error while sending the message."
+    const val ERROR_IMAGE = "Error while analyzing the image."
+    const val ERROR_PHOTO_FIRST = "Take a photo first, then tap the detect button."
+    const val ERROR_CONTROLS = "Error while detecting the controls."
 }

@@ -63,6 +63,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 private const val MAX_ZOOM = 5f
 private const val DOUBLE_TAP_ZOOM = 2.5f
@@ -103,7 +105,7 @@ fun FullscreenImageViewer(url: String, onDismiss: () -> Unit) {
                     .data(imageData(url))
                     .crossfade(true)
                     .build(),
-                contentDescription = "Guide image",
+                contentDescription = stringResource(R.string.image_guide),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -142,7 +144,7 @@ fun FullscreenImageViewer(url: String, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnOverlay)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = OnOverlay)
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 ImageDownloadButton(url = url)
@@ -150,7 +152,7 @@ fun FullscreenImageViewer(url: String, onDismiss: () -> Unit) {
             }
 
             Text(
-                text = "Pinch or double-tap to zoom",
+                text = stringResource(R.string.guide_pinch_zoom),
                 color = OnOverlay.copy(alpha = 0.7f),
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
@@ -169,6 +171,10 @@ fun FullscreenImageViewer(url: String, onDismiss: () -> Unit) {
 @Composable
 internal fun ImageDownloadButton(url: String) {
     val context = LocalContext.current
+    // Read here: the coroutine and the permission callback cannot call stringResource.
+    val savedText = stringResource(R.string.image_saved, GALLERY_FOLDER)
+    val saveFailedText = stringResource(R.string.image_save_failed)
+    val storageDeniedText = stringResource(R.string.image_storage_denied)
     val scope = rememberCoroutineScope()
     var isSaving by remember { mutableStateOf(false) }
 
@@ -178,7 +184,7 @@ internal fun ImageDownloadButton(url: String) {
         scope.launch {
             val saved = saveImageToGallery(context, url)
             isSaving = false
-            val text = if (saved) "Image saved in Gallery › Pictures › $GALLERY_FOLDER" else "Could not save the image"
+            val text = if (saved) savedText else saveFailedText
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
         }
     }
@@ -190,7 +196,7 @@ internal fun ImageDownloadButton(url: String) {
         if (granted) {
             download()
         } else {
-            Toast.makeText(context, "Storage permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, storageDeniedText, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -215,7 +221,7 @@ internal fun ImageDownloadButton(url: String) {
         )
     } else {
         IconButton(onClick = { onDownloadClick() }) {
-            Icon(Icons.Default.Download, contentDescription = "Download", tint = OnOverlay)
+            Icon(Icons.Default.Download, contentDescription = stringResource(R.string.image_download), tint = OnOverlay)
         }
     }
 }

@@ -60,7 +60,26 @@ class HardcodedStringsTest {
             "ui/AuthMessages.kt",
             "ui/ProfileScreen.kt",
             "ui/SettingsScreen.kt",
-            "ui/TextSizeScreen.kt"
+            "ui/TextSizeScreen.kt",
+            // #231 Home, chat, camera, manuals and guides
+            "ui/HomeScreen.kt",
+            "ui/ChatScreen.kt",
+            "ui/ChatHistorySheet.kt",
+            "ui/AiMessageItem.kt",
+            "ui/UserMessageItem.kt",
+            "ui/RegularAiTextBubble.kt",
+            "ui/PersistentBottomChatDock.kt",
+            "ui/CameraScreen.kt",
+            "ui/ApplianceManualsScreen.kt",
+            "ui/GuideViewer.kt",
+            "ui/ManualGuideCard.kt",
+            "ui/PanelOverlay.kt",
+            "ui/ImageViewer.kt",
+            "ui/NotificationsSheet.kt",
+            "ui/components/AppNavigation.kt",
+            "ui/components/AppTopBar.kt",
+            "ui/components/ProfileAvatar.kt",
+            "ui/components/SpeechToTextHelper.kt"
         )
 
         /** A literal with at least two letters in a row: a word, not a symbol or a template. */

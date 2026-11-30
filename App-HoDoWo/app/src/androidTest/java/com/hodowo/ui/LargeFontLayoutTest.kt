@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.test.platform.app.InstrumentationRegistry
 
 /**
  * The shared bars at 200 % in-app text on a small phone width (#217): every label
@@ -42,10 +43,12 @@ class LargeFontLayoutTest {
             }
         }
         val bar = rule.onNodeWithTag(BAR).getUnclippedBoundsInRoot()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         AppNavTab.values().forEach { tab ->
-            val label = rule.onNodeWithText(tab.label).assertIsDisplayed().getUnclippedBoundsInRoot()
-            assertTrue("${tab.label} below the bar", label.bottom <= bar.bottom)
-            assertTrue("${tab.label} above the bar", label.top >= bar.top)
+            val text = context.getString(tab.labelRes)
+            val label = rule.onNodeWithText(text).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$text below the bar", label.bottom <= bar.bottom)
+            assertTrue("$text above the bar", label.top >= bar.top)
         }
     }
 

@@ -41,6 +41,8 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.Feedback
 import com.hodowo.viewmodel.Message
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Regular Text AI message bubble.
@@ -76,7 +78,7 @@ fun RegularAiTextBubble(
                         color = Primary
                     )
                     Text(
-                        text = currentStepText ?: "Thinking...",
+                        text = currentStepText ?: stringResource(R.string.chat_thinking),
                         style = MaterialTheme.typography.bodyLarge,
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -108,7 +110,7 @@ fun RegularAiTextBubble(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FeedbackPill(
-                        text = "Yes",
+                        text = stringResource(R.string.common_yes),
                         icon = Icons.Default.ThumbUp,
                         isSelected = message.feedback == Feedback.LIKE,
                         selectedColor = Primary,
@@ -116,7 +118,7 @@ fun RegularAiTextBubble(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     FeedbackPill(
-                        text = "No",
+                        text = stringResource(R.string.common_no),
                         icon = Icons.Default.ThumbDown,
                         isSelected = message.feedback == Feedback.DISLIKE,
                         selectedColor = MaterialTheme.colorScheme.error,

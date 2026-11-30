@@ -48,7 +48,8 @@ import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
 import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.viewmodel.NotificationsUiState
-import com.hodowo.viewmodel.relativeTimeLabel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -65,7 +66,7 @@ fun NotificationsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Notifications",
+                text = stringResource(R.string.notifications_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
@@ -86,7 +87,7 @@ fun NotificationsSheet(
                             NotificationRow(
                                 item = item,
                                 isNew = state.isNew(item),
-                                time = if (item.kind == "sponsored") null else relativeTimeLabel(item.createdAt, now),
+                                time = if (item.kind == "sponsored") null else relativeTimeText(item.createdAt, now),
                                 onClick = { onOpen(item) }
                             )
                         }
@@ -111,13 +112,13 @@ private fun EmptyNotifications(error: String?) {
             modifier = Modifier.size(40.dp)
         )
         Text(
-            text = error ?: "You're all caught up",
+            text = error ?: stringResource(R.string.notifications_empty),
             style = MaterialTheme.typography.bodyLarge,
             color = OnSurfaceVariant
         )
         if (error == null) {
             Text(
-                text = "Messages, offers on your listings and price changes in your cart will show up here.",
+                text = stringResource(R.string.notifications_empty_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnSurfaceVariant
             )

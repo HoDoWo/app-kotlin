@@ -25,9 +25,10 @@ import androidx.compose.ui.unit.dp
 import com.hodowo.ui.theme.PrimaryContainer
 import com.hodowo.viewmodel.Message
 import com.hodowo.viewmodel.SuggestedPart
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * AI Message Item (handles both Manual Guides and Text responses).
@@ -58,7 +59,7 @@ fun AiMessageItem(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Psychology,
-                    contentDescription = "AI",
+                    contentDescription = stringResource(R.string.chat_ai),
                     tint = OnPrimaryContainer,
                     modifier = Modifier.size(18.dp)
                 )
@@ -100,7 +101,12 @@ fun AiMessageItem(
     }
 }
 
-fun formatTime(timestamp: Long): String {
-    val sdf = SimpleDateFormat("h:mm a", Locale.getDefault())
-    return sdf.format(Date(timestamp))
-}
+/** Time of a message in the user's locale: "8:50 PM" in English, "20:50" in Italian. */
+@Composable
+fun formatTime(timestamp: Long): String =
+    DateFormat.getTimeInstance(DateFormat.SHORT, currentLocale()).format(Date(timestamp))
+
+/** Date and time a conversation started, in the user's locale. */
+@Composable
+fun formatDateTime(timestamp: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, currentLocale()).format(Date(timestamp))

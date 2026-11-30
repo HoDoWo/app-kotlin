@@ -47,6 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.hodowo.viewmodel.ControlType
 import com.hodowo.viewmodel.PanelControl
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Interactive overlay of the controls detected on a control panel (S1-15).
@@ -116,12 +119,12 @@ fun PanelOverlayScreen(
             ) {
 
                 Text(
-                    text = "Control panel",
+                    text = stringResource(R.string.panel_title),
                     style = MaterialTheme.typography.titleLarge
                 )
 
                 Text(
-                    text = "Tap a control on the photo to see what it does.",
+                    text = stringResource(R.string.panel_intro),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -151,7 +154,7 @@ fun PanelOverlayScreen(
                 bitmap == null -> {
 
                     Text(
-                        text = "Image not available",
+                        text = stringResource(R.string.panel_image_unavailable),
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -187,7 +190,7 @@ fun PanelOverlayScreen(
                 if (isLoading) {
 
                     Text(
-                        text = "Detecting controls...",
+                        text = stringResource(R.string.panel_detecting),
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -202,14 +205,14 @@ fun PanelOverlayScreen(
                 } else if (controls.isEmpty()) {
 
                     Text(
-                        text = "No controls detected in this photo.",
+                        text = stringResource(R.string.panel_none),
                         style = MaterialTheme.typography.bodyMedium
                     )
 
                 } else {
 
                     Text(
-                        text = "Detected controls (${controls.size})",
+                        text = pluralStringResource(R.plurals.panel_detected, controls.size, controls.size),
                         style = MaterialTheme.typography.labelLarge
                     )
 
@@ -251,7 +254,7 @@ fun PanelOverlayScreen(
                     } else {
 
                         Text(
-                            text = "Tap a box on the photo to learn what it is for.",
+                            text = stringResource(R.string.panel_tap_box),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -271,7 +274,7 @@ fun PanelOverlayScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
 
-                    Text("Back to chat")
+                    Text(stringResource(R.string.panel_back_to_chat))
                 }
             }
         }
@@ -330,7 +333,7 @@ private fun PanelPhotoWithOverlay(
         // The photo itself, fitted and centred like the boxes below.
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "Control panel photo",
+            contentDescription = stringResource(R.string.panel_photo),
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
         )
@@ -431,11 +434,17 @@ private fun ControlDetails(control: PanelControl) {
 }
 
 
-/** Readable name of a control kind ("Button", "Dial"...). */
-private fun ControlType.label(): String =
-    name.lowercase().replaceFirstChar { character ->
-        character.uppercase()
+/** Readable name of a control kind ("Button", "Dial"...), in the app language. */
+@Composable
+private fun ControlType.label(): String = stringResource(
+    when (this) {
+        ControlType.BUTTON -> R.string.panel_type_button
+        ControlType.DIAL -> R.string.panel_type_dial
+        ControlType.SWITCH -> R.string.panel_type_switch
+        ControlType.DISPLAY -> R.string.panel_type_display
+        ControlType.OTHER -> R.string.panel_type_other
     }
+)
 
 /** Colour used to draw a control, one per kind (#214: from the theme, light and dark). */
 @Composable

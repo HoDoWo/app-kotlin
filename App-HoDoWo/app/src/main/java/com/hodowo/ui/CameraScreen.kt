@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import java.io.File
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Full-screen camera built with CameraX.
@@ -46,6 +48,9 @@ fun CameraScreen(
 ) {
 
     val context = LocalContext.current
+    // Read here: the camera callbacks below cannot call stringResource.
+    val startFailedText = stringResource(R.string.camera_start_failed)
+    val captureFailedText = stringResource(R.string.camera_capture_failed)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // View that renders the live camera preview.
@@ -102,7 +107,7 @@ fun CameraScreen(
             Log.e("CameraScreen", "Could not start the camera", e)
             Toast.makeText(
                 context,
-                "Could not start the camera",
+                startFailedText,
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -143,7 +148,7 @@ fun CameraScreen(
                 .padding(16.dp)
         ) {
 
-            Text("Close")
+            Text(stringResource(R.string.common_close))
         }
 
         // Capture button.
@@ -185,7 +190,7 @@ fun CameraScreen(
                             Log.e("CameraScreen", "Photo capture failed", exception)
                             Toast.makeText(
                                 context,
-                                "Capture failed, please try again",
+                                captureFailedText,
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -199,7 +204,7 @@ fun CameraScreen(
                 .padding(24.dp)
         ) {
 
-            Text("Capture and Analyze")
+            Text(stringResource(R.string.camera_capture))
         }
     }
 }

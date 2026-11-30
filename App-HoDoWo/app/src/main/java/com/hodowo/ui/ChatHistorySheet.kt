@@ -49,7 +49,8 @@ import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SecondaryContainer
 import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.ChatSession
-import com.hodowo.viewmodel.relativeTimeLabel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Menu with the past chats: for each one the appliance (model), the first
@@ -76,7 +77,7 @@ fun ChatHistorySheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Your chats",
+                    text = stringResource(R.string.history_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -88,7 +89,7 @@ fun ChatHistorySheet(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("New chat")
+                    Text(stringResource(R.string.chat_new))
                 }
             }
 
@@ -96,7 +97,7 @@ fun ChatHistorySheet(
 
             if (sessions.isEmpty()) {
                 Text(
-                    text = "No chats yet. Your conversations will be listed here.",
+                    text = stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -127,8 +128,8 @@ fun ChatHistorySheet(
     chatToDelete?.let { session ->
         AlertDialog(
             onDismissRequest = { chatToDelete = null },
-            title = { Text("Delete this chat?") },
-            text = { Text("\"${session.title}\" will be removed from your history.") },
+            title = { Text(stringResource(R.string.history_delete_title)) },
+            text = { Text(stringResource(R.string.history_delete_body, session.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -136,12 +137,12 @@ fun ChatHistorySheet(
                         chatToDelete = null
                     }
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.common_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { chatToDelete = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -177,7 +178,7 @@ private fun ChatSessionRow(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = (session.applianceName ?: "Appliance not recognised").uppercase(),
+                    text = (session.applianceName ?: stringResource(R.string.history_unknown_appliance)).uppercase(currentLocale()),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (session.applianceName != null) Primary else OnSurfaceVariant,
@@ -191,14 +192,14 @@ private fun ChatSessionRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                val label = if (isOpen) "Open now" else relativeTimeLabel(session.lastUpdated, now)
+                val label = if (isOpen) stringResource(R.string.history_open_now) else relativeTimeText(session.lastUpdated, now)
                 label?.let {
                     Text(text = it, style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
                 }
             }
 
             IconButton(onClick = onDelete) {
-                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete chat", tint = OnSurfaceVariant)
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.history_delete_chat), tint = OnSurfaceVariant)
             }
         }
     }

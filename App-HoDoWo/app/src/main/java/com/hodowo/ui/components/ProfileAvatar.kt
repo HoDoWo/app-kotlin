@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.ui.imageData
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Circular avatar shared by the top banners and the profile screen.
@@ -62,7 +64,7 @@ private fun AvatarContent(name: String, size: Int, photoUrl: String?) {
     when {
         !photoUrl.isNullOrBlank() -> AsyncImage(
             model = imageData(photoUrl),
-            contentDescription = "Profile photo",
+            contentDescription = stringResource(R.string.avatar_profile_photo),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -89,7 +91,7 @@ private fun AvatarContent(name: String, size: Int, photoUrl: String?) {
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = "Profile",
+                contentDescription = stringResource(R.string.avatar_profile),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size((size * 0.6f).dp)
             )

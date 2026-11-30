@@ -278,6 +278,22 @@ class HomeViewModelTest {
         assertFalse(label.endsWith("ago"))
     }
 
+    @Test
+    fun relativeTimeGivesTheUnitTheScreensTranslate() {
+        val minute = 60_000L
+        val hour = 60 * minute
+        val day = 24 * hour
+
+        assertNull(relativeTime(null, now))
+        assertEquals(RelativeTime.JustNow, relativeTime(now - 10_000, now))
+        assertEquals(RelativeTime.Minutes(5), relativeTime(now - 5 * minute, now))
+        assertEquals(RelativeTime.Hours(2), relativeTime(now - 2 * hour, now))
+        assertEquals(RelativeTime.Yesterday, relativeTime(now - 26 * hour, now))
+        assertEquals(RelativeTime.Days(3), relativeTime(now - 3 * day, now))
+        assertEquals(RelativeTime.OnDate(now - 8 * day), relativeTime(now - 8 * day, now))
+        assertEquals(RelativeTime.JustNow, relativeTime(now + hour, now)) // clock skew
+    }
+
     // ---------- fallbackTip ----------
 
     @Test

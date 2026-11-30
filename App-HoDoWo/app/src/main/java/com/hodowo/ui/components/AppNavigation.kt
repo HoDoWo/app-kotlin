@@ -46,14 +46,17 @@ import androidx.compose.ui.unit.dp
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SecondaryContainer
 import com.hodowo.ui.theme.SurfaceContainerHigh
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 
 /** Sections shown in the bottom navigation bar. */
-enum class AppNavTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Default.Home),
-    AI_CHAT("AI Chat", Icons.Default.Forum),
-    MARKET("Market", Icons.Default.Storefront),
-    AR_CORE("AR Core", Icons.Default.ViewInAr),
-    PROFILE("Profile", Icons.Default.Person)
+enum class AppNavTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    HOME(R.string.nav_home, Icons.Default.Home),
+    AI_CHAT(R.string.nav_ai_chat, Icons.Default.Forum),
+    MARKET(R.string.nav_market, Icons.Default.Storefront),
+    AR_CORE(R.string.nav_ar_core, Icons.Default.ViewInAr),
+    PROFILE(R.string.nav_profile, Icons.Default.Person)
 }
 
 /**
@@ -104,7 +107,7 @@ fun BottomNavBar(
                     ) {
                         Icon(
                             imageVector = tab.icon,
-                            contentDescription = tab.label,
+                            contentDescription = stringResource(tab.labelRes),
                             tint = if (isSelected) Primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp)
                         )
@@ -114,7 +117,7 @@ fun BottomNavBar(
 
                     // Five labels share one row: they grow with the text only up to a point.
                     Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         style = MaterialTheme.typography.labelSmall.cappedTo(MAX_NAV_LABEL_SCALE),
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -182,13 +185,13 @@ fun AppNavigationRail(
                     icon = {
                         Icon(
                             imageVector = tab.icon,
-                            contentDescription = tab.label,
+                            contentDescription = stringResource(tab.labelRes),
                             modifier = Modifier.size(22.dp)
                         )
                     },
                     label = {
                         Text(
-                            text = tab.label,
+                            text = stringResource(tab.labelRes),
                             style = MaterialTheme.typography.labelSmall.cappedTo(MAX_NAV_LABEL_SCALE),
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -238,7 +241,7 @@ fun NewChatButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentColor = OnPrimary,
         shape = RoundedCornerShape(16.dp),
         icon = { Icon(Icons.Default.Add, contentDescription = null) },
-        text = { Text("New chat", fontWeight = FontWeight.SemiBold) },
+        text = { Text(stringResource(R.string.nav_new_chat), fontWeight = FontWeight.SemiBold) },
         modifier = modifier
     )
 }
