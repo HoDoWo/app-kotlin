@@ -1,30 +1,30 @@
 # Earned Value – HoDoWo
 
-Status on **2026-11-29** (generated 2026-11-29 14:17 UTC).
+Status on **2026-11-30** (generated 2026-11-30 16:57 UTC).
 
 | KPI | Name | Formula | Sprint 3 | Cumulative | Hours (cumulative) |
 |---|---|---|---:|---:|---:|
-| **PV** | Planned Value | % planned × BAC | 0 € | 7,058 € | 314.4 h |
-| **EV** | Earned Value | % completed × BAC | 629 € | 7,993 € | 356.0 h |
+| **PV** | Planned Value | % planned × BAC | 0 € | 7,185 € | 320.0 h |
+| **EV** | Earned Value | % completed × BAC | 674 € | 8,038 € | 358.0 h |
 | **AC** | Actual Cost | hours spent × rate + services | 0 € | 6,707 € | 329.7 h |
 | **BAC** | Budget at Completion | Sprint 0 estimate (Sprint: its planned share) | 2,694 € | 9,879 € | 440.0 h |
-| **EAC** | Estimate at Completion | BAC / CPI | – | 8,290 € | 369.2 h |
-| **ETC** | Estimate to Complete | EAC − AC | – | 1,583 € | 39.5 h |
-| **VAC** | Variance at Completion | BAC − EAC | – | 1,589 € | 70.8 h |
-| **CPI** | Cost Performance Index | EV / AC | – | 1.19 | – |
-| **SPI** | Schedule Performance Index | EV / PV | – | 1.13 | – |
+| **EAC** | Estimate at Completion | BAC / CPI | – | 8,243 € | 367.1 h |
+| **ETC** | Estimate to Complete | EAC − AC | – | 1,536 € | 37.4 h |
+| **VAC** | Variance at Completion | BAC − EAC | – | 1,636 € | 72.9 h |
+| **CPI** | Cost Performance Index | EV / AC | – | 1.20 | – |
+| **SPI** | Schedule Performance Index | EV / PV | – | 1.12 | – |
 
 ## Reading
 
-- CPI 1.19: under budget (the completed work cost less than planned)
-- SPI 1.13: ahead of or on schedule
-- VAC 1,589 €: saving money
+- CPI 1.20: under budget (the completed work cost less than planned)
+- SPI 1.12: ahead of or on schedule
+- VAC 1,636 €: saving money
 
 ## Inputs
 
 - BAC: 9,879 € (total cost estimated in Sprint 0), 440 h planned for the whole project.
-- % planned: 314.4 h of the Sprint 0 baseline by 2026-11-29 → 71.4%.
-- % completed: 356.0 h estimated on the items in Done → 80.9%.
+- % planned: 320.0 h of the Sprint 0 baseline by 2026-11-30 → 72.7%.
+- % completed: 358.0 h estimated on the items in Done → 81.4%.
 - AC: 329.7 h spent × 20 €/h + 113 € of services.
 - Hypothetical costs: the team uses free tiers and pays nothing. Each service counts with the price planned in Sprint 0 from the date it is used.
 - Not counted (outside Sprint 1, Sprint 2, Sprint 3): 15 items, 47 h estimated, 29 h spent.
@@ -46,7 +46,7 @@ Status on **2026-11-29** (generated 2026-11-29 14:17 UTC).
 
 ## Sprint 3 (2026-11-25 → 2026-12-22)
 
-- Items: 48, estimated 143.0 h, completed 28.0 h, spent 0.0 h.
+- Items: 48, estimated 143.0 h, completed 30.0 h, spent 0.0 h.
 - Open items:
   - #1 Landing page: app announcement, feature tour and download CTA – Todo (5 h estimated, 0 h spent)
   - #2 Landing page design system: responsive, dark mode and WCAG AA – Todo (5 h estimated, 0 h spent)
@@ -65,7 +65,6 @@ Status on **2026-11-29** (generated 2026-11-29 14:17 UTC).
   - #170 User-adjustable font size setting – Todo (4 h estimated, 0 h spent)
   - #213 High-contrast appearance option for light and dark themes – Todo (3 h estimated, 0 h spent)
   - #215 Dark mode visual QA across every screen, dialog and empty state – Todo (3 h estimated, 0 h spent)
-  - #216 Font size control: slider, presets, live preview and reset – Todo (2 h estimated, 0 h spent)
   - #217 Font scaling audit and fixes: Home, Chat, Camera and Guides – Todo (3 h estimated, 0 h spent)
   - #218 Font scaling audit and fixes: Market, Cart, Checkout, Profile, Forum and Messages – Todo (3 h estimated, 0 h spent)
   - #219 Colour-vision filter engine applied across the app – Todo (4 h estimated, 0 h spent)
