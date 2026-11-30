@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.hodowo.R
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SpeechToTextHelperTest {
@@ -55,6 +56,8 @@ class SpeechToTextHelperTest {
     @Test
     fun startListeningWhenUnavailableReportsError() {
         every { SpeechRecognizer.isRecognitionAvailable(any()) } returns false
+        // The message is a translated resource (#231): the helper reads it from the context.
+        every { context.getString(R.string.speech_unavailable) } returns UNAVAILABLE
         var errorMessage: String? = null
 
         val helper = SpeechToTextHelper(
@@ -66,7 +69,7 @@ class SpeechToTextHelperTest {
 
         helper.startListening()
 
-        assertEquals("Speech recognition is not available on this device.", errorMessage)
+        assertEquals(UNAVAILABLE, errorMessage)
         assertFalse(helper.isListening.value)
     }
 
@@ -83,5 +86,9 @@ class SpeechToTextHelperTest {
 
         helper.destroy()
         assertFalse(helper.isListening.value)
+    }
+
+    private companion object {
+        const val UNAVAILABLE = "Speech recognition is not available on this device."
     }
 }

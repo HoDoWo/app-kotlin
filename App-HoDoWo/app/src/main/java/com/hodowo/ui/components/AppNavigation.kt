@@ -51,7 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 
 /** Sections shown in the bottom navigation bar. */
-enum class AppNavTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+enum class AppNavTab(@param:StringRes val labelRes: Int, val icon: ImageVector) {
     HOME(R.string.nav_home, Icons.Default.Home),
     AI_CHAT(R.string.nav_ai_chat, Icons.Default.Forum),
     MARKET(R.string.nav_market, Icons.Default.Storefront),

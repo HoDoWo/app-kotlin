@@ -108,5 +108,5 @@ fun formatTime(timestamp: Long): String =
 
 /** Date and time a conversation started, in the user's locale. */
 @Composable
-fun formatDateTime(timestamp: Long): String =
+fun formatConversationStart(timestamp: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, currentLocale()).format(Date(timestamp))
