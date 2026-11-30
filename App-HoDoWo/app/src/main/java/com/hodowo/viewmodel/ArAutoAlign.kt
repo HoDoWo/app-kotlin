@@ -87,7 +87,10 @@ enum class AutoAlignResult {
     NONE,
 
     /** No answer (network, server): the user aims at both. */
-    ERROR
+    ERROR,
+
+    /** The dynamic AI limit was reached: wait for the 10-minute refresh. */
+    RATE_LIMITED
 }
 
 /** ARCore depth readings closer or farther than these (millimeters) are noise. */

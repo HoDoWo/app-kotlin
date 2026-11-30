@@ -136,4 +136,12 @@
         <item quantity="one">Gestisci il tuo annuncio</item>
         <item quantity="other">Gestisci i tuoi %d annunci</item>
     </plurals>
+
+    <!-- Limiti AI dinamici: solo chat e AR, rinnovati ogni 10 minuti. -->
+    <string name="ai_quota_chat">%1$d di %2$d messaggi AI disponibili · si rinnova tra %3$s</string>
+    <string name="ai_quota_ar">%1$d di %2$d scansioni AI disponibili · si rinnova tra %3$s</string>
+    <string name="ai_quota_busy">In questo momento c\'è molta attività: il limite AI è più basso.</string>
+    <string name="ai_quota_wait_chat">Limite dei messaggi AI raggiunto. Puoi chiedere di nuovo tra %1$s.</string>
+    <string name="ai_quota_wait_ar">Limite delle scansioni AI raggiunto. Puoi scansionare di nuovo tra %1$s.</string>
+    <string name="ai_quota_reset">Si rinnova tra %1$s</string>
 </resources>

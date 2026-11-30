@@ -72,7 +72,7 @@ enum class ArGuidePhase {
 data class ScanLabel(val label: String, val description: String, val placed: Boolean)
 
 /** Where the AR tab scan is: name the device and its main controls (#18). */
-enum class ScanStatus { IDLE, SEARCHING, DONE, NOTHING, ERROR }
+enum class ScanStatus { IDLE, SEARCHING, DONE, NOTHING, ERROR, RATE_LIMITED }
 
 data class ArGuideUiState(
     val permission: ArCameraPermission = ArCameraPermission.UNKNOWN,
@@ -103,6 +103,8 @@ data class ArGuideUiState(
     /** The backend can name what the camera sees (AR tab scan). */
     val scanAvailable: Boolean = false,
     val scanStatus: ScanStatus = ScanStatus.IDLE,
+    /** Deadline of the current AI quota window; null when requests are allowed. */
+    val rateLimitedUntilMillis: Long? = null,
     val scanDevice: String? = null,
     val scanLabels: List<ScanLabel> = emptyList(),
     /** The control whose name is shown on the device (the others show their number). */
@@ -112,7 +114,8 @@ data class ArGuideUiState(
     val scanMode: Boolean get() = scanAvailable && !guided
 
     val canScan: Boolean
-        get() = scanMode && scanStatus != ScanStatus.SEARCHING && cameraTracking &&
+        get() = scanMode && scanStatus != ScanStatus.SEARCHING && scanStatus != ScanStatus.RATE_LIMITED &&
+            rateLimitedUntilMillis == null && cameraTracking &&
             trackingIssue == ArTrackingIssue.NONE && permission == ArCameraPermission.GRANTED &&
             sessionProblem == null
 
@@ -146,6 +149,7 @@ data class ArGuideUiState(
     /** "Find automatically": the AI looks for both alignment controls in the camera frame. */
     val canAutoAlign: Boolean
         get() = autoAlignAvailable && plan is AlignPlan.TwoPoints && !placed && !searching &&
+            autoResult != AutoAlignResult.RATE_LIMITED && rateLimitedUntilMillis == null &&
             cameraTracking && trackingIssue == ArTrackingIssue.NONE &&
             permission == ArCameraPermission.GRANTED && sessionProblem == null
 
@@ -182,6 +186,11 @@ data class ArGuideUiState(
     val message: List<ArLine>
         get() = when {
             searching && showsCamera -> listOf(searchingMessage())
+            // The limit has priority over the phase: the user must know why the
+            // AI button stopped answering, whatever the camera is seeing.
+            rateLimitedUntilMillis != null && showsCamera -> listOf(
+                ArLine(if (scanMode) ArText.SCAN_RATE_LIMITED else ArText.AUTO_RATE_LIMITED)
+            )
             else -> scanMessage()?.let(::listOf) ?: phaseMessage()
         }
 
@@ -208,6 +217,7 @@ data class ArGuideUiState(
             ScanStatus.SEARCHING -> ArLine(ArText.SCAN_SEARCHING)
             ScanStatus.NOTHING -> ArLine(ArText.SCAN_NOTHING)
             ScanStatus.ERROR -> ArLine(ArText.SCAN_ERROR)
+            ScanStatus.RATE_LIMITED -> ArLine(ArText.SCAN_RATE_LIMITED)
             ScanStatus.DONE -> when {
                 scanLabels.isEmpty() -> ArLine(ArText.SCAN_NO_CONTROLS, listOf(device))
                 placed == scanLabels.size -> ArLine(ArText.SCAN_ALL, listOf(device, scanLabels.size))
@@ -230,6 +240,7 @@ data class ArGuideUiState(
             ArText.AUTO_FIRST,
             listOf(steps.getOrNull((plan as? AlignPlan.TwoPoints)?.first ?: -1)?.number ?: 0)
         )
+        AutoAlignResult.RATE_LIMITED -> ArLine(ArText.AUTO_RATE_LIMITED)
         AutoAlignResult.BOTH, null -> null
     }
 
@@ -327,7 +338,9 @@ class ArGuideViewModel : ViewModel() {
                 steps = steps,
                 stepIndex = initialStepIndex.coerceIn(0, (steps.size - 1).coerceAtLeast(0)),
                 autoAlignAvailable = autoAlignAvailable,
-                scanAvailable = scanAvailable
+                scanAvailable = scanAvailable,
+                rateLimitedUntilMillis = it.rateLimitedUntilMillis,
+                scanStatus = if (it.rateLimitedUntilMillis != null) ScanStatus.RATE_LIMITED else ScanStatus.IDLE
             )
         }
     }
@@ -368,6 +381,39 @@ class ArGuideViewModel : ViewModel() {
         _state.update { if (it.scanStatus == ScanStatus.SEARCHING) it.copy(scanStatus = ScanStatus.ERROR) else it }
     }
 
+    /** The backend refused the scan: block new ones until [retryAtMillis]. */
+    fun onScanRateLimited(retryAtMillis: Long) {
+        _state.update {
+            if (it.scanStatus == ScanStatus.SEARCHING) {
+                it.copy(scanStatus = ScanStatus.RATE_LIMITED, rateLimitedUntilMillis = retryAtMillis)
+            } else {
+                it.copy(rateLimitedUntilMillis = retryAtMillis)
+            }
+        }
+    }
+
+    /** The backend refused automatic alignment: show why, and wait for the window. */
+    fun onAutoAlignRateLimited(retryAtMillis: Long) {
+        _state.update {
+            it.copy(
+                searching = false,
+                autoResult = AutoAlignResult.RATE_LIMITED,
+                rateLimitedUntilMillis = retryAtMillis
+            )
+        }
+    }
+
+    /** The 10-minute window opened again: allow AI requests in AR. */
+    fun clearRateLimit() {
+        _state.update {
+            it.copy(
+                rateLimitedUntilMillis = null,
+                scanStatus = if (it.scanStatus == ScanStatus.RATE_LIMITED) ScanStatus.IDLE else it.scanStatus,
+                autoResult = if (it.autoResult == AutoAlignResult.RATE_LIMITED) null else it.autoResult
+            )
+        }
+    }
+
     /** "Find automatically" was tapped: the frame goes to the AI. */
     fun onAutoAlignStarted() {
         _state.update { it.copy(searching = true, autoResult = null) }
@@ -389,7 +435,8 @@ class ArGuideViewModel : ViewModel() {
                     searching = false, autoResult = result, placed = true, aligned = false,
                     anchorTracking = true, alignFailed = false
                 )
-                AutoAlignResult.NONE, AutoAlignResult.ERROR -> it.copy(searching = false, autoResult = result)
+                AutoAlignResult.NONE, AutoAlignResult.ERROR, AutoAlignResult.RATE_LIMITED ->
+                    it.copy(searching = false, autoResult = result)
             }
         }
     }
@@ -443,7 +490,9 @@ class ArGuideViewModel : ViewModel() {
                 stepIndex = it.stepIndex,
                 photoAspect = it.photoAspect,
                 autoAlignAvailable = it.autoAlignAvailable,
-                scanAvailable = it.scanAvailable
+                scanAvailable = it.scanAvailable,
+                rateLimitedUntilMillis = it.rateLimitedUntilMillis,
+                scanStatus = if (it.rateLimitedUntilMillis != null) ScanStatus.RATE_LIMITED else ScanStatus.IDLE
             )
         }
     }

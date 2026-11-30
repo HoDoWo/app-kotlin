@@ -28,10 +28,12 @@
     <string name="ar_auto_none">L\'IA non ha trovato i comandi.</string>
     <string name="ar_auto_error">La ricerca automatica non è riuscita (controlla la connessione).</string>
     <string name="ar_auto_first">Passo %1$d trovato.</string>
+    <string name="ar_auto_rate_limited">Limite della ricerca IA raggiunto. Attendi il conto alla rovescia e tocca di nuovo Trova automaticamente.</string>
     <string name="ar_scan_idle">Inquadra un elettrodomestico o una tastiera e muovi lentamente il telefono: verrà riconosciuto con i suoi comandi.</string>
     <string name="ar_scan_searching">Guardo cosa hai davanti… Tienilo inquadrato.</string>
     <string name="ar_scan_nothing">Nessun elettrodomestico o tastiera trovato. Inquadrane uno e tocca Scansiona di nuovo.</string>
     <string name="ar_scan_error">La scansione non è riuscita (controlla la connessione). Tocca Scansiona di nuovo.</string>
+    <string name="ar_scan_rate_limited">Limite delle scansioni raggiunto. Attendi il conto alla rovescia e tocca di nuovo Scansiona.</string>
     <string name="ar_scan_no_controls">%1$s. Nessun comando visibile: avvicinati e tocca Scansiona di nuovo.</string>
     <string name="ar_scan_all">%1$s: %2$d comandi trovati. Toccane uno nell\'elenco per vederne il nome sul dispositivo.</string>
     <string name="ar_scan_some">%1$s: %2$d comandi su %3$d mostrati; gli altri sono fuori inquadratura.</string>
@@ -54,6 +56,7 @@
     <string name="ar_scan">Scansiona</string>
     <string name="ar_scan_again">Scansiona di nuovo</string>
     <string name="ar_scanning">Scansione…</string>
+    <string name="ar_scan_wait">Attendi il rinnovo</string>
     <string name="ar_step_header">Passo %1$d · %2$d di %3$d</string>
     <string name="ar_not_in_view">fuori inquadratura</string>
     <string name="ar_show_details">Mostra dettagli</string>

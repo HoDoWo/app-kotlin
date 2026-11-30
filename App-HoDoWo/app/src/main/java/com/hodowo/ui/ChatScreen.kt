@@ -53,9 +53,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.hodowo.R
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
@@ -80,6 +82,15 @@ fun ChatScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val context = LocalContext.current
+
+    // Dynamic AI quota: the chip counts down to the 10-minute refresh and the
+    // rate-limited banner disappears as soon as the window opens again.
+    LaunchedEffect(Unit) { viewModel.refreshQuota() }
+    val retryAt = state.rateLimitedUntilMillis
+    val secondsLeft = rememberSecondsLeft(retryAt)
+    LaunchedEffect(retryAt, secondsLeft) {
+        if (retryAt != null && secondsLeft == 0L) viewModel.clearRateLimit()
+    }
 
     var inputText by remember { mutableStateOf("") }
     var baseTextBeforeSpeech by remember { mutableStateOf("") }
@@ -188,6 +199,12 @@ fun ChatScreen(
                 onMore = { showHistory = true }
             )
 
+            AiQuotaChip(
+                quota = state.chatQuota,
+                labelRes = R.string.ai_quota_chat,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+
             // --- CHAT MESSAGE STREAM ---
             AdaptiveContent(modifier = Modifier.weight(1f), maxWidth = 1000.dp) {
                 LazyColumn(
@@ -252,6 +269,27 @@ fun ChatScreen(
                                 onBuyPart = onBuyPart
                             )
                         }
+                    }
+                }
+            }
+
+            // --- DYNAMIC AI LIMIT: 10-minute countdown after a 429 ---
+            if (retryAt != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_quota_wait_chat, formatCountdown(secondsLeft)),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -330,6 +368,7 @@ fun ChatScreen(
                 onOpenCamera = onOpenCamera,
                 onPickGallery = { galleryLauncher.launch("image/*") },
                 isSending = state.isSending,
+                isRateLimited = retryAt != null,
                 isListening = isListening,
                 onMicPress = {
                     val hasPermission = ContextCompat.checkSelfPermission(

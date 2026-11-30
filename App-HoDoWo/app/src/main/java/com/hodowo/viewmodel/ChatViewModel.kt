@@ -3,9 +3,14 @@ package com.hodowo.viewmodel
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hodowo.data.AI_SCOPE_CHAT
+import com.hodowo.data.AiQuota
+import com.hodowo.data.AiQuotaExceededException
+import com.hodowo.data.AiQuotaStore
 import com.hodowo.data.AuthManager
 import com.hodowo.data.FirebaseRepository
 import com.hodowo.data.ProfilePhotoStore
+import com.hodowo.data.RemoteAiQuotaService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -224,6 +229,12 @@ data class ChatUiState(
 
     /** Controls detected on [panelImageUri]; empty when there are none. */
     val panelControls: List<PanelControl> = emptyList(),
+
+    /** Chat allowance reported by the backend (dynamic, refreshed every 10 minutes). */
+    val chatQuota: AiQuota? = null,
+
+    /** Deadline after a 429; while set, the send button stays disabled. */
+    val rateLimitedUntilMillis: Long? = null,
 
     val error: String? = null
 ) {
@@ -510,6 +521,8 @@ class ChatViewModel(
     /** Keeps the profile photo on the phone when Firebase Storage is unavailable. */
     private val profilePhotoStore: ProfilePhotoStore? = null,
     private val encodeProfilePhoto: (suspend (Uri) -> String?)? = null,
+    /** Reads the quota without consuming it; null in demos and unit tests. */
+    private val aiQuotaService: RemoteAiQuotaService? = null,
     private val clock: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
@@ -547,6 +560,24 @@ class ChatViewModel(
         refreshAppliances()
         refreshUserProfile()
         observeSignedInUser()
+        viewModelScope.launch {
+            AiQuotaStore.quotas.collect { quotas ->
+                _uiState.update { it.copy(chatQuota = quotas[AI_SCOPE_CHAT]) }
+            }
+        }
+        refreshQuota()
+    }
+
+    /** Loads the current chat allowance; safe to call on every screen open. */
+    fun refreshQuota() {
+        val service = aiQuotaService ?: return
+        viewModelScope.launch { service.refresh() }
+    }
+
+    /** The countdown ended: hide the notice and read the refreshed allowance. */
+    fun clearRateLimit() {
+        _uiState.update { it.copy(rateLimitedUntilMillis = null) }
+        refreshQuota()
     }
 
     /**
@@ -575,6 +606,9 @@ class ChatViewModel(
         refreshChatHistory()
         refreshAppliances()
         refreshUserProfile()
+        // Quotas are per user: never show the previous account's allowance.
+        AiQuotaStore.clear()
+        refreshQuota()
     }
 
     /** Reloads the chat history of the current user (e.g. after signing in). */
@@ -1017,6 +1051,11 @@ class ChatViewModel(
         if (cleanText.isEmpty() && imageToAttach == null) {
             return
         }
+        // The backend already refused this user: do not spend another request on a
+        // message that will be rejected too. The countdown clears this state.
+        if (_uiState.value.rateLimitedUntilMillis?.let { it > clock() } == true) {
+            return
+        }
 
         // The whole conversation so far, photos and guides included, so a follow-up
         // question is answered knowing what the chat is about.
@@ -1098,6 +1137,12 @@ class ChatViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: AiQuotaExceededException) {
+                // The UI shows a localized countdown instead of a generic error.
+                _uiState.value = _uiState.value.copy(
+                    error = null,
+                    rateLimitedUntilMillis = e.retryAtMillis
+                )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     error = e.message ?: "Error while sending the message."
@@ -1188,6 +1233,7 @@ class ChatViewModel(
     }
 
     fun analyzeImage(uri: Uri) {
+        if (_uiState.value.rateLimitedUntilMillis?.let { it > clock() } == true) return
         lastImageUri = uri
 
         addMessage(
@@ -1222,6 +1268,11 @@ class ChatViewModel(
                         },
                         isUser = false
                     )
+                )
+            } catch (e: AiQuotaExceededException) {
+                _uiState.value = _uiState.value.copy(
+                    error = null,
+                    rateLimitedUntilMillis = e.retryAtMillis
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(

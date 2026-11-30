@@ -37,10 +37,12 @@ internal fun ArText.res(): Int = when (this) {
     ArText.AUTO_NONE -> R.string.ar_auto_none
     ArText.AUTO_ERROR -> R.string.ar_auto_error
     ArText.AUTO_FIRST -> R.string.ar_auto_first
+    ArText.AUTO_RATE_LIMITED -> R.string.ar_auto_rate_limited
     ArText.SCAN_IDLE -> R.string.ar_scan_idle
     ArText.SCAN_SEARCHING -> R.string.ar_scan_searching
     ArText.SCAN_NOTHING -> R.string.ar_scan_nothing
     ArText.SCAN_ERROR -> R.string.ar_scan_error
+    ArText.SCAN_RATE_LIMITED -> R.string.ar_scan_rate_limited
     ArText.SCAN_NO_CONTROLS -> R.string.ar_scan_no_controls
     ArText.SCAN_ALL -> R.string.ar_scan_all
     ArText.SCAN_SOME -> R.string.ar_scan_some

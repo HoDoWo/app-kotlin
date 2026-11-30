@@ -52,6 +52,8 @@ fun PersistentBottomChatDock(
     onOpenCamera: () -> Unit,
     onPickGallery: () -> Unit,
     isSending: Boolean,
+    /** The 10-minute AI quota is exhausted: sending is disabled until it refreshes. */
+    isRateLimited: Boolean = false,
     isListening: Boolean = false,
     onMicPress: () -> Unit = {},
     onMicRelease: () -> Unit = {}
@@ -172,11 +174,12 @@ fun PersistentBottomChatDock(
                     // Send Button
                     Surface(
                         shape = CircleShape,
-                        color = if (text.isNotBlank() && !isSending) Primary else Primary.copy(alpha = 0.4f),
+                        color = if (text.isNotBlank() && !isSending && !isRateLimited) Primary
+                        else Primary.copy(alpha = 0.4f),
                         shadowElevation = 1.dp,
                         modifier = Modifier
                             .size(36.dp)
-                            .clickable(enabled = text.isNotBlank() && !isSending) { onSend() }
+                            .clickable(enabled = text.isNotBlank() && !isSending && !isRateLimited) { onSend() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(

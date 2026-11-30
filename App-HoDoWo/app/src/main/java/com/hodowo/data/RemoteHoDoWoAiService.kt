@@ -174,6 +174,9 @@ class RemoteHoDoWoAiService(
     /** Runs the request and returns the raw response body, mapping HTTP errors to IOException. */
     private fun execute(request: Request): String =
         httpClient.newCall(request).execute().use { response ->
+            // 429 of the AI quota becomes AiQuotaExceededException; the
+            // X-AI-Limit-* headers are stored for the chat screen.
+            response.trackAiQuota()
             val text = response.body?.string().orEmpty()
 
             if (response.code == HTTP_UNAUTHORIZED) {
@@ -265,8 +268,11 @@ class RemoteHoDoWoAiService(
         try {
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
+                    // A 429 carries the quota and the Retry-After header.
+                    response.trackAiQuota()
                     throw IOException("Server error ${response.code}")
                 }
+                response.aiQuotaOrNull()?.let(AiQuotaStore::update)
                 val source = response.body?.source() ?: throw IOException("Empty response")
                 var currentEvent: String? = null
                 var answered = false
@@ -346,6 +352,9 @@ class RemoteHoDoWoAiService(
                     throw IOException("The server closed the connection before answering")
                 }
             }
+        } catch (e: AiQuotaExceededException) {
+            // Keep the typed error: the chat screen shows a countdown for it.
+            throw e
         } catch (e: Exception) {
             throw IOException("Stream failed: ${e.localizedMessage}", e)
         }

@@ -28,10 +28,12 @@
     <string name="ar_auto_none">The AI couldn\'t find the controls.</string>
     <string name="ar_auto_error">Automatic search didn\'t work (check the connection).</string>
     <string name="ar_auto_first">Step %1$d found.</string>
+    <string name="ar_auto_rate_limited">AI search limit reached. Wait for the countdown and tap Find automatically again.</string>
     <string name="ar_scan_idle">Point the camera at an appliance or a keyboard and move the phone slowly: it will be recognised with its controls.</string>
     <string name="ar_scan_searching">Looking at what\'s in front of you… Keep it in view.</string>
     <string name="ar_scan_nothing">No appliance or keyboard found. Point at one and tap Scan again.</string>
     <string name="ar_scan_error">The scan didn\'t work (check the connection). Tap Scan again.</string>
+    <string name="ar_scan_rate_limited">Scan limit reached. Wait for the countdown and tap Scan again.</string>
     <string name="ar_scan_no_controls">%1$s. No controls visible: get closer and tap Scan again.</string>
     <string name="ar_scan_all">%1$s: %2$d controls found. Tap one in the list to see its name on the device.</string>
     <string name="ar_scan_some">%1$s: %2$d of %3$d controls shown; the others are out of view.</string>
@@ -54,6 +56,7 @@
     <string name="ar_scan">Scan</string>
     <string name="ar_scan_again">Scan again</string>
     <string name="ar_scanning">Scanning…</string>
+    <string name="ar_scan_wait">Wait for refresh</string>
     <string name="ar_step_header">Step %1$d · %2$d of %3$d</string>
     <string name="ar_not_in_view">out of view</string>
     <string name="ar_show_details">Show details</string>
