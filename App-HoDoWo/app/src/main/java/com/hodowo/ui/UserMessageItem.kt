@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hodowo.ui.theme.Primary
 import com.hodowo.viewmodel.Message
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * User Outgoing Message Bubble.
@@ -87,8 +89,8 @@ fun UserMessageItem(
 
         if (onRegenerate != null || onEdit != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                onRegenerate?.let { MessageActionButton(Icons.Default.Refresh, "Regenerate", it) }
-                onEdit?.let { MessageActionButton(Icons.Default.Edit, "Edit", it) }
+                onRegenerate?.let { MessageActionButton(Icons.Default.Refresh, stringResource(R.string.chat_regenerate), it) }
+                onEdit?.let { MessageActionButton(Icons.Default.Edit, stringResource(R.string.common_edit), it) }
             }
         }
     }

@@ -44,7 +44,6 @@ import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.ProductReviewsUiState
 import com.hodowo.viewmodel.ProductReviewsViewModel
 import com.hodowo.viewmodel.ReviewEditorState
-import com.hodowo.viewmodel.relativeTimeLabel
 import java.util.Locale
 
 
@@ -180,7 +179,7 @@ private fun ReviewItem(review: ProductReview) {
                     }
                     Stars(rating = review.rating, size = 14)
                 }
-                relativeTimeLabel(review.createdAt, System.currentTimeMillis())?.let {
+                relativeTimeText(review.createdAt, System.currentTimeMillis())?.let {
                     Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

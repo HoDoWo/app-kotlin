@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLowest
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Persistent Bottom Chat & Voice Repair Dock with Speech-to-Text hold-to-talk.
@@ -90,7 +92,7 @@ fun PersistentBottomChatDock(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PhotoCamera,
-                            contentDescription = "Take photo",
+                            contentDescription = stringResource(R.string.dock_take_photo),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -103,7 +105,7 @@ fun PersistentBottomChatDock(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AttachFile,
-                            contentDescription = "Attach image",
+                            contentDescription = stringResource(R.string.dock_attach_image),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -113,7 +115,7 @@ fun PersistentBottomChatDock(
                     Box(modifier = Modifier.weight(1f)) {
                         if (text.isEmpty()) {
                             Text(
-                                text = if (isListening) "Listening... speak now" else "Ask or describe the appliance issue...",
+                                text = stringResource(if (isListening) R.string.dock_listening else R.string.dock_hint),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (isListening) Primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 fontWeight = if (isListening) FontWeight.SemiBold else FontWeight.Normal
@@ -135,11 +137,11 @@ fun PersistentBottomChatDock(
                     val activeMicColor = MaterialTheme.colorScheme.error
                     val animatedMicBg by animateColorAsState(
                         targetValue = if (isListening) activeMicColor else Color.Transparent,
-                        label = "micBg"
+                        label = MIC_BACKGROUND_ANIMATION
                     )
                     val animatedMicScale by animateFloatAsState(
                         targetValue = if (isListening) 1.15f else 1.0f,
-                        label = "micScale"
+                        label = MIC_SCALE_ANIMATION
                     )
 
                     Surface(
@@ -164,7 +166,7 @@ fun PersistentBottomChatDock(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = "Hold to speak",
+                                contentDescription = stringResource(R.string.dock_hold_to_speak),
                                 tint = if (isListening) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -184,7 +186,7 @@ fun PersistentBottomChatDock(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Send,
-                                contentDescription = "Send",
+                                contentDescription = stringResource(R.string.common_send),
                                 tint = OnPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -195,3 +197,7 @@ fun PersistentBottomChatDock(
         }
     }
 }
+
+/** Names of the mic animations in the Compose tools (not shown to the user). */
+private const val MIC_BACKGROUND_ANIMATION = "micBg"
+private const val MIC_SCALE_ANIMATION = "micScale"

@@ -19,6 +19,8 @@ import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.viewmodel.Appliance
 import com.hodowo.viewmodel.ChatViewModel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Shows one appliance and every manual / AI guide related to it.
@@ -32,6 +34,11 @@ fun ApplianceManualsScreen(
     onNavigateAiChat: () -> Unit
 ) {
     val context = LocalContext.current
+    // Read here: the click handlers below cannot call stringResource.
+    val savedText = stringResource(R.string.appliance_saved)
+    val signInText = stringResource(R.string.appliance_sign_in_to_keep)
+    val updatedText = stringResource(R.string.appliance_updated)
+    val deletedText = stringResource(R.string.appliance_deleted)
     val state by viewModel.applianceManuals.collectAsState()
 
     var showEdit by remember { mutableStateOf(false) }
@@ -56,10 +63,10 @@ fun ApplianceManualsScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                subtitle = "APPLIANCE",
+                subtitle = stringResource(R.string.appliance_section),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
             )
@@ -109,7 +116,7 @@ fun ApplianceManualsScreen(
                                 )
                             }
                             Text(
-                                if (ap.isRegistered) "Registered in your profile" else "Not saved to your profile",
+                                stringResource(if (ap.isRegistered) R.string.appliance_registered else R.string.appliance_not_saved),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -122,7 +129,7 @@ fun ApplianceManualsScreen(
                 Button(onClick = { troubleshoot() }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.ChatBubble, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Troubleshoot in AI Chat")
+                    Text(stringResource(R.string.appliance_troubleshoot))
                 }
 
                 if (ap.isRegistered) {
@@ -138,7 +145,7 @@ fun ApplianceManualsScreen(
                         ) {
                             Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Edit")
+                            Text(stringResource(R.string.common_edit))
                         }
                         OutlinedButton(
                             onClick = { showDelete = true },
@@ -147,7 +154,7 @@ fun ApplianceManualsScreen(
                         ) {
                             Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Delete")
+                            Text(stringResource(R.string.common_delete))
                         }
                     }
                 } else {
@@ -160,7 +167,7 @@ fun ApplianceManualsScreen(
                             )
                             Toast.makeText(
                                 context,
-                                if (saved) "Saved to your appliances" else "Sign in to keep your appliances",
+                                if (saved) savedText else signInText,
                                 Toast.LENGTH_SHORT
                             ).show()
                             onBack()
@@ -169,7 +176,7 @@ fun ApplianceManualsScreen(
                     ) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Save to my appliances")
+                        Text(stringResource(R.string.appliance_save))
                     }
                 }
 
@@ -179,10 +186,10 @@ fun ApplianceManualsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("Repair Manuals", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(stringResource(R.string.appliance_manuals_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
-                            "Guides generated for this appliance",
+                            stringResource(R.string.appliance_manuals_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -212,13 +219,13 @@ fun ApplianceManualsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Default.MenuBook, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("No manuals yet", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.appliance_manuals_empty_title), fontWeight = FontWeight.SemiBold)
                             Text(
-                                "Describe a problem in AI Chat and the guide will show up here.",
+                                stringResource(R.string.appliance_manuals_empty_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            TextButton(onClick = { troubleshoot() }) { Text("Start troubleshooting") }
+                            TextButton(onClick = { troubleshoot() }) { Text(stringResource(R.string.appliance_start_troubleshooting)) }
                         }
                     }
                     else -> ap.manuals.forEach { guide ->
@@ -239,44 +246,44 @@ fun ApplianceManualsScreen(
     if (showEdit) {
         AlertDialog(
             onDismissRequest = { showEdit = false },
-            title = { Text("Edit Appliance") },
+            title = { Text(stringResource(R.string.appliance_edit_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(editName, { editName = it }, label = { Text("Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(editBrand, { editBrand = it }, label = { Text("Brand") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(editModel, { editModel = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(editName, { editName = it }, label = { Text(stringResource(R.string.appliance_name_required)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(editBrand, { editBrand = it }, label = { Text(stringResource(R.string.appliance_brand)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(editModel, { editModel = it }, label = { Text(stringResource(R.string.appliance_model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     if (editName.isNotBlank()) {
                         viewModel.updateAppliance(ap.id, editName.trim(), editBrand.trim(), editModel.trim())
-                        Toast.makeText(context, "Appliance updated", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, updatedText, Toast.LENGTH_SHORT).show()
                     }
                     showEdit = false
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { showEdit = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showEdit = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 
     if (showDelete) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            title = { Text("Delete appliance?") },
-            text = { Text("\"${ap.name}\" will be removed from your profile. Your saved guides are kept.") },
+            title = { Text(stringResource(R.string.appliance_delete_title)) },
+            text = { Text(stringResource(R.string.appliance_delete_body, ap.name)) },
             confirmButton = {
                 Button(
                     onClick = {
                         viewModel.deleteAppliance(ap.id)
-                        Toast.makeText(context, "Appliance deleted", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, deletedText, Toast.LENGTH_SHORT).show()
                         showDelete = false
                         onBack()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }

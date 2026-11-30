@@ -82,6 +82,10 @@ fun ChatScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    // Read here: the click handlers below cannot call stringResource.
+    val micHoldText = stringResource(R.string.chat_mic_hold)
+    val micPermissionText = stringResource(R.string.chat_mic_permission)
+    val waitAnswerText = stringResource(R.string.chat_wait_answer)
 
     // Dynamic AI quota: the chip counts down to the 10-minute refresh and the
     // rate-limited banner disappears as soon as the window opens again.
@@ -107,9 +111,9 @@ fun ChatScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            Toast.makeText(context, "Hold the mic button to dictate text", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, micHoldText, Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, "Microphone permission is required for speech-to-text", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, micPermissionText, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -163,19 +167,19 @@ fun ChatScreen(
         ) {
             // --- TOP APP BANNER (shared component) ---
             AppTopBar(
-                subtitle = "AI CHAT",
+                subtitle = stringResource(R.string.chat_section),
                 actions = {
                     IconButton(onClick = { showHistory = true }, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Default.History,
-                            contentDescription = "Chat history",
+                            contentDescription = stringResource(R.string.chat_history),
                             tint = Primary
                         )
                     }
                     IconButton(onClick = { viewModel.startNewChat() }, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "New Chat",
+                            contentDescription = stringResource(R.string.chat_new),
                             tint = Primary
                         )
                     }
@@ -193,9 +197,14 @@ fun ChatScreen(
             val latestManual = state.messages.lastOrNull { it.manualGuide != null }?.manualGuide
 
             ActiveApplianceTelemetryHeader(
-                applianceName = latestManual?.applianceName ?: state.appliance?.name ?: "New Appliance",
-                statusText = if (state.isAnalyzing) "Analyzing Telemetry..."
-                else latestManual?.issueTitle ?: (state.appliance?.let { "Ready • Active" } ?: "New Issue"),
+                applianceName = latestManual?.applianceName ?: state.appliance?.name
+                    ?: stringResource(R.string.chat_new_appliance),
+                statusText = when {
+                    state.isAnalyzing -> stringResource(R.string.chat_analyzing)
+                    latestManual != null -> latestManual.issueTitle
+                    state.appliance != null -> stringResource(R.string.chat_ready)
+                    else -> stringResource(R.string.chat_new_issue)
+                },
                 onMore = { showHistory = true }
             )
 
@@ -215,17 +224,19 @@ fun ChatScreen(
                     contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Telemetry Timestamp Anchor
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Today, 2:14 PM",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            )
+                    // When the conversation started, in the user's locale.
+                    state.messages.firstOrNull()?.let { first ->
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = formatConversationStart(first.timestamp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                )
+                            }
                         }
                     }
 
@@ -257,7 +268,7 @@ fun ChatScreen(
                         } else {
                             AiMessageItem(
                                 message = message,
-                                currentStepText = state.currentStep,
+                                currentStepText = state.currentStep?.let { chatText(it) },
                                 isSending = state.isSending,
                                 onLike = { viewModel.setFeedback(message.id, Feedback.LIKE) },
                                 onDislike = {
@@ -306,13 +317,13 @@ fun ChatScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = err,
+                            text = chatText(err),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { viewModel.clearError() }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_dismiss), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -340,7 +351,7 @@ fun ChatScreen(
                                 LocalThumbnail(uri = uri, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Photo attached",
+                                    text = stringResource(R.string.chat_photo_attached),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -349,7 +360,7 @@ fun ChatScreen(
                                     onClick = { viewModel.clearSelectedImage() },
                                     modifier = Modifier.size(24.dp)
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = "Remove", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_remove_photo), modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -403,7 +414,7 @@ fun ChatScreen(
             now = System.currentTimeMillis(),
             onOpen = { chatId ->
                 if (state.isSending) {
-                    Toast.makeText(context, "Wait for the answer before opening another chat", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, waitAnswerText, Toast.LENGTH_SHORT).show()
                 } else {
                     viewModel.openChat(chatId)
                     showHistory = false
@@ -422,7 +433,7 @@ fun ChatScreen(
     editingMessage?.let { target ->
         AlertDialog(
             onDismissRequest = { editingMessage = null },
-            title = { Text("Edit message") },
+            title = { Text(stringResource(R.string.chat_edit_title)) },
             text = {
                 OutlinedTextField(
                     value = editText,
@@ -439,12 +450,12 @@ fun ChatScreen(
                         editingMessage = null
                     }
                 ) {
-                    Text("Send")
+                    Text(stringResource(R.string.common_send))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingMessage = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -454,12 +465,12 @@ fun ChatScreen(
     dislikeTargetId?.let { targetId ->
         AlertDialog(
             onDismissRequest = { dislikeTargetId = null },
-            title = { Text("Why was this not helpful?") },
+            title = { Text(stringResource(R.string.chat_feedback_title)) },
             text = {
                 OutlinedTextField(
                     value = dislikeComment,
                     onValueChange = { dislikeComment = it },
-                    placeholder = { Text("Add comment (optional)...") },
+                    placeholder = { Text(stringResource(R.string.chat_feedback_hint)) },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -471,7 +482,7 @@ fun ChatScreen(
                         dislikeTargetId = null
                     }
                 ) {
-                    Text("Send")
+                    Text(stringResource(R.string.common_send))
                 }
             },
             dismissButton = {
@@ -481,7 +492,7 @@ fun ChatScreen(
                         dislikeTargetId = null
                     }
                 ) {
-                    Text("Skip")
+                    Text(stringResource(R.string.common_skip))
                 }
             }
         )
@@ -529,7 +540,7 @@ private fun ActiveApplianceTelemetryHeader(
             IconButton(onClick = onMore) {
                 Icon(
                     imageVector = Icons.Default.MoreHoriz,
-                    contentDescription = "Chat history",
+                    contentDescription = stringResource(R.string.chat_history),
                     tint = Primary
                 )
             }

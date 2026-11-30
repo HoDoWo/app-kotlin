@@ -73,6 +73,9 @@ import com.hodowo.viewmodel.MarketplaceViewModel
 import com.hodowo.viewmodel.ProductViewModel
 import com.hodowo.viewmodel.PostProductViewModel
 import com.hodowo.viewmodel.SponsoredPartnersViewModel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 
 /**
  * Root composable of the application.
@@ -98,6 +101,9 @@ fun HoDoWoApp(
 ) {
 
     val context = LocalContext.current
+    val cameraDeniedText = stringResource(R.string.camera_permission_denied)
+    // Follows a language change (lint LocalContextGetResourceValueCall); used in click handlers.
+    val resources = LocalResources.current
 
     // The auth state of AuthManager is the single source of truth: it already
     // follows FirebaseAuth (restored session, email login, Google, sign out).
@@ -208,7 +214,7 @@ fun HoDoWoApp(
         if (granted) {
             showCamera = true
         } else {
-            Toast.makeText(context, "Camera permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, cameraDeniedText, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -369,7 +375,7 @@ fun HoDoWoApp(
                                             onAskAboutManual = { guide ->
                                                 currentTab = AppNavTab.AI_CHAT
                                                 chatViewModel.sendTextMessage(
-                                                    "I need help with \"${guide.issueTitle}\" on my ${guide.applianceName}."
+                                                    resources.getString(R.string.chat_help_with_guide, guide.issueTitle, guide.applianceName)
                                                 )
                                             },
                                             onOpenManualChat = { guide ->

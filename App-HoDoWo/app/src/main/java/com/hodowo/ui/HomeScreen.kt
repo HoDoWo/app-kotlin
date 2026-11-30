@@ -99,11 +99,16 @@ import com.hodowo.viewmodel.HomeViewModel
 import com.hodowo.viewmodel.ManualGuide
 import com.hodowo.viewmodel.ManualsSection
 import com.hodowo.viewmodel.RecentManual
-import com.hodowo.viewmodel.relativeTimeLabel
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalDensity
+import com.hodowo.viewmodel.relativeTime
+import com.hodowo.viewmodel.RelativeTime
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import com.hodowo.viewmodel.DEFAULT_USER_NAME
 
 /** Light orange of the "Market" action (tertiary-fixed in the mockup). */
 
@@ -163,7 +168,7 @@ fun HomeScreen(
         // profile avatar at its bottom, so we suppress them here to avoid duplication.
         val useRail = LocalAppLayout.current.useNavigationRail
         AppTopBar(
-            subtitle = "HOME",
+            subtitle = stringResource(R.string.home_section),
             actions = {
                 SettingsIconButton(onClick = onOpenSettings)
                 if (!useRail) {
@@ -299,7 +304,7 @@ private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) ->
     ) {
         // Tapping the title also switches list.
         Text(
-            text = section.title,
+            text = stringResource(section.titleRes()),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
@@ -315,12 +320,12 @@ private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) ->
         ) {
             Row(modifier = Modifier.padding(3.dp)) {
                 SwitchOption(
-                    label = "Recent",
+                    label = stringResource(R.string.home_switch_recent),
                     selected = section == ManualsSection.RECENT,
                     onClick = { onSelect(ManualsSection.RECENT) }
                 )
                 SwitchOption(
-                    label = "Popular",
+                    label = stringResource(R.string.home_switch_popular),
                     selected = section == ManualsSection.POPULAR,
                     onClick = { onSelect(ManualsSection.POPULAR) }
                 )
@@ -351,7 +356,11 @@ private fun SwitchOption(label: String, selected: Boolean, onClick: () -> Unit) 
 private fun Greeting(userName: String) {
     Column {
         Text(
-            text = "Hello $userName 👋",
+            text = if (userName == DEFAULT_USER_NAME) {
+                stringResource(R.string.home_greeting_guest)
+            } else {
+                stringResource(R.string.home_greeting, userName)
+            },
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
@@ -359,7 +368,7 @@ private fun Greeting(userName: String) {
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "What do you need today?",
+            text = stringResource(R.string.home_greeting_question),
             style = MaterialTheme.typography.bodyLarge,
             fontSize = 16.sp,
             color = OnSurfaceVariant
@@ -390,7 +399,7 @@ private fun HomeSearchBar(onSearch: (String) -> Unit) {
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
         placeholder = {
             Text(
-                "Search appliance, issue, or error code...",
+                stringResource(R.string.home_search_hint),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
             )
         },
@@ -415,10 +424,16 @@ private fun QuickActions(
 ) {
     val primaryTint = Primary.copy(alpha = 0.1f)
     val actions = listOf(
-        QuickAction("Diagnose", Icons.Outlined.DocumentScanner, Primary, primaryTint, onDiagnose, "Issue"),
-        QuickAction("ARcore", Icons.Outlined.Kitchen, Secondary, SecondaryContainer, onOpenArCore),
-        QuickAction("Market", Icons.Outlined.ShoppingBag, Tertiary, TertiaryFixed, onOpenMarket),
-        QuickAction("Selling", Icons.Outlined.Sell, Primary, primaryTint, onOpenMyListings, "My items")
+        QuickAction(
+            stringResource(R.string.home_action_diagnose), Icons.Outlined.DocumentScanner, Primary, primaryTint, onDiagnose,
+            stringResource(R.string.home_action_diagnose_sub)
+        ),
+        QuickAction(stringResource(R.string.home_action_ar), Icons.Outlined.Kitchen, Secondary, SecondaryContainer, onOpenArCore),
+        QuickAction(stringResource(R.string.home_action_market), Icons.Outlined.ShoppingBag, Tertiary, TertiaryFixed, onOpenMarket),
+        QuickAction(
+            stringResource(R.string.home_action_selling), Icons.Outlined.Sell, Primary, primaryTint, onOpenMyListings,
+            stringResource(R.string.home_action_selling_sub)
+        )
     )
     // Four cards in a row leave about 80 dp each. When a label would be broken inside a
     // word there (large text, a long translation) the cards go two by two.
@@ -545,13 +560,13 @@ private fun SponsoredPartnersCard(onClick: () -> Unit) {
             Icon(Icons.Default.Campaign, contentDescription = null, tint = Primary)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Sponsored partners",
+                    text = stringResource(R.string.home_sponsored_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Offers from our partners",
+                    text = stringResource(R.string.home_sponsored_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurfaceVariant
                 )
@@ -573,7 +588,7 @@ private fun HelpfulTipCard(tip: String) {
             Text(text = "💡", fontSize = 24.sp)
             Column {
                 Text(
-                    text = "Helpful Tip",
+                    text = stringResource(R.string.home_tip_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -719,20 +734,32 @@ private fun ManualCardText(guide: ManualGuide) {
 private fun PopularityLabel(searches: Int, saves: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(modifier = Modifier.width(8.dp))
-        Icon(Icons.Default.Search, contentDescription = "Searches", tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.home_searches), tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(2.dp))
         Text(text = "$searches", style = MaterialTheme.typography.labelMedium, fontSize = 13.sp, color = OnSurfaceVariant)
         Spacer(modifier = Modifier.width(8.dp))
-        Icon(Icons.Default.Bookmark, contentDescription = "Saves", tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.Bookmark, contentDescription = stringResource(R.string.home_saves), tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(2.dp))
         Text(text = "$saves", style = MaterialTheme.typography.labelMedium, fontSize = 13.sp, color = OnSurfaceVariant)
     }
 }
 
 /** "Generated 2h ago" for recent manuals, "Yesterday" / a date for older ones. */
-private fun generatedLabel(createdAtMillis: Long?, now: Long): String? {
-    val label = relativeTimeLabel(createdAtMillis, now) ?: return null
-    return if (label == "Just now" || label.endsWith("ago")) "Generated ${label.replaceFirstChar { it.lowercase() }}" else label
+@Composable
+private fun generatedLabel(createdAtMillis: Long?, now: Long): String? =
+    when (val time = relativeTime(createdAtMillis, now)) {
+        null -> null
+        RelativeTime.JustNow -> stringResource(R.string.home_generated_just_now)
+        is RelativeTime.Minutes, is RelativeTime.Hours, is RelativeTime.Days ->
+            stringResource(R.string.home_generated, relativeTimeText(time))
+        else -> relativeTimeText(time)
+    }
+
+/** Title of a Home list, in the app language. */
+@StringRes
+private fun ManualsSection.titleRes(): Int = when (this) {
+    ManualsSection.RECENT -> R.string.home_recent_manuals
+    ManualsSection.POPULAR -> R.string.home_popular_manuals
 }
 
 @Composable
@@ -765,7 +792,7 @@ private fun GuideImage(
 ) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current).data(imageData(url)).crossfade(true).build(),
-        contentDescription = "Guide image, tap to enlarge",
+        contentDescription = stringResource(R.string.home_guide_image),
         contentScale = contentScale,
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
@@ -783,7 +810,7 @@ private fun EmptyPopularCard() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = "No popular guides yet: they appear when users search and save guides.",
+            text = stringResource(R.string.home_popular_empty),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 15.sp,
             color = OnSurfaceVariant,
@@ -804,14 +831,14 @@ private fun OfflineRow(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "You're offline: showing the saved copy.",
+            text = stringResource(R.string.home_offline),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
             color = OnSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-            Text("Retry", fontSize = 14.sp)
+            Text(stringResource(R.string.common_retry), fontSize = 14.sp)
         }
     }
 }
@@ -829,14 +856,14 @@ private fun EmptyManualsCard(onDiagnose: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "No manuals yet",
+                text = stringResource(R.string.home_manuals_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Take a photo of an appliance and ask what you need: your guides will appear here.",
+                text = stringResource(R.string.home_manuals_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 15.sp,
                 color = OnSurfaceVariant,
@@ -848,7 +875,7 @@ private fun EmptyManualsCard(onDiagnose: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Diagnose an issue", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.home_diagnose_issue), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -864,14 +891,14 @@ private fun ManualsErrorRow(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "Couldn't load the manuals.",
+            text = stringResource(R.string.home_manuals_error),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f)
         )
         OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-            Text("Retry", fontSize = 14.sp)
+            Text(stringResource(R.string.common_retry), fontSize = 14.sp)
         }
     }
 }
@@ -906,7 +933,7 @@ private fun ManualDetailDialog(
                 ) {
                     ApplianceChip(name = guide.applianceName, highlighted = true, modifier = Modifier.weight(1f, fill = false))
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                     }
                 }
 
@@ -951,7 +978,7 @@ private fun ManualDetailDialog(
 
                 guide.warnings.forEach { warning ->
                     Text(
-                        text = "⚠️ $warning",
+                        text = stringResource(R.string.home_warning, warning),
                         style = MaterialTheme.typography.bodyMedium,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.error
@@ -964,7 +991,7 @@ private fun ManualDetailDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Ask about this in the chat", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.home_ask_in_chat), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

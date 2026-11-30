@@ -9,7 +9,7 @@ import android.speech.SpeechRecognizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Locale
+import com.hodowo.R
 
 /**
  * Speech-to-Text helper wrapping Android's native [SpeechRecognizer].
@@ -34,7 +34,7 @@ class SpeechToTextHelper(
         if (_isListening.value) return
 
         if (!isAvailable()) {
-            onError("Speech recognition is not available on this device.")
+            onError(context.getString(R.string.speech_unavailable))
             return
         }
 
@@ -50,7 +50,8 @@ class SpeechToTextHelper(
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            // The app language (#235), as a tag: the recogniser ignores a Locale object.
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, context.resources.configuration.locales[0].toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
 
@@ -83,16 +84,16 @@ class SpeechToTextHelper(
         override fun onError(error: Int) {
             _isListening.value = false
             val message = when (error) {
-                SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
-                SpeechRecognizer.ERROR_CLIENT -> "Client side error"
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
-                SpeechRecognizer.ERROR_NETWORK -> "Network error"
-                SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
-                SpeechRecognizer.ERROR_NO_MATCH -> "No speech recognised"
-                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer is busy"
-                SpeechRecognizer.ERROR_SERVER -> "Server error"
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech input"
-                else -> "Speech recognition error ($error)"
+                SpeechRecognizer.ERROR_AUDIO -> context.getString(R.string.speech_error_audio)
+                SpeechRecognizer.ERROR_CLIENT -> context.getString(R.string.speech_error_client)
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> context.getString(R.string.speech_error_permissions)
+                SpeechRecognizer.ERROR_NETWORK -> context.getString(R.string.speech_error_network)
+                SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> context.getString(R.string.speech_error_network_timeout)
+                SpeechRecognizer.ERROR_NO_MATCH -> context.getString(R.string.speech_error_no_match)
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> context.getString(R.string.speech_error_busy)
+                SpeechRecognizer.ERROR_SERVER -> context.getString(R.string.speech_error_server)
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> context.getString(R.string.speech_error_timeout)
+                else -> context.getString(R.string.speech_error_other, error)
             }
             // Only report serious errors to avoid cluttering if user spoke nothing
             if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {

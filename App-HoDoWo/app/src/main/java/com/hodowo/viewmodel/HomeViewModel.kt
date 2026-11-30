@@ -240,11 +240,20 @@ fun greetingName(displayName: String?, email: String?): String {
     }
 }
 
-/**
- * Short "when" label of a manual: "Just now", "5 min ago", "2h ago",
- * "Yesterday", "3 days ago", then the date (e.g. "12 Oct").
- */
-fun relativeTimeLabel(createdAtMillis: Long?, nowMillis: Long): String? {
+/** How long ago something happened, in the units the "when" labels use. */
+sealed interface RelativeTime {
+    data object JustNow : RelativeTime
+    data class Minutes(val count: Int) : RelativeTime
+    data class Hours(val count: Int) : RelativeTime
+    data object Yesterday : RelativeTime
+    data class Days(val count: Int) : RelativeTime
+
+    /** A week or more ago: shown as the date. */
+    data class OnDate(val millis: Long) : RelativeTime
+}
+
+/** Which "when" label fits [createdAtMillis]; the UI turns it into translated text. */
+fun relativeTime(createdAtMillis: Long?, nowMillis: Long): RelativeTime? {
     if (createdAtMillis == null) return null
 
     val minutes = (nowMillis - createdAtMillis).coerceAtLeast(0) / 60_000
@@ -252,11 +261,27 @@ fun relativeTimeLabel(createdAtMillis: Long?, nowMillis: Long): String? {
     val days = hours / 24
 
     return when {
-        minutes < 1 -> "Just now"
-        minutes < 60 -> "$minutes min ago"
-        hours < 24 -> "${hours}h ago"
-        days < 2 -> "Yesterday"
-        days < 7 -> "$days days ago"
-        else -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(createdAtMillis))
+        minutes < 1 -> RelativeTime.JustNow
+        minutes < 60 -> RelativeTime.Minutes(minutes.toInt())
+        hours < 24 -> RelativeTime.Hours(hours.toInt())
+        days < 2 -> RelativeTime.Yesterday
+        days < 7 -> RelativeTime.Days(days.toInt())
+        else -> RelativeTime.OnDate(createdAtMillis)
     }
 }
+
+/**
+ * Short English "when" label of a manual: "Just now", "5 min ago", "2h ago",
+ * "Yesterday", "3 days ago", then the date (e.g. "12 Oct"). The screens show the
+ * translated version (ui/TimeLabels.kt); this one is for logs and tests.
+ */
+fun relativeTimeLabel(createdAtMillis: Long?, nowMillis: Long): String? =
+    when (val time = relativeTime(createdAtMillis, nowMillis)) {
+        null -> null
+        RelativeTime.JustNow -> "Just now"
+        is RelativeTime.Minutes -> "${time.count} min ago"
+        is RelativeTime.Hours -> "${time.count}h ago"
+        RelativeTime.Yesterday -> "Yesterday"
+        is RelativeTime.Days -> "${time.count} days ago"
+        is RelativeTime.OnDate -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(time.millis))
+    }

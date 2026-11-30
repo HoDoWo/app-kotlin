@@ -70,6 +70,8 @@ import com.hodowo.viewmodel.Feedback
 import com.hodowo.viewmodel.ManualGuide
 import com.hodowo.viewmodel.ManualStep
 import com.hodowo.viewmodel.SuggestedPart
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * AI Diagnostic Response Box matching the HTML mock with enlarged typography.
@@ -140,7 +142,7 @@ fun ManualGuideCard(
                     ) {
                         Icon(
                             imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = "Bookmark",
+                            contentDescription = stringResource(R.string.guide_bookmark),
                             tint = if (isBookmarked) Primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp)
                         )
@@ -225,7 +227,7 @@ fun ManualGuideCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Was this manual helpful?",
+                    text = stringResource(R.string.guide_helpful),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
                     fontSize = 13.sp,
@@ -235,14 +237,14 @@ fun ManualGuideCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FeedbackPill(
-                        text = "Yes",
+                        text = stringResource(R.string.common_yes),
                         icon = Icons.Default.ThumbUp,
                         isSelected = feedback == Feedback.LIKE,
                         selectedColor = Primary,
                         onClick = onLike
                     )
                     FeedbackPill(
-                        text = "No",
+                        text = stringResource(R.string.common_no),
                         icon = Icons.Default.ThumbDown,
                         isSelected = feedback == Feedback.DISLIKE,
                         selectedColor = MaterialTheme.colorScheme.error,
@@ -264,7 +266,7 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
     if (guide.steps.isEmpty()) return
 
     Text(
-        text = "Follow these repair steps:",
+        text = stringResource(R.string.guide_follow_steps),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
@@ -353,7 +355,7 @@ private fun GuideImage(
                 .data(imageData(url))
                 .crossfade(true)
                 .build(),
-            contentDescription = "Step-by-step visual diagram",
+            contentDescription = stringResource(R.string.guide_diagram),
             contentScale = if (ratio != null) ContentScale.FillBounds else ContentScale.FillWidth,
             onSuccess = { state ->
                 val size = state.painter.intrinsicSize
@@ -372,6 +374,7 @@ private fun GuideImage(
                 val step = steps[pin.index]
                 val selected = step.number == selectedStep
                 val size = scaledWithText(if (selected) 34.dp else 26.dp)
+                val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
                 Surface(
                     shape = CircleShape,
                     color = pinColor(selected, pin.placed),
@@ -381,7 +384,7 @@ private fun GuideImage(
                         .offset(x = maxWidth * pin.x - size / 2, y = maxHeight * pin.y - size / 2)
                         .size(size)
                         .clickable { onSelectStep(step.number) }
-                        .semantics { contentDescription = "Step ${step.number}: ${step.title}" }
+                        .semantics { contentDescription = pinDescription }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -408,7 +411,7 @@ private fun SuggestedPartBlock(part: SuggestedPart, onBuy: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Suggested spare part",
+                text = stringResource(R.string.guide_suggested_part),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Primary
@@ -448,7 +451,7 @@ private fun SuggestedPartBlock(part: SuggestedPart, onBuy: () -> Unit) {
                 }
             }
             Button(onClick = onBuy, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("Buy part")
+                Text(stringResource(R.string.guide_buy_part))
             }
         }
     }

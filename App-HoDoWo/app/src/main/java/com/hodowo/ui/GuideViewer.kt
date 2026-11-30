@@ -146,7 +146,7 @@ fun GuideViewerDialog(guide: ManualGuide, initialStep: Int? = null, onDismiss: (
                 ViewerTopBar(
                     title = guide.issueTitle,
                     url = url,
-                    toggleLabel = if (steps.isEmpty()) null else if (listShown) "Image only" else "Show steps",
+                    toggleLabel = if (steps.isEmpty()) null else stringResource(if (listShown) R.string.guide_image_only else R.string.guide_show_steps),
                     onToggle = { stepsShown = !stepsShown },
                     onDismiss = onDismiss,
                     onOpenAr = openAr
@@ -199,7 +199,7 @@ private fun ViewerTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onDismiss) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = OnOverlay)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = OnOverlay)
         }
         Text(
             text = title,
@@ -248,7 +248,7 @@ private fun ImagePane(
             if (step != null) {
                 StepCallout(
                     step = step,
-                    position = "${selected + 1} / ${steps.size}",
+                    position = stringResource(R.string.guide_position, selected + 1, steps.size),
                     onPrevious = if (selected > 0) ({ onSelect(selected - 1) }) else null,
                     onNext = if (selected < steps.lastIndex) ({ onSelect(selected + 1) }) else null,
                     onClose = onClearSelection,
@@ -256,7 +256,7 @@ private fun ImagePane(
                 )
             } else {
                 Text(
-                    text = if (steps.any { it.pin != null }) "Tap a number to read its step" else "Pinch or double-tap to zoom",
+                    text = stringResource(if (steps.any { it.pin != null }) R.string.guide_tap_number else R.string.guide_pinch_zoom),
                     color = OnOverlay.copy(alpha = 0.75f),
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
@@ -334,7 +334,7 @@ private fun ZoomableGuideImage(
                     .data(imageData(url))
                     .crossfade(true)
                     .build(),
-                contentDescription = "Step-by-step visual diagram",
+                contentDescription = stringResource(R.string.guide_diagram),
                 contentScale = if (imageRatio != null) ContentScale.FillBounds else ContentScale.Fit,
                 onSuccess = { state ->
                     val size = state.painter.intrinsicSize
@@ -349,7 +349,8 @@ private fun ZoomableGuideImage(
                     val index = pin.index
                     val step = steps[index]
                     val isSelected = index == selected
-                    val pinSize = if (isSelected) 38.dp else 30.dp
+                    val pinSize = scaledWithText(if (isSelected) 38.dp else 30.dp)
+                    val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
                     Surface(
                         shape = CircleShape,
                         color = pinColor(isSelected, pin.placed),
@@ -364,10 +365,16 @@ private fun ZoomableGuideImage(
                             }
                             .clip(CircleShape)
                             .clickable { onSelect(index) }
-                            .semantics { contentDescription = "Step ${step.number}: ${step.title}" }
+                            .semantics { contentDescription = pinDescription }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("${step.number}", color = OnOverlay, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(
+                                "${step.number}",
+                                color = OnOverlay,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = cappedFontSize(14.sp),
+                                lineHeight = cappedFontSize(18.sp)
+                            )
                         }
                     }
                 }
@@ -417,7 +424,7 @@ private fun StepsPane(guide: ManualGuide, selected: Int?, onSelect: (Int) -> Uni
             }
             itemsIndexed(guide.warnings) { _, warning ->
                 Text(
-                    text = markdownText("⚠️ $warning"),
+                    text = markdownText(stringResource(R.string.home_warning, warning)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -503,7 +510,7 @@ private fun StepCallout(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "Close the step")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.guide_close_step))
                 }
             }
             if (step.description.isNotBlank()) {
@@ -524,9 +531,9 @@ private fun StepCallout(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) { Text("Previous") }
+                TextButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) { Text(stringResource(R.string.common_previous)) }
                 Text(position, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { onNext?.invoke() }, enabled = onNext != null) { Text("Next") }
+                TextButton(onClick = { onNext?.invoke() }, enabled = onNext != null) { Text(stringResource(R.string.common_next)) }
             }
         }
     }
