@@ -10,8 +10,9 @@ import com.hodowo.data.ColourVisionMode
  *
  * Protanopia, deuteranopia and tritanopia are *correction* filters (daltonisation):
  * the information a person with that deficiency cannot see is moved into channels
- * they can, so red/green (or blue/yellow) states stay apart. The per-mode tuning is
- * done in #220, #221 and #222; grayscale in #223 and the tint in #224.
+ * they can, so red/green (or blue/yellow) states stay apart. Protanopia is tuned for
+ * the app's palette ([PROTANOPIA_CORRECTION], #220); deuteranopia and tritanopia are
+ * tuned in #221 and #222, grayscale in #223 and the tint in #224.
  */
 object ColourVisionMatrix {
 
@@ -39,6 +40,25 @@ object ColourVisionMatrix {
         1.255528f, -0.076749f, -0.178779f,
         -0.078411f, 0.930809f, 0.147602f,
         0.004733f, 0.691367f, 0.303900f
+    )
+
+    /**
+     * Protanopia correction tuned for the app's palette (#220), on sRGB values as the
+     * GPU applies it. Red and green are kept almost as they are and the red/green
+     * difference a protanope cannot see is moved into blue, which they can.
+     *
+     * Found by scripts/colour-vision/tune_protanopia.py: it maximises how different
+     * the app's confusable pairs (error against success and against neutral text and
+     * outlines, the panel legend) and generic red/green
+     * confusion pairs (Ishihara-like) look through the Machado simulation, with every
+     * row summing to 1 (white and greys unchanged), WCAG AA kept for error and success
+     * text, mean drift of the 24 ColorChecker colours at most 8 dE2000 (photos stay
+     * natural) and coefficients within ±1.25. See docs/colour-vision.md for results.
+     */
+    internal val PROTANOPIA_CORRECTION = floatArrayOf(
+        0.6612f, -0.1778f, 0.5166f,
+        0.1328f, 0.9169f, -0.0497f,
+        -0.7423f, 0.8871f, 0.8552f
     )
 
     /**
@@ -70,7 +90,7 @@ object ColourVisionMatrix {
     fun forMode(mode: ColourVisionMode, tintArgb: Int = 0, tintStrength: Float = 0f): FloatArray? =
         when (mode) {
             ColourVisionMode.NONE -> null
-            ColourVisionMode.PROTANOPIA -> toColorMatrix(daltonise(PROTANOPIA_SIMULATION, RED_GREEN_SHIFT))
+            ColourVisionMode.PROTANOPIA -> toColorMatrix(PROTANOPIA_CORRECTION)
             ColourVisionMode.DEUTERANOPIA -> toColorMatrix(daltonise(DEUTERANOPIA_SIMULATION, RED_GREEN_SHIFT))
             ColourVisionMode.TRITANOPIA -> toColorMatrix(daltonise(TRITANOPIA_SIMULATION, BLUE_YELLOW_SHIFT))
             ColourVisionMode.GRAYSCALE -> toColorMatrix(grayscale())
