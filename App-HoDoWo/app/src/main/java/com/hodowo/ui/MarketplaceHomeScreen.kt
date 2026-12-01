@@ -107,6 +107,7 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.heightIn
+import com.hodowo.ui.components.isLargeFontScale
 
 @Composable
 fun MarketplaceHomeScreen(
@@ -683,6 +684,8 @@ private fun FeaturedPartnerBanner(
 private fun CommunitySellPromptBanner(
     onPostItem: () -> Unit
 ) {
+    // With large text the button goes under the text, so the text keeps the whole width (#218).
+    val stacked = isLargeFontScale()
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -691,71 +694,83 @@ private fun CommunitySellPromptBanner(
         colors = CardDefaults.cardColors(containerColor = SurfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimaryFixed),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = Primary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.market_sell_title),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = OnSurface
-                )
-                Text(
-                    text = stringResource(R.string.market_sell_body),
-                    fontSize = 11.sp,
-                    color = OnSurfaceVariant,
-                    maxLines = 2,
-                    lineHeight = 15.sp
-                )
-            }
-
-            Surface(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onPostItem() },
-                color = SurfaceContainerLowest,
-                shape = RoundedCornerShape(8.dp),
-                shadowElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PrimaryFixed),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
                         tint = Primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.market_post_item),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Primary
+                        modifier = Modifier.size(24.dp)
                     )
                 }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.market_sell_title),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OnSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.market_sell_body),
+                        fontSize = 11.sp,
+                        color = OnSurfaceVariant,
+                        maxLines = if (stacked) Int.MAX_VALUE else 2,
+                        lineHeight = 15.sp
+                    )
+                }
+
+                if (!stacked) PostItemButton(onPostItem)
             }
+            if (stacked) PostItemButton(onPostItem)
+        }
+    }
+}
+
+@Composable
+private fun PostItemButton(onPostItem: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onPostItem() },
+        color = SurfaceContainerLowest,
+        shape = RoundedCornerShape(8.dp),
+        shadowElevation = 1.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                tint = Primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(R.string.market_post_item),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Primary
+            )
         }
     }
 }
