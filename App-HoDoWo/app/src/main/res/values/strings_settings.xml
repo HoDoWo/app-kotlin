@@ -34,12 +34,21 @@
     <string name="settings_high_contrast">High contrast</string>
     <string name="settings_high_contrast_summary">Stronger colours for text and outlines</string>
 
+    <string name="settings_colour_filter">Colour filter</string>
+    <string name="settings_colour_filter_none">Off</string>
+    <string name="settings_colour_filter_protanopia">Protanopia (red/green)</string>
+    <string name="settings_colour_filter_deuteranopia">Deuteranopia (green/red)</string>
+    <string name="settings_colour_filter_tritanopia">Tritanopia (blue/yellow)</string>
+    <string name="settings_colour_filter_grayscale">Grayscale</string>
+    <string name="settings_colour_filter_tint">Colour tint</string>
+    <string name="settings_colour_filter_note">Applied to the whole app. The AR camera view is not filtered.</string>
+
     <string name="settings_app_language">App language</string>
     <string name="settings_language_system">System default</string>
 
     <string name="settings_reset">Reset to defaults</string>
     <string name="settings_reset_title">Reset settings?</string>
-    <string name="settings_reset_body">Theme, text size, contrast and language go back to the defaults.</string>
+    <string name="settings_reset_body">Theme, text size, contrast, colour filter and language go back to the defaults.</string>
     <string name="settings_reset_confirm">Reset</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_on">On</string>

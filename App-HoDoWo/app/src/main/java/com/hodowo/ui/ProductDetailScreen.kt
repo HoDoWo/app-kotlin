@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.Rating
 import com.hodowo.ui.theme.Success
@@ -201,7 +202,8 @@ fun ProductDetailScreen(
             },
             dismissButton = {
                 OutlinedButton(onClick = viewModel::dismissIncompatibleConfirmation) { Text("Cancel") }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }

@@ -1,0 +1,136 @@
+package com.hodowo.ui.accessibility
+
+import com.hodowo.data.ColourVisionMode
+
+/**
+ * The colour-vision engine (#219): one 4×5 colour matrix per [ColourVisionMode], in the
+ * row-major layout of `android.graphics.ColorMatrix` and Compose `ColorMatrix`
+ * (rows R, G, B, A; columns R, G, B, A, offset). Pure Kotlin, so it is unit tested
+ * on the JVM; [ColourVisionFilter] turns it into a filter over the whole app.
+ *
+ * Protanopia, deuteranopia and tritanopia are *correction* filters (daltonisation):
+ * the information a person with that deficiency cannot see is moved into channels
+ * they can, so red/green (or blue/yellow) states stay apart. The per-mode tuning is
+ * done in #220, #221 and #222; grayscale in #223 and the tint in #224.
+ */
+object ColourVisionMatrix {
+
+    /** Number of floats in a 4×5 colour matrix. */
+    const val SIZE = 20
+
+    /** Rec. 709 luminance weights, the same that WCAG contrast uses. */
+    internal val LUMA = floatArrayOf(0.2126f, 0.7152f, 0.0722f)
+
+    /**
+     * Machado, Oliveira & Fernandes (2009) simulation matrices at full severity:
+     * how a person with each deficiency sees an sRGB colour.
+     */
+    internal val PROTANOPIA_SIMULATION = floatArrayOf(
+        0.152286f, 1.052583f, -0.204868f,
+        0.114503f, 0.786281f, 0.099216f,
+        -0.003882f, -0.048116f, 1.051998f
+    )
+    internal val DEUTERANOPIA_SIMULATION = floatArrayOf(
+        0.367322f, 0.860646f, -0.227968f,
+        0.280085f, 0.672501f, 0.047413f,
+        -0.011820f, 0.042940f, 0.968881f
+    )
+    internal val TRITANOPIA_SIMULATION = floatArrayOf(
+        1.255528f, -0.076749f, -0.178779f,
+        -0.078411f, 0.930809f, 0.147602f,
+        0.004733f, 0.691367f, 0.303900f
+    )
+
+    /**
+     * Where the lost difference is added back (Fidaner et al. daltonisation).
+     * Red/green loss goes to green and blue; blue/yellow loss goes to red and green.
+     */
+    private val RED_GREEN_SHIFT = floatArrayOf(
+        0f, 0f, 0f,
+        0.7f, 1f, 0f,
+        0.7f, 0f, 1f
+    )
+    private val BLUE_YELLOW_SHIFT = floatArrayOf(
+        1f, 0f, 0.7f,
+        0f, 1f, 0.7f,
+        0f, 0f, 0f
+    )
+
+    private val IDENTITY_3 = floatArrayOf(
+        1f, 0f, 0f,
+        0f, 1f, 0f,
+        0f, 0f, 1f
+    )
+
+    /**
+     * The matrix for [mode], or null for [ColourVisionMode.NONE] so callers draw
+     * without any extra layer. [tintArgb] and [tintStrength] (0..1) are only used by
+     * [ColourVisionMode.TINT].
+     */
+    fun forMode(mode: ColourVisionMode, tintArgb: Int = 0, tintStrength: Float = 0f): FloatArray? =
+        when (mode) {
+            ColourVisionMode.NONE -> null
+            ColourVisionMode.PROTANOPIA -> toColorMatrix(daltonise(PROTANOPIA_SIMULATION, RED_GREEN_SHIFT))
+            ColourVisionMode.DEUTERANOPIA -> toColorMatrix(daltonise(DEUTERANOPIA_SIMULATION, RED_GREEN_SHIFT))
+            ColourVisionMode.TRITANOPIA -> toColorMatrix(daltonise(TRITANOPIA_SIMULATION, BLUE_YELLOW_SHIFT))
+            ColourVisionMode.GRAYSCALE -> toColorMatrix(grayscale())
+            ColourVisionMode.TINT -> tint(tintArgb, tintStrength)?.let(::toColorMatrix)
+        }
+
+    /** Applies a 4×5 [matrix] to one opaque sRGB colour (channels 0..1), clamped like the GPU does. */
+    fun apply(matrix: FloatArray, red: Float, green: Float, blue: Float): FloatArray {
+        require(matrix.size == SIZE) { "A colour matrix has $SIZE values, not ${matrix.size}" }
+        val rgb = floatArrayOf(red, green, blue)
+        return FloatArray(3) { row ->
+            val base = row * 5
+            // The offset column is in 0..255 units in Android's ColorMatrix.
+            val value = matrix[base] * rgb[0] + matrix[base + 1] * rgb[1] + matrix[base + 2] * rgb[2] +
+                matrix[base + 3] + matrix[base + 4] / 255f
+            value.coerceIn(0f, 1f)
+        }
+    }
+
+    /** M = I + shift · (I − simulation): the original plus the part that is lost, moved. */
+    internal fun daltonise(simulation: FloatArray, shift: FloatArray): FloatArray =
+        add(IDENTITY_3, multiply(shift, subtract(IDENTITY_3, simulation)))
+
+    /** Every channel becomes the luminance, so lightness (and contrast) is kept. */
+    internal fun grayscale(): FloatArray = FloatArray(9) { LUMA[it % 3] }
+
+    /**
+     * (1 − s) · colour + s · luminance · tint: a blend towards a monochrome image in
+     * the tint colour. Null when there is nothing to blend (strength 0).
+     */
+    internal fun tint(tintArgb: Int, strength: Float): FloatArray? {
+        val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return null
+        if (s == 0f) return null
+        val tint = floatArrayOf(
+            (tintArgb shr 16 and 0xFF) / 255f,
+            (tintArgb shr 8 and 0xFF) / 255f,
+            (tintArgb and 0xFF) / 255f
+        )
+        return FloatArray(9) { index ->
+            val row = index / 3
+            val column = index % 3
+            (1 - s) * IDENTITY_3[index] + s * tint[row] * LUMA[column]
+        }
+    }
+
+    /** A 3×3 RGB matrix as a 4×5 colour matrix that keeps alpha and adds no offset. */
+    internal fun toColorMatrix(rgb: FloatArray): FloatArray = floatArrayOf(
+        rgb[0], rgb[1], rgb[2], 0f, 0f,
+        rgb[3], rgb[4], rgb[5], 0f, 0f,
+        rgb[6], rgb[7], rgb[8], 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    )
+
+    private fun multiply(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { index ->
+        val row = index / 3
+        val column = index % 3
+        (0 until 3).sumOf { k -> (a[row * 3 + k] * b[k * 3 + column]).toDouble() }.toFloat()
+    }
+
+    private fun add(a: FloatArray, b: FloatArray) = FloatArray(9) { a[it] + b[it] }
+
+    private fun subtract(a: FloatArray, b: FloatArray) = FloatArray(9) { a[it] - b[it] }
+}

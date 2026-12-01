@@ -68,6 +68,7 @@ import com.hodowo.data.ConversationMessage
 import com.hodowo.data.Offer
 import com.hodowo.data.formatPriceCents
 import com.hodowo.data.formatTimeAgo
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.theme.Error
 import com.hodowo.ui.theme.OnPrimary
@@ -339,7 +340,8 @@ private fun InboxContent(
                 TextButton(onClick = { showAppliancePicker = false }) {
                     Text("Cancel")
                 }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }
@@ -498,7 +500,8 @@ private fun ConversationContent(
             },
             dismissButton = {
                 TextButton(onClick = { showOfferDialog = false }) { Text("Cancel") }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }

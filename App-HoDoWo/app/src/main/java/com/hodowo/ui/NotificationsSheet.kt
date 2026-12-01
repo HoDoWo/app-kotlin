@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.AppNotification
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
@@ -63,7 +64,7 @@ fun NotificationsSheet(
     onOpen: (AppNotification) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.windowColourVisionFilter()) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.notifications_title),

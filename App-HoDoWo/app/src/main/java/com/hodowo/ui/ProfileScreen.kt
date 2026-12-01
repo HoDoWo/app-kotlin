@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import androidx.compose.ui.platform.LocalContext
@@ -612,7 +613,8 @@ fun ProfileScreen(
                     showEditProfileDialog = false
                 }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = { showEditProfileDialog = false }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { showEditProfileDialog = false }) { Text(stringResource(R.string.common_cancel)) } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -642,7 +644,8 @@ fun ProfileScreen(
                     }
                 ) { Text(stringResource(R.string.profile_register)) }
             },
-            dismissButton = { TextButton(onClick = { showAddApplianceDialog = false }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { showAddApplianceDialog = false }) { Text(stringResource(R.string.common_cancel)) } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -684,7 +687,8 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.profile_sign_out)) }
             },
-            dismissButton = { TextButton(onClick = { showAccountDialog = false }) { Text(stringResource(R.string.common_close)) } }
+            dismissButton = { TextButton(onClick = { showAccountDialog = false }) { Text(stringResource(R.string.common_close)) } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -708,7 +712,8 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text(stringResource(R.string.profile_sign_out)) }
             },
-            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text(stringResource(R.string.common_cancel)) } }
+            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text(stringResource(R.string.common_cancel)) } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -746,7 +751,8 @@ internal fun ManualGuideDialog(
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
             }
-        }
+        },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }
 

@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.MediaBackground
 import android.Manifest
@@ -95,71 +96,74 @@ fun FullscreenImageViewer(url: String, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MediaBackground)
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(imageData(url))
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(R.string.image_guide),
-                contentScale = ContentScale.Fit,
+        // Its own window: filtered like the screen behind it (#219).
+        Box(Modifier.windowColourVisionFilter(), propagateMinConstraints = true) {
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .onSizeChanged { size = it }
-                    .pointerInput(url) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                if (scale > 1f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    scale = DOUBLE_TAP_ZOOM
-                                }
-                            }
-                        )
-                    }
-                    .pointerInput(url) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
-                            offset = if (scale == 1f) Offset.Zero else clamp(offset + pan, scale)
-                        }
-                    }
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
-                    }
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(MediaBackground)
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = OnOverlay)
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                ImageDownloadButton(url = url)
-                Spacer(modifier = Modifier.width(4.dp))
-            }
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(imageData(url))
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = stringResource(R.string.image_guide),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { size = it }
+                        .pointerInput(url) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    if (scale > 1f) {
+                                        scale = 1f
+                                        offset = Offset.Zero
+                                    } else {
+                                        scale = DOUBLE_TAP_ZOOM
+                                    }
+                                }
+                            )
+                        }
+                        .pointerInput(url) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
+                                offset = if (scale == 1f) Offset.Zero else clamp(offset + pan, scale)
+                            }
+                        }
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                )
 
-            Text(
-                text = stringResource(R.string.guide_pinch_zoom),
-                color = OnOverlay.copy(alpha = 0.7f),
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-            )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = OnOverlay)
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    ImageDownloadButton(url = url)
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+
+                Text(
+                    text = stringResource(R.string.guide_pinch_zoom),
+                    color = OnOverlay.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(16.dp)
+                )
+            }
         }
     }
 }

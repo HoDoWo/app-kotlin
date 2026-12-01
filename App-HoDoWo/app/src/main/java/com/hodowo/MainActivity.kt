@@ -21,6 +21,7 @@ import coil.ImageLoader
 import com.hodowo.data.AppLanguage
 import com.hodowo.data.ArSupportProvider
 import com.hodowo.ui.HoDoWoApp
+import com.hodowo.ui.accessibility.ColourVisionFilter
 import com.hodowo.data.isDark
 import com.hodowo.ui.theme.HoDoWoTheme
 import com.hodowo.viewmodel.AppPreferencesViewModel
@@ -56,11 +57,14 @@ class MainActivity : AppCompatActivity() {
             preferences?.let { chosen ->
                 HoDoWoTheme(chosen) {
                     SystemBarsAndWindow(dark = chosen.themeMode.isDark(isSystemInDarkTheme()))
-                    // Chat + camera flow (#38, #64).
-                    // SkeletonScreen (#49) stays in the code base but is no longer
-                    // the start screen: its backend client will be plugged into
-                    // ChatViewModel in a follow-up PR.
-                    HoDoWoApp()
+                    // Colour-vision filter over the whole app, one implementation (#219).
+                    ColourVisionFilter(chosen) {
+                        // Chat + camera flow (#38, #64).
+                        // SkeletonScreen (#49) stays in the code base but is no longer
+                        // the start screen: its backend client will be plugged into
+                        // ChatViewModel in a follow-up PR.
+                        HoDoWoApp()
+                    }
                 }
             }
         }

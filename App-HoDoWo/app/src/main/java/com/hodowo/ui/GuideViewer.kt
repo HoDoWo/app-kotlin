@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.MediaBackground
 import com.hodowo.ui.theme.OnPrimary
@@ -123,36 +124,52 @@ fun GuideViewerDialog(guide: ManualGuide, initialStep: Int? = null, onDismiss: (
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        if (arOpen) {
-            ArGuideScreen(
-                onClose = { arOpen = false },
-                onOpenGuides = { arOpen = false },
-                steps = steps,
-                initialStepIndex = selected ?: 0,
-                photoUrl = url,
-                applianceName = guide.applianceName,
-                onStepChange = { selected = it },
-                viewModel = viewModel(key = AR_VIEWER_KEY)
-            )
-        } else BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MediaBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            val sideBySide = maxWidth > maxHeight
-            Column(modifier = Modifier.fillMaxSize()) {
-                ViewerTopBar(
-                    title = guide.issueTitle,
-                    url = url,
-                    toggleLabel = if (steps.isEmpty()) null else stringResource(if (listShown) R.string.guide_image_only else R.string.guide_show_steps),
-                    onToggle = { stepsShown = !stepsShown },
-                    onDismiss = onDismiss,
-                    onOpenAr = openAr
+        // Its own window: filtered like the screen behind it (#219).
+        Box(Modifier.windowColourVisionFilter(), propagateMinConstraints = true) {
+            if (arOpen) {
+                ArGuideScreen(
+                    onClose = { arOpen = false },
+                    onOpenGuides = { arOpen = false },
+                    steps = steps,
+                    initialStepIndex = selected ?: 0,
+                    photoUrl = url,
+                    applianceName = guide.applianceName,
+                    onStepChange = { selected = it },
+                    viewModel = viewModel(key = AR_VIEWER_KEY)
                 )
-                if (sideBySide) {
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            } else BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MediaBackground)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                val sideBySide = maxWidth > maxHeight
+                Column(modifier = Modifier.fillMaxSize()) {
+                    ViewerTopBar(
+                        title = guide.issueTitle,
+                        url = url,
+                        toggleLabel = if (steps.isEmpty()) null else stringResource(if (listShown) R.string.guide_image_only else R.string.guide_show_steps),
+                        onToggle = { stepsShown = !stepsShown },
+                        onDismiss = onDismiss,
+                        onOpenAr = openAr
+                    )
+                    if (sideBySide) {
+                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            ImagePane(
+                                url = url,
+                                steps = steps,
+                                selected = selected,
+                                listShown = listShown,
+                                onSelect = select,
+                                onClearSelection = { selected = null },
+                                modifier = Modifier.weight(1.2f).fillMaxHeight()
+                            )
+                            if (listShown) {
+                                StepsPane(guide, selected, select, Modifier.weight(1f).fillMaxHeight())
+                            }
+                        }
+                    } else {
                         ImagePane(
                             url = url,
                             steps = steps,
@@ -160,24 +177,11 @@ fun GuideViewerDialog(guide: ManualGuide, initialStep: Int? = null, onDismiss: (
                             listShown = listShown,
                             onSelect = select,
                             onClearSelection = { selected = null },
-                            modifier = Modifier.weight(1.2f).fillMaxHeight()
+                            modifier = Modifier.weight(1f).fillMaxWidth()
                         )
                         if (listShown) {
-                            StepsPane(guide, selected, select, Modifier.weight(1f).fillMaxHeight())
+                            StepsPane(guide, selected, select, Modifier.weight(1.1f).fillMaxWidth())
                         }
-                    }
-                } else {
-                    ImagePane(
-                        url = url,
-                        steps = steps,
-                        selected = selected,
-                        listShown = listShown,
-                        onSelect = select,
-                        onClearSelection = { selected = null },
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    )
-                    if (listShown) {
-                        StepsPane(guide, selected, select, Modifier.weight(1.1f).fillMaxWidth())
                     }
                 }
             }
