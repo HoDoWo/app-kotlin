@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OutlineVariant
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,6 +103,9 @@ import com.hodowo.ui.theme.TertiaryContainer
 import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.viewmodel.MarketplaceViewModel
 import kotlin.math.roundToInt
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 
 @Composable
 fun MarketplaceHomeScreen(
@@ -124,6 +126,8 @@ fun MarketplaceHomeScreen(
     unreadMessages: Int = 0
 ) {
     val context = LocalContext.current
+    // Follows a language change; used in click handlers, which cannot call stringResource.
+    val resources = LocalResources.current
     val products by viewModel.products.collectAsState()
     val cartCount by viewModel.cartCount.collectAsState()
 
@@ -131,13 +135,13 @@ fun MarketplaceHomeScreen(
     val cartMessage by viewModel.cartMessage.collectAsState()
     LaunchedEffect(cartMessage) {
         cartMessage?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             viewModel.consumeCartMessage()
         }
     }
 
-    var selectedTypeChip by remember { mutableStateOf("All") }
-    var selectedStateChip by remember { mutableStateOf("All") }
+    var selectedTypeChip by remember { mutableStateOf(FILTER_ALL) }
+    var selectedStateChip by remember { mutableStateOf(FILTER_ALL) }
     var showFilters by remember { mutableStateOf(false) }
 
     if (showFilters) {
@@ -148,8 +152,8 @@ fun MarketplaceHomeScreen(
             onApply = { type, condition ->
                 selectedTypeChip = type
                 selectedStateChip = condition
-                viewModel.setClassification(TYPE_FILTERS.getValue(type))
-                viewModel.setCondition(CONDITION_FILTERS.getValue(condition))
+                viewModel.setClassification(type)
+                viewModel.setCondition(condition)
                 showFilters = false
             }
         )
@@ -170,7 +174,7 @@ fun MarketplaceHomeScreen(
             // Top bar: messages, sponsored, cart and bell; the profile avatar moves to the rail in landscape.
             val useRail = LocalAppLayout.current.useNavigationRail
             AppTopBar(
-                subtitle = "MARKETPLACE",
+                subtitle = stringResource(R.string.market_section),
                 actions = {
                     // No search icon here: the search bar is right below, and the logo needs the room.
                     if (onOpenMessages != null) {
@@ -191,7 +195,7 @@ fun MarketplaceHomeScreen(
                             IconButton(onClick = onOpenMessages) {
                                 Icon(
                                     imageVector = Icons.Outlined.ChatBubbleOutline,
-                                    contentDescription = "Messages",
+                                    contentDescription = stringResource(R.string.common_messages),
                                     tint = OnSurfaceVariant
                                 )
                             }
@@ -200,7 +204,7 @@ fun MarketplaceHomeScreen(
                     IconButton(onClick = onOpenSponsored) {
                         Icon(
                             imageVector = Icons.Default.Campaign,
-                            contentDescription = "Sponsored partners",
+                            contentDescription = stringResource(R.string.market_sponsored_partners),
                             tint = OnSurfaceVariant
                         )
                     }
@@ -221,7 +225,7 @@ fun MarketplaceHomeScreen(
                         IconButton(onClick = onCartClick) {
                             Icon(
                                 imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "Shopping Cart",
+                                contentDescription = stringResource(R.string.common_cart),
                                 tint = OnSurfaceVariant
                             )
                         }
@@ -279,7 +283,7 @@ fun MarketplaceHomeScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
-                                            text = if (searchInput.isBlank()) "Model code, OEM part #, or appliance..." else searchInput,
+                                            text = searchInput.ifBlank { stringResource(R.string.market_search_hint) },
                                             color = if (searchInput.isBlank()) Outline else OnSurface,
                                             fontSize = 13.sp,
                                             maxLines = 1,
@@ -287,7 +291,7 @@ fun MarketplaceHomeScreen(
                                         )
                                     }
                                 }
-                                val activeFilters = listOf(selectedTypeChip, selectedStateChip).count { it != "All" }
+                                val activeFilters = listOf(selectedTypeChip, selectedStateChip).count { it != FILTER_ALL }
                                 Surface(
                                     modifier = Modifier.clickable { showFilters = true },
                                     shape = RoundedCornerShape(12.dp),
@@ -304,7 +308,7 @@ fun MarketplaceHomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Tune,
-                                            contentDescription = "Filters",
+                                            contentDescription = stringResource(R.string.common_filters),
                                             tint = if (activeFilters > 0) Primary else OnSurfaceVariant,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -313,21 +317,24 @@ fun MarketplaceHomeScreen(
                             }
 
                             // Filters live in a submenu (bottom sheet); only the active ones show here, removable.
-                            if (selectedTypeChip != "All" || selectedStateChip != "All") {
+                            if (selectedTypeChip != FILTER_ALL || selectedStateChip != FILTER_ALL) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    if (selectedTypeChip != "All") {
-                                        ActiveFilterChip(label = selectedTypeChip, color = Primary) {
-                                            selectedTypeChip = "All"
-                                            viewModel.setClassification("all")
+                                    if (selectedTypeChip != FILTER_ALL) {
+                                        ActiveFilterChip(label = stringResource(TYPE_FILTERS.getValue(selectedTypeChip)), color = Primary) {
+                                            selectedTypeChip = FILTER_ALL
+                                            viewModel.setClassification(FILTER_ALL)
                                         }
                                     }
-                                    if (selectedStateChip != "All") {
-                                        ActiveFilterChip(label = selectedStateChip, color = conditionColor(selectedStateChip)) {
-                                            selectedStateChip = "All"
-                                            viewModel.setCondition("all")
+                                    if (selectedStateChip != FILTER_ALL) {
+                                        ActiveFilterChip(
+                                            label = stringResource(CONDITION_FILTERS.getValue(selectedStateChip)),
+                                            color = conditionColor(selectedStateChip)
+                                        ) {
+                                            selectedStateChip = FILTER_ALL
+                                            viewModel.setCondition(FILTER_ALL)
                                         }
                                     }
                                 }
@@ -374,7 +381,7 @@ fun MarketplaceHomeScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Official Partner Deals",
+                                        text = stringResource(R.string.market_partner_deals),
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
@@ -388,7 +395,7 @@ fun MarketplaceHomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "See all",
+                                        text = stringResource(R.string.market_see_all),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Primary
@@ -444,7 +451,7 @@ fun MarketplaceHomeScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Community & Pre-Owned",
+                                        text = stringResource(R.string.market_community),
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
@@ -459,7 +466,7 @@ fun MarketplaceHomeScreen(
                                         product = item,
                                         onOpen = { onOpenProduct(item) },
                                         onChat = {
-                                            Toast.makeText(context, "Chat with ${item.sellerName}", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, resources.getString(R.string.market_chat_with, item.sellerName), Toast.LENGTH_SHORT).show()
                                         },
                                         onBuy = {
                                             viewModel.addToCart(item)
@@ -538,7 +545,7 @@ private fun FeaturedPartnerBanner(
                     if (product.partnerName != null) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Verified partner",
+                            contentDescription = stringResource(R.string.common_verified_partner),
                             tint = Primary,
                             modifier = Modifier.size(14.dp)
                         )
@@ -552,7 +559,7 @@ private fun FeaturedPartnerBanner(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (product.isPart) "Part • Brand New" else "Appliance • Brand New",
+                            text = stringResource(if (product.isPart) R.string.market_badge_part_new else R.string.market_badge_appliance_new),
                             color = Primary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold
@@ -565,7 +572,7 @@ private fun FeaturedPartnerBanner(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "Ad",
+                                text = stringResource(R.string.market_ad),
                                 color = OnSurfaceVariant,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -620,7 +627,7 @@ private fun FeaturedPartnerBanner(
                     val original = product.originalPrice?.takeIf { it > product.price }
                     if (original != null) {
                         Text(
-                            text = formatEuro(original),
+                            text = euroText(original),
                             fontSize = 11.sp,
                             color = Outline,
                             textDecoration = TextDecoration.LineThrough
@@ -631,7 +638,7 @@ private fun FeaturedPartnerBanner(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = formatEuro(product.price),
+                            text = euroText(product.price),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary
@@ -640,7 +647,7 @@ private fun FeaturedPartnerBanner(
                             ?: original?.let { ((1 - product.price / it) * 100).roundToInt() }?.takeIf { it > 0 }
                         if (discount != null) {
                             Text(
-                                text = "(-$discount%)",
+                                text = stringResource(R.string.common_discount_paren, discount),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TertiaryContainer
@@ -655,7 +662,7 @@ private fun FeaturedPartnerBanner(
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Text(if (product.isPart) "View Part Details" else "View Details", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(if (product.isPart) R.string.market_view_part_details else R.string.market_view_details), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -667,9 +674,6 @@ private fun FeaturedPartnerBanner(
         }
     }
 }
-
-private fun formatEuro(value: Double): String =
-    if (value % 1.0 == 0.0) "€${value.toLong()}" else "€" + String.format(java.util.Locale.ROOT, "%.2f", value)
 
 /**
  * Community Sell Prompt CTA Banner
@@ -710,13 +714,13 @@ private fun CommunitySellPromptBanner(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Sell Parts & Appliances",
+                    text = stringResource(R.string.market_sell_title),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = OnSurface
                 )
                 Text(
-                    text = "Have an old washer or spare valve? List in 2 minutes to local DIYers.",
+                    text = stringResource(R.string.market_sell_body),
                     fontSize = 11.sp,
                     color = OnSurfaceVariant,
                     maxLines = 2,
@@ -744,7 +748,7 @@ private fun CommunitySellPromptBanner(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Post Item",
+                        text = stringResource(R.string.market_post_item),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Primary
@@ -802,7 +806,7 @@ private fun PartnerDealCarouselCard(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = if (product.isPart) "Part • Brand New" else "Full Appliance • Brand New",
+                            text = stringResource(if (product.isPart) R.string.market_badge_part_new else R.string.market_badge_full_appliance_new),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
@@ -854,14 +858,14 @@ private fun PartnerDealCarouselCard(
                     Column {
                         product.originalPrice?.let { orig ->
                             Text(
-                                text = "$${orig.toInt()}",
+                                text = euroText(orig),
                                 fontSize = 11.sp,
                                 color = Outline,
                                 textDecoration = TextDecoration.LineThrough
                             )
                         }
                         Text(
-                            text = "$${product.price.toInt()}",
+                            text = euroText(product.price),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
@@ -879,7 +883,7 @@ private fun PartnerDealCarouselCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.AddShoppingCart,
-                                contentDescription = "Add to cart",
+                                contentDescription = stringResource(R.string.common_add_to_cart),
                                 tint = OnPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -934,7 +938,13 @@ private fun CommunityDealRowItem(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = if (product.isRefurbished) "Part • Refurbished" else if (product.isPart) "Part • Pre-Owned" else "Appliance • Like New",
+                        text = stringResource(
+                            when {
+                                product.isRefurbished -> R.string.market_badge_part_refurbished
+                                product.isPart -> R.string.market_badge_part_used
+                                else -> R.string.market_badge_appliance_like_new
+                            }
+                        ),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OnSurface
@@ -963,7 +973,10 @@ private fun CommunityDealRowItem(
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
-                                text = listOfNotNull(product.distanceKm?.let { "$it km away" }, product.sellerName).joinToString(" • "),
+                                text = listOfNotNull(
+                                    product.distanceKm?.let { stringResource(R.string.market_km_away, it.toString()) },
+                                    product.sellerName
+                                ).joinToString(" • "),
                                 fontSize = 10.sp,
                                 color = OnSurfaceVariant,
                                 maxLines = 1,
@@ -1018,7 +1031,7 @@ private fun CommunityDealRowItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "$${product.price.toInt()}",
+                        text = euroText(product.price),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
@@ -1044,7 +1057,7 @@ private fun CommunityDealRowItem(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "Chat",
+                                    text = stringResource(R.string.common_chat),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnSurfaceVariant
@@ -1059,7 +1072,7 @@ private fun CommunityDealRowItem(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
-                            Text("Buy", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.common_buy), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1070,9 +1083,19 @@ private fun CommunityDealRowItem(
 
 // ---------- filters submenu ----------
 
-/** Labels shown to the user -> values of the marketplace search. */
-private val TYPE_FILTERS = linkedMapOf("All" to "all", "Full Appliances" to "appliance", "Replacement Parts" to "part")
-private val CONDITION_FILTERS = linkedMapOf("All" to "all", "Brand New" to "new", "Second-Hand" to "used")
+/** Values of the marketplace search -> their label in the app language. */
+private const val FILTER_ALL = "all"
+private const val CONDITION_USED = "used"
+private val TYPE_FILTERS = linkedMapOf(
+    FILTER_ALL to R.string.market_filter_all,
+    "appliance" to R.string.market_filter_appliances,
+    "part" to R.string.market_filter_parts
+)
+private val CONDITION_FILTERS = linkedMapOf(
+    FILTER_ALL to R.string.market_filter_all,
+    "new" to R.string.market_filter_new,
+    CONDITION_USED to R.string.market_filter_used
+)
 
 /**
  * Each condition has its own colour, so the filter says at a glance what it shows:
@@ -1080,8 +1103,8 @@ private val CONDITION_FILTERS = linkedMapOf("All" to "all", "Brand New" to "new"
  * the community (the colour of the community, not the brand purple of the app).
  */
 @Composable
-private fun conditionColor(label: String): Color = when (label) {
-    "Second-Hand" -> TertiaryContainer
+private fun conditionColor(condition: String): Color = when (condition) {
+    CONDITION_USED -> TertiaryContainer
     else -> Primary
 }
 
@@ -1095,41 +1118,47 @@ private fun MarketFiltersSheet(
 ) {
     var draftType by remember { mutableStateOf(type) }
     var draftCondition by remember { mutableStateOf(condition) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceContainerLowest,
-        modifier = Modifier.windowColourVisionFilter(),
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SurfaceContainerLowest) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Filters", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = OnSurface)
-            FilterGroup(title = "Type", options = TYPE_FILTERS.keys.toList(), selected = draftType, colorOf = { Primary }) {
+            Text(stringResource(R.string.common_filters), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+            FilterGroup(
+                title = stringResource(R.string.market_filter_type),
+                options = TYPE_FILTERS,
+                selected = draftType,
+                colorOf = { Primary }
+            ) {
                 draftType = it
             }
-            FilterGroup(title = "Condition", options = CONDITION_FILTERS.keys.toList(), selected = draftCondition,
-                colorOf = { conditionColor(it) }, iconOf = { if (it == "Second-Hand") Icons.Default.Recycling else null }) {
+            FilterGroup(
+                title = stringResource(R.string.market_filter_condition),
+                options = CONDITION_FILTERS,
+                selected = draftCondition,
+                colorOf = { conditionColor(it) },
+                iconOf = { if (it == CONDITION_USED) Icons.Default.Recycling else null }
+            ) {
                 draftCondition = it
             }
             Text(
-                text = "Brand New: official partners · Second-Hand: listings of the community",
+                text = stringResource(R.string.market_filter_help),
                 fontSize = 12.sp,
                 color = OnSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = {
-                        draftType = "All"
-                        draftCondition = "All"
+                        draftType = FILTER_ALL
+                        draftCondition = FILTER_ALL
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Clear") }
+                ) { Text(stringResource(R.string.common_clear)) }
                 Button(
                     onClick = { onApply(draftType, draftCondition) },
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                     modifier = Modifier.weight(1f)
-                ) { Text("Show results") }
+                ) { Text(stringResource(R.string.common_show_results)) }
             }
         }
     }
@@ -1138,7 +1167,7 @@ private fun MarketFiltersSheet(
 @Composable
 private fun FilterGroup(
     title: String,
-    options: List<String>,
+    options: Map<String, Int>,
     selected: String,
     colorOf: @Composable (String) -> Color,
     iconOf: (String) -> ImageVector? = { null },
@@ -1150,7 +1179,7 @@ private fun FilterGroup(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            options.forEach { option ->
+            options.forEach { (option, labelRes) ->
                 val isSelected = option == selected
                 val color = colorOf(option)
                 Surface(
@@ -1168,7 +1197,7 @@ private fun FilterGroup(
                             Icon(it, contentDescription = null, tint = if (isSelected) OnPrimary else color, modifier = Modifier.size(16.dp))
                         }
                         Text(
-                            text = option,
+                            text = stringResource(labelRes),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isSelected) OnPrimary else OnSurfaceVariant
@@ -1194,7 +1223,7 @@ private fun ActiveFilterChip(label: String, color: Color, onRemove: () -> Unit) 
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnPrimary)
-            Icon(Icons.Default.Close, contentDescription = "Remove filter $label", tint = OnPrimary, modifier = Modifier.size(14.dp))
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.market_remove_filter, label), tint = OnPrimary, modifier = Modifier.size(14.dp))
         }
     }
 }

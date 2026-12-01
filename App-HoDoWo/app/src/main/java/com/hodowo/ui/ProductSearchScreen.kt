@@ -1,6 +1,5 @@
 package com.hodowo.ui
 
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Primary
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -118,6 +117,10 @@ import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.viewmodel.ActiveFilter
 import com.hodowo.viewmodel.ProductViewModel
 import java.util.Locale
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 
 // The deep indigo of the HoDoWo mockups.
 // The search accents follow the theme (#214).
@@ -142,13 +145,14 @@ fun ProductSearchScreen(
     val cartCount by viewModel.cartCount.collectAsState()
     val message by viewModel.message.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Kept across rotation; the ViewModel keeps the search itself.
     var searchQuery by rememberSaveable { mutableStateOf(viewModel.filters.query) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             viewModel.consumeMessage()
         }
     }
@@ -187,16 +191,18 @@ fun ProductSearchScreen(
                 ProductUiState.Loading -> CenteredBox { CircularProgressIndicator(color = SearchPrimary) }
                 ProductUiState.Empty -> StateMessage(
                     icon = Icons.Default.SearchOff,
-                    title = "No products found",
-                    text = if (filters.isEmpty()) "Nothing is on sale right now." else "Try other words or fewer filters.",
-                    action = if (filters.activeFilterCount() > 0) "Clear filters" else "Try again",
+                    title = stringResource(R.string.search_no_products),
+                    text = stringResource(if (filters.isEmpty()) R.string.search_nothing_on_sale else R.string.search_try_other),
+                    action = stringResource(
+                        if (filters.activeFilterCount() > 0) R.string.common_clear_filters else R.string.common_try_again
+                    ),
                     onAction = { if (filters.activeFilterCount() > 0) viewModel.onClearFilters() else viewModel.retry() }
                 )
                 is ProductUiState.Error -> StateMessage(
                     icon = Icons.Default.WifiOff,
-                    title = "Something went wrong",
-                    text = s.message,
-                    action = if (s.canRetry) "Retry" else null,
+                    title = stringResource(R.string.search_error_title),
+                    text = marketText(s.message),
+                    action = if (s.canRetry) stringResource(R.string.common_retry) else null,
                     onAction = viewModel::retry
                 )
                 is ProductUiState.Success -> ResultList(
@@ -246,10 +252,10 @@ private fun SearchHeader(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back", tint = OnSurface)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back), tint = OnSurface)
             }
             Text(
-                text = "Search the marketplace",
+                text = stringResource(R.string.search_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = OnSurface,
@@ -268,7 +274,7 @@ private fun SearchHeader(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.ShoppingCart, contentDescription = "Cart", tint = OnSurfaceVariant)
+                    Icon(Icons.Default.ShoppingCart, contentDescription = stringResource(R.string.common_cart), tint = OnSurfaceVariant)
                 }
             }
         }
@@ -293,7 +299,7 @@ private fun SearchHeader(
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(
-                                "Model code, part or appliance…",
+                                stringResource(R.string.search_hint),
                                 color = Outline,
                                 fontSize = 13.sp,
                                 maxLines = 1,
@@ -314,7 +320,7 @@ private fun SearchHeader(
                         IconButton(onClick = onClearQuery, modifier = Modifier.size(32.dp)) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Clear search",
+                                contentDescription = stringResource(R.string.common_clear_search),
                                 tint = OnSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -339,7 +345,7 @@ private fun SearchHeader(
                     ) {
                         Icon(
                             Icons.Default.Tune,
-                            contentDescription = "Filters",
+                            contentDescription = stringResource(R.string.common_filters),
                             tint = if (sheetFilterCount > 0) SearchPrimary else OnSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -369,7 +375,7 @@ private fun KindChips(selected: SearchKind, onSelect: (SearchKind) -> Unit) {
                 shadowElevation = if (isSelected) 2.dp else 0.dp
             ) {
                 Text(
-                    text = kind.label,
+                    text = stringResource(kind.labelRes()),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isSelected) OnPrimary else OnSurfaceVariant,
@@ -388,7 +394,7 @@ private fun ActiveFilterChips(filters: ProductFilters, onRemove: (ActiveFilter) 
         filters.brand?.let { add(ActiveFilter.BRAND to it) }
         priceLabel(filters.minPrice, filters.maxPrice)?.let { add(ActiveFilter.PRICE to it) }
         filters.usedCondition?.let { key ->
-            add(ActiveFilter.CONDITION to (USED_CONDITIONS.firstOrNull { it.first == key }?.second ?: key))
+            add(ActiveFilter.CONDITION to (usedConditionRes(key)?.let { stringResource(it) } ?: key))
         }
     }
     if (chips.isEmpty()) return
@@ -413,7 +419,7 @@ private fun ActiveFilterChips(filters: ProductFilters, onRemove: (ActiveFilter) 
                     Text(label, style = MaterialTheme.typography.labelMedium, color = OnSecondaryContainer)
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Remove $label",
+                        contentDescription = stringResource(R.string.search_remove, label),
                         tint = OnSecondaryContainer,
                         modifier = Modifier.size(14.dp)
                     )
@@ -423,15 +429,13 @@ private fun ActiveFilterChips(filters: ProductFilters, onRemove: (ActiveFilter) 
     }
 }
 
+@Composable
 private fun priceLabel(min: Double?, max: Double?): String? = when {
-    min != null && max != null -> "${euro(min)} – ${euro(max)}"
-    min != null -> "From ${euro(min)}"
-    max != null -> "Up to ${euro(max)}"
+    min != null && max != null -> stringResource(R.string.search_price_range, euroText(min), euroText(max))
+    min != null -> stringResource(R.string.search_price_from, euroText(min))
+    max != null -> stringResource(R.string.search_price_up_to, euroText(max))
     else -> null
 }
-
-private fun euro(value: Double): String =
-    if (value % 1.0 == 0.0) "€${value.toLong()}" else "€" + String.format(Locale.ROOT, "%.2f", value)
 
 @Composable
 private fun ResultList(
@@ -460,7 +464,11 @@ private fun ResultList(
     ) {
         item {
             Text(
-                text = "${state.products.size}${if (state.hasMore) "+" else ""} results",
+                text = pluralStringResource(
+                    if (state.hasMore) R.plurals.search_results_more else R.plurals.search_results,
+                    state.products.size,
+                    state.products.size
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = OnSurfaceVariant
             )
@@ -476,14 +484,14 @@ private fun ResultList(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Couldn't load more results", color = OnSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onLoadMore) { Text("Try again", color = SearchPrimary) }
+                    Text(stringResource(R.string.search_load_more_error), color = OnSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = onLoadMore) { Text(stringResource(R.string.common_try_again), color = SearchPrimary) }
                 }
             }
         } else if (!state.hasMore && state.products.size > ProductViewModel.PAGE_SIZE) {
             item {
                 Text(
-                    "That's everything",
+                    stringResource(R.string.search_end),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -517,7 +525,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                 ) {
                     Icon(Icons.Default.Star, contentDescription = null, tint = TertiaryFixed, modifier = Modifier.size(14.dp))
                     Text(
-                        "SPONSORED",
+                        stringResource(R.string.common_sponsored),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
@@ -548,7 +556,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                     }
                     product.discountPercent?.takeIf { it > 0 }?.let {
                         Text(
-                            "-$it%",
+                            stringResource(R.string.common_discount, it),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnTertiaryFixed,
@@ -574,10 +582,10 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (product.partnerVerified) {
-                            Icon(Icons.Default.Verified, contentDescription = "Official partner", tint = SearchPrimary, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Default.Verified, contentDescription = stringResource(R.string.common_official_partner), tint = SearchPrimary, modifier = Modifier.size(13.dp))
                         }
                         Text(
-                            text = if (product.partnerVerified) product.partner else "Sold by ${product.partner}",
+                            text = if (product.partnerVerified) product.partner else stringResource(R.string.common_sold_by, product.partner),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (product.partnerVerified) SearchPrimary else OnSurfaceVariant,
                             maxLines = 1,
@@ -589,7 +597,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Icon(Icons.Default.Star, contentDescription = null, tint = TertiaryContainer, modifier = Modifier.size(13.dp))
                             Text(
-                                text = String.format(Locale.ROOT, "%.1f (%d)", product.rating, product.reviews),
+                                text = String.format(currentLocale(), "%.1f (%d)", product.rating, product.reviews),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = OnSurfaceVariant
                             )
@@ -598,7 +606,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = euro(product.price),
+                            text = euroText(product.price),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
@@ -613,7 +621,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.AddShoppingCart,
-                                    contentDescription = "Add to cart",
+                                    contentDescription = stringResource(R.string.common_add_to_cart),
                                     tint = OnPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -630,10 +638,13 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
 private fun KindBadge(kind: SearchKind, refurbished: Boolean) {
     val (label, background, content, icon) = when (kind) {
         SearchKind.SECOND_HAND -> Badge(
-            if (refurbished) "Refurbished" else "Second-hand", TertiaryFixed, OnTertiaryFixed, Icons.Default.Autorenew
+            stringResource(if (refurbished) R.string.search_badge_refurbished else R.string.search_badge_second_hand),
+            TertiaryFixed,
+            OnTertiaryFixed,
+            Icons.Default.Autorenew
         )
-        SearchKind.PARTS -> Badge("Spare part", SurfaceContainerHigh, SearchPrimary, Icons.Default.Build)
-        else -> Badge("New", SecondaryContainer, OnSecondaryContainer, Icons.Default.Verified)
+        SearchKind.PARTS -> Badge(stringResource(R.string.search_badge_spare_part), SurfaceContainerHigh, SearchPrimary, Icons.Default.Build)
+        else -> Badge(stringResource(R.string.search_badge_new), SecondaryContainer, OnSecondaryContainer, Icons.Default.Verified)
     }
     Row(
         modifier = Modifier
@@ -671,8 +682,7 @@ private fun FilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SurfaceContainerLowest,
-        modifier = Modifier.windowColourVisionFilter()
+        containerColor = SurfaceContainerLowest
     ) {
         Column(
             modifier = Modifier
@@ -682,11 +692,11 @@ private fun FilterSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Filters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.common_filters), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
 
-            SheetSection("Category") {
+            SheetSection(stringResource(R.string.search_category)) {
                 if (options.categories.isEmpty()) {
-                    SheetHint("No categories available right now")
+                    SheetHint(stringResource(R.string.search_no_categories))
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         options.categories.forEach { value ->
@@ -700,9 +710,9 @@ private fun FilterSheet(
                 }
             }
 
-            SheetSection("Brand") {
+            SheetSection(stringResource(R.string.search_brand)) {
                 if (options.brands.isEmpty()) {
-                    SheetHint("No brands available right now")
+                    SheetHint(stringResource(R.string.search_no_brands))
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         options.brands.forEach { value ->
@@ -716,21 +726,21 @@ private fun FilterSheet(
                 }
             }
 
-            SheetSection("Price (€)") {
+            SheetSection(stringResource(R.string.search_price)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PriceField("Min", min, { min = it }, Modifier.weight(1f))
-                    PriceField("Max", max, { max = it }, Modifier.weight(1f))
+                    PriceField(stringResource(R.string.search_min), min, { min = it }, Modifier.weight(1f))
+                    PriceField(stringResource(R.string.search_max), max, { max = it }, Modifier.weight(1f))
                 }
             }
 
-            SheetSection("Condition") {
+            SheetSection(stringResource(R.string.search_condition)) {
                 if (!secondHand) {
-                    SheetHint("Choose \"Second-hand\" above to filter by condition")
+                    SheetHint(stringResource(R.string.search_condition_hint))
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         USED_CONDITIONS.forEach { (key, label) ->
                             SheetChip(
-                                label = label,
+                                label = usedConditionRes(key)?.let { stringResource(it) } ?: label,
                                 selected = condition == key,
                                 onClick = { condition = if (condition == key) null else key }
                             )
@@ -745,7 +755,7 @@ private fun FilterSheet(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, OutlineVariant),
                     modifier = Modifier.weight(1f).height(48.dp)
-                ) { Text("Clear all", color = OnSurface) }
+                ) { Text(stringResource(R.string.search_clear_all), color = OnSurface) }
                 Button(
                     onClick = {
                         onApply(category, brand, parsePrice(min), parsePrice(max), condition.takeIf { secondHand })
@@ -753,7 +763,7 @@ private fun FilterSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = SearchPrimary),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f).height(48.dp)
-                ) { Text("Show results", color = OnPrimary, fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.common_show_results), color = OnPrimary, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

@@ -80,8 +80,6 @@ import com.hodowo.data.DeliveryWindow
 import com.hodowo.data.Order
 import com.hodowo.data.OrderItem
 import com.hodowo.data.OrderStatus
-import com.hodowo.data.formatDeliveryWindow
-import com.hodowo.data.formatPriceCents
 import com.hodowo.ui.theme.Background
 import com.hodowo.ui.theme.ErrorContainer
 import com.hodowo.ui.theme.OnErrorContainer
@@ -108,6 +106,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 // The deep indigo of the HoDoWo mockups.
 // The order accents follow the theme (#214).
@@ -131,14 +132,14 @@ fun OrderConfirmationScreen(
     val session = state.session
 
     Column(modifier = Modifier.fillMaxSize().background(Background)) {
-        OrdersTopBar(title = "Order confirmation", onBack = onBackToMarket)
+        OrdersTopBar(title = stringResource(R.string.orders_confirmation), onBack = onBackToMarket)
         if (session == null) {
             // Nothing to confirm (e.g. the app was restarted): the history has every purchase.
             OrdersMessage(
                 icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                title = "Your purchases are in your orders",
-                text = "Open the purchase history to see them.",
-                action = "View my orders",
+                title = stringResource(R.string.orders_in_history_title),
+                text = stringResource(R.string.orders_in_history_body),
+                action = stringResource(R.string.orders_view_mine),
                 onAction = onViewOrders
             )
         } else {
@@ -180,12 +181,16 @@ private fun ColumnScope.ConfirmationBody(
                 }
             }
             state.error?.let { error ->
-                InlineError(text = error, onRetry = viewModel::retryConfirmation)
+                InlineError(text = marketText(error), onRetry = viewModel::retryConfirmation)
             }
             if (state.orders.isNotEmpty()) {
                 SectionTitle(
                     icon = Icons.Default.Inventory2,
-                    title = if (state.orders.size == 1) "Your items" else "Your items (${state.orders.size} sellers)"
+                    title = if (state.orders.size == 1) {
+                        stringResource(R.string.orders_your_items)
+                    } else {
+                        pluralStringResource(R.plurals.orders_your_items_sellers, state.orders.size, state.orders.size)
+                    }
                 )
                 state.orders.forEach { order ->
                     SellerOrderCard(order = order, onOpenItem = { onOpenItem(it, order) })
@@ -210,7 +215,7 @@ private fun ColumnScope.ConfirmationBody(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("View my orders", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.orders_view_mine), fontWeight = FontWeight.SemiBold)
             }
             Surface(
                 onClick = onBackToMarket,
@@ -221,7 +226,7 @@ private fun ColumnScope.ConfirmationBody(
                 Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Storefront, contentDescription = null, tint = OnSurface, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Back to the marketplace", color = OnSurface, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.orders_back_to_market), color = OnSurface, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -230,26 +235,29 @@ private fun ColumnScope.ConfirmationBody(
 @Composable
 private fun ConfirmationHero(state: OrderConfirmationState) {
     val context = LocalContext.current
+    val copiedText = stringResource(R.string.orders_code_copied)
     val status = state.status
     val session = state.session ?: return
     val (icon, label, headline, text) = when (status) {
         OrderStatus.PAID -> HeroText(
             Icons.Default.CheckCircle,
-            if (state.simulated) "PURCHASE RECORDED" else "PAYMENT CONFIRMED",
-            "Order confirmed!",
-            "Your order is in. You'll find it any time in your purchase history."
+            stringResource(if (state.simulated) R.string.orders_purchase_recorded else R.string.orders_payment_confirmed),
+            stringResource(R.string.orders_confirmed),
+            stringResource(R.string.orders_confirmed_body)
         )
         OrderStatus.FAILED, OrderStatus.CANCELLED -> HeroText(
             Icons.Default.ErrorOutline,
-            "PAYMENT NOT COMPLETED",
-            "Payment ${status.label.lowercase()}",
-            "Nothing was charged and your cart still has the items."
+            stringResource(R.string.orders_not_completed),
+            stringResource(
+                if (status == OrderStatus.CANCELLED) R.string.orders_payment_cancelled_title else R.string.orders_payment_failed_title
+            ),
+            stringResource(R.string.orders_not_charged)
         )
         else -> HeroText(
             Icons.Default.HourglassTop,
-            "PAYMENT PROCESSING",
-            "Almost done…",
-            "Stripe is confirming the payment. This page updates by itself."
+            stringResource(R.string.orders_processing),
+            stringResource(R.string.orders_almost_done),
+            stringResource(R.string.orders_stripe_confirming)
         )
     }
     val positive = status == OrderStatus.PAID
@@ -288,20 +296,20 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetaTile(label = "ORDER", modifier = Modifier.weight(1f)) {
+                MetaTile(label = stringResource(R.string.orders_order), modifier = Modifier.weight(1f)) {
                     val code = "#" + session.checkoutId.take(8).uppercase()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(code, fontWeight = FontWeight.SemiBold, color = OnSurface)
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             Icons.Default.ContentCopy,
-                            contentDescription = "Copy order code",
+                            contentDescription = stringResource(R.string.orders_copy_code),
                             tint = Secondary,
-                            modifier = Modifier.size(16.dp).clickable { copyToClipboard(context, code) }
+                            modifier = Modifier.size(16.dp).clickable { copyToClipboard(context, code, copiedText) }
                         )
                     }
                 }
-                MetaTile(label = "DATE & TIME", modifier = Modifier.weight(1f)) {
+                MetaTile(label = stringResource(R.string.orders_date_time), modifier = Modifier.weight(1f)) {
                     val placedAt = state.orders.maxOfOrNull { it.createdAt }?.takeIf { it > 0 } ?: System.currentTimeMillis()
                     Text(formatDateTime(placedAt), fontWeight = FontWeight.SemiBold, color = OnSurface)
                 }
@@ -312,10 +320,10 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
 
 private data class HeroText(val icon: ImageVector, val label: String, val headline: String, val text: String)
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copyToClipboard(context: Context, text: String, copiedMessage: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Order", text))
-    Toast.makeText(context, "Order code copied", Toast.LENGTH_SHORT).show()
+    clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, text))
+    Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
 }
 
 @Composable
@@ -341,7 +349,7 @@ private fun SimulatedBadge() {
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(Icons.Default.Science, contentDescription = null, tint = OnTertiaryFixed, modifier = Modifier.size(14.dp))
-        Text("Simulated: no payment was taken", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnTertiaryFixed)
+        Text(stringResource(R.string.orders_simulated_badge), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnTertiaryFixed)
     }
 }
 
@@ -349,16 +357,21 @@ private fun SimulatedBadge() {
 @Composable
 private fun ProgressCard(status: OrderStatus) {
     if (status == OrderStatus.FAILED || status == OrderStatus.CANCELLED) return
-    val steps = listOf("Placed", "Paid", "On its way", "Delivered")
+    val steps = listOf(
+        stringResource(R.string.orders_step_placed),
+        stringResource(R.string.orders_step_paid),
+        stringResource(R.string.orders_step_on_way),
+        stringResource(R.string.orders_step_delivered)
+    )
     val current = if (status == OrderStatus.PAID) 1 else 0
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.LocalShipping, contentDescription = null, tint = OrdersPrimary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Order progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.orders_progress), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(
-                    "Step ${current + 1} of ${steps.size}",
+                    stringResource(R.string.orders_step_of, current + 1, steps.size),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = OnSecondaryContainer,
@@ -451,8 +464,8 @@ private fun SellerOrderCard(order: Order, onOpenItem: (OrderItem) -> Unit) {
             order.items.forEach { item -> OrderItemRow(item = item, currency = order.currency, onClick = { onOpenItem(item) }) }
             if (order.isPickup) {
                 Text(
-                    "Arrange the pickup with ${order.sellerName} in Messages" +
-                        (order.pickupZip?.let { " (area $it)" } ?: "") + ".",
+                    order.pickupZip?.let { stringResource(R.string.orders_arrange_pickup_area, order.sellerName, it) }
+                        ?: stringResource(R.string.orders_arrange_pickup, order.sellerName),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
@@ -498,8 +511,8 @@ private fun OrderItemRow(item: OrderItem, currency: String, onClick: () -> Unit)
             Text(item.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatPriceCents(item.priceCents, currency), fontWeight = FontWeight.SemiBold, color = OnSurface)
-            Text("Qty ${item.quantity}", style = MaterialTheme.typography.bodySmall, color = Secondary)
+            Text(priceText(item.priceCents, currency), fontWeight = FontWeight.SemiBold, color = OnSurface)
+            Text(stringResource(R.string.orders_qty, item.quantity), style = MaterialTheme.typography.bodySmall, color = Secondary)
         }
     }
 }
@@ -517,25 +530,29 @@ private fun PaymentSummaryCard(
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Payment summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.orders_payment_summary), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Icon(Icons.Default.CreditCard, contentDescription = null, tint = Secondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    if (simulated) "Simulated" else paymentMethodLabel(paymentMethod),
+                    if (simulated) stringResource(R.string.orders_simulated) else paymentMethodLabel(paymentMethod),
                     fontSize = 11.sp,
                     color = Secondary
                 )
             }
-            SummaryRow("Subtotal", formatPriceCents(subtotalCents, currency))
-            SummaryRow("Shipping", if (shippingCents == 0) "Free" else formatPriceCents(shippingCents, currency), highlight = shippingCents == 0)
+            SummaryRow(stringResource(R.string.orders_subtotal), priceText(subtotalCents, currency))
+            SummaryRow(
+                stringResource(R.string.cart_shipping),
+                if (shippingCents == 0) stringResource(R.string.orders_free) else priceText(shippingCents, currency),
+                highlight = shippingCents == 0
+            )
             Box(Modifier.fillMaxWidth().height(1.dp).background(SurfaceContainerLow))
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (paid && !simulated) "Total paid" else "Total", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("VAT included", fontSize = 11.sp, color = Secondary)
+                    Text(stringResource(if (paid && !simulated) R.string.orders_total_paid else R.string.orders_total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.orders_vat_included), fontSize = 11.sp, color = Secondary)
                 }
                 Text(
-                    formatPriceCents(totalCents, currency),
+                    priceText(totalCents, currency),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = OrdersPrimary
@@ -568,16 +585,16 @@ fun PurchaseHistoryScreen(
     LaunchedEffect(Unit) { viewModel.loadHistory(refresh = state.loaded) }
 
     Column(modifier = Modifier.fillMaxSize().background(Background)) {
-        OrdersTopBar(title = "Purchase history", onBack = onBack)
+        OrdersTopBar(title = stringResource(R.string.orders_history), onBack = onBack)
         TextField(
             value = state.query,
             onValueChange = viewModel::onQueryChanged,
-            placeholder = { Text("Search an order, item or seller…") },
+            placeholder = { Text(stringResource(R.string.orders_search_hint)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = OnSurfaceVariant) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.onQueryChanged("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = OnSurfaceVariant)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_clear_search), tint = OnSurfaceVariant)
                     }
                 }
             },
@@ -604,23 +621,23 @@ fun PurchaseHistoryScreen(
                 }
                 state.error != null && state.purchases.isEmpty() -> OrdersMessage(
                     icon = Icons.Default.WifiOff,
-                    title = "Couldn't load your orders",
-                    text = state.error ?: "",
-                    action = "Retry",
+                    title = stringResource(R.string.orders_load_failed),
+                    text = marketText(state.error.orEmpty()),
+                    action = stringResource(R.string.common_retry),
                     onAction = { viewModel.loadHistory() }
                 )
                 state.purchases.isEmpty() -> OrdersMessage(
                     icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                    title = "No purchases yet",
-                    text = "What you buy on the marketplace will show up here.",
-                    action = "Browse the marketplace",
+                    title = stringResource(R.string.orders_none_title),
+                    text = stringResource(R.string.orders_none_body),
+                    action = stringResource(R.string.cart_browse),
                     onAction = onBrowse
                 )
                 state.visible.isEmpty() -> OrdersMessage(
                     icon = Icons.Default.Search,
-                    title = "No orders found",
-                    text = "Check the code or change the filters.",
-                    action = "Show all orders",
+                    title = stringResource(R.string.orders_not_found),
+                    text = stringResource(R.string.orders_not_found_body),
+                    action = stringResource(R.string.orders_show_all),
                     onAction = {
                         viewModel.onQueryChanged("")
                         viewModel.onFilterSelected(OrderFilter.ALL)
@@ -632,7 +649,7 @@ fun PurchaseHistoryScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     state.error?.let { error ->
-                        item { InlineError(text = error, onRetry = { viewModel.loadHistory(refresh = true) }) }
+                        item { InlineError(text = marketText(error), onRetry = { viewModel.loadHistory(refresh = true) }) }
                     }
                     items(state.visible, key = { it.checkoutId }) { purchase ->
                         PurchaseCard(purchase = purchase, onOpenItem = onOpenItem)
@@ -662,7 +679,9 @@ private fun StatusChips(state: PurchaseHistoryState, onSelect: (OrderFilter) -> 
                 shadowElevation = if (selected) 2.dp else 0.dp
             ) {
                 Text(
-                    text = if (state.loaded) "${filter.label} ($count)" else filter.label,
+                    text = stringResource(filter.labelRes()).let { label ->
+                        if (state.loaded) stringResource(R.string.orders_filter_count, label, count) else label
+                    },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (selected) OnPrimary else OnSurfaceVariant,
@@ -695,15 +714,18 @@ private fun PurchaseCard(purchase: Purchase, onOpenItem: (OrderItem, Order) -> U
                         )
                     }
                     Text(
-                        "${purchase.itemCount} item${if (purchase.itemCount == 1) "" else "s"} • " +
-                            "${purchase.orders.size} seller${if (purchase.orders.size == 1) "" else "s"}",
+                        stringResource(
+                            R.string.orders_items_sellers,
+                            pluralStringResource(R.plurals.orders_item_count, purchase.itemCount, purchase.itemCount),
+                            pluralStringResource(R.plurals.orders_seller_count, purchase.orders.size, purchase.orders.size)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        formatPriceCents(purchase.totalCents, purchase.currency),
+                        priceText(purchase.totalCents, purchase.currency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -754,7 +776,7 @@ private fun StatusChip(status: OrderStatus) {
         OrderStatus.UNKNOWN -> SurfaceContainerHigh to OnSurfaceVariant
     }
     Text(
-        status.label,
+        stringResource(status.labelRes()),
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         color = content,
@@ -777,7 +799,7 @@ private fun OrdersTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back", tint = OnSurface)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back), tint = OnSurface)
         }
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = OnSurface)
     }
@@ -802,7 +824,7 @@ private fun InlineError(text: String, onRetry: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = OnErrorContainer, modifier = Modifier.weight(1f))
-        TextButton(onClick = onRetry) { Text("Retry", color = OnErrorContainer, fontWeight = FontWeight.SemiBold) }
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.common_retry), color = OnErrorContainer, fontWeight = FontWeight.SemiBold) }
     }
 }
 
@@ -832,35 +854,51 @@ private fun OrdersMessage(icon: ImageVector, title: String, text: String, action
     }
 }
 
-private fun methodLabel(method: String?): String = when (method) {
-    "pickup" -> "Local pickup"
-    "express" -> "Express delivery"
-    "standard" -> "Standard delivery"
-    else -> "Delivery"
-}
+@Composable
+private fun methodLabel(method: String?): String = stringResource(
+    when (method) {
+        "pickup" -> R.string.orders_method_pickup
+        "express" -> R.string.orders_method_express
+        "standard" -> R.string.orders_method_standard
+        else -> R.string.orders_method_delivery
+    }
+)
 
+@Composable
 private fun deliveryLabel(order: Order): String? {
     val from = order.deliveryFrom ?: return null
-    return formatDeliveryWindow(DeliveryWindow(from, order.deliveryTo ?: from)).takeIf { it.isNotBlank() }
+    return deliveryWindowText(DeliveryWindow(from, order.deliveryTo ?: from)).takeIf { it.isNotBlank() }
 }
 
-private fun typeLabel(productType: String): String = when (productType) {
-    "used" -> "SECOND-HAND"
-    "part" -> "SPARE PART"
-    else -> "NEW"
-}
+@Composable
+private fun typeLabel(productType: String): String = stringResource(
+    when (productType) {
+        "used" -> R.string.orders_type_used
+        "part" -> R.string.orders_type_part
+        else -> R.string.orders_type_new
+    }
+)
 
+/** Brand names stay as they are; only the generic "Card" is translated. */
+@Composable
 private fun paymentMethodLabel(method: String?): String = when (method) {
-    "google_pay" -> "Google Pay"
-    "klarna" -> "Klarna"
-    "card" -> "Card"
-    else -> "Stripe"
+    "google_pay" -> GOOGLE_PAY
+    "klarna" -> KLARNA
+    "card" -> stringResource(R.string.orders_pay_card)
+    else -> STRIPE
 }
 
+private const val GOOGLE_PAY = "Google Pay"
+private const val KLARNA = "Klarna"
+private const val STRIPE = "Stripe"
+private const val CLIP_LABEL = "Order"
+
+@Composable
 private fun formatDateTime(millis: Long): String =
-    SimpleDateFormat("d MMM yyyy, HH:mm", Locale.ENGLISH).format(Date(millis))
+    SimpleDateFormat("d MMM yyyy, HH:mm", currentLocale()).format(Date(millis))
 
 /** "Today", "Yesterday" or the date. */
+@Composable
 private fun dayLabel(millis: Long): String {
     val day = Calendar.getInstance().apply { timeInMillis = millis }
     val today = Calendar.getInstance()
@@ -869,8 +907,8 @@ private fun dayLabel(millis: Long): String {
         a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     return when {
         millis <= 0 -> ""
-        sameDay(day, today) -> "Today"
-        sameDay(day, yesterday) -> "Yesterday"
-        else -> SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date(millis))
+        sameDay(day, today) -> stringResource(R.string.time_today)
+        sameDay(day, yesterday) -> stringResource(R.string.time_yesterday)
+        else -> SimpleDateFormat("d MMM yyyy", currentLocale()).format(Date(millis))
     }
 }

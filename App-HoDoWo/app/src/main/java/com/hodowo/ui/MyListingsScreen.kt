@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.AppTopBar
@@ -72,16 +71,20 @@ import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.ListingStatus
 import com.hodowo.viewmodel.MyListingsViewModel
 import com.hodowo.viewmodel.formatPriceLabel
-import com.hodowo.viewmodel.inquiryLabel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.annotation.StringRes
 
 /** Filter chips at the top of "My Listings". */
-private enum class ListingFilter(val label: String) {
-    ALL("All"),
-    ACTIVE("Active"),
-    SOLD("Sold")
+private enum class ListingFilter(@param:StringRes val labelRes: Int) {
+    ALL(R.string.listings_filter_all),
+    ACTIVE(R.string.listings_filter_active),
+    SOLD(R.string.listings_filter_sold)
 }
 
-/** Conditions accepted by the marketplace API, with the labels the app shows. */
+/** Conditions accepted by the marketplace API, with their English label (stored listings may use it). */
 private val LISTING_CONDITIONS = listOf(
     "Unopened" to "unopened",
     "Like new" to "like-new",
@@ -108,6 +111,7 @@ fun MyListingsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val layoutInfo = LocalAppLayout.current
 
     var selectedFilter by remember { mutableStateOf(ListingFilter.ALL) }
@@ -117,7 +121,7 @@ fun MyListingsScreen(
     // Toast for "Listing updated", "Marked as sold" and "Listing deleted".
     LaunchedEffect(state.message) {
         state.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             viewModel.consumeMessage()
         }
     }
@@ -125,17 +129,17 @@ fun MyListingsScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                subtitle = "MY LISTINGS",
+                subtitle = stringResource(R.string.listings_section),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                     }
                 },
                 actions = {
                     TextButton(onClick = onPostProduct) {
                         Icon(Icons.Default.Sell, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Sell", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.listings_sell), fontWeight = FontWeight.SemiBold)
                     }
                 }
             )
@@ -151,9 +155,9 @@ fun MyListingsScreen(
 
                 state.error != null && state.listings.isEmpty() -> {
                     EmptyMessage(
-                        title = "Could not load your listings",
-                        body = state.error ?: "Check your connection and try again.",
-                        actionLabel = "Retry",
+                        title = stringResource(R.string.listings_load_failed),
+                        body = state.error?.let { marketText(it) } ?: stringResource(R.string.common_check_connection),
+                        actionLabel = stringResource(R.string.common_retry),
                         actionIcon = Icons.Default.Refresh,
                         onAction = viewModel::load
                     )
@@ -161,9 +165,9 @@ fun MyListingsScreen(
 
                 state.listings.isEmpty() -> {
                     EmptyMessage(
-                        title = "No listings yet",
-                        body = "Post an appliance you no longer need and it will appear here.",
-                        actionLabel = "Post an appliance",
+                        title = stringResource(R.string.listings_none_title),
+                        body = stringResource(R.string.listings_none_body),
+                        actionLabel = stringResource(R.string.listings_post),
                         actionIcon = Icons.Default.Sell,
                         onAction = onPostProduct
                     )
@@ -194,11 +198,13 @@ fun MyListingsScreen(
                         if (filtered.isEmpty()) {
                             item {
                                 Text(
-                                    text = when (selectedFilter) {
-                                        ListingFilter.ACTIVE -> "You have no active listings right now."
-                                        ListingFilter.SOLD -> "You have not marked any listing as sold yet."
-                                        ListingFilter.ALL -> "No listings to show."
-                                    },
+                                    text = stringResource(
+                                        when (selectedFilter) {
+                                            ListingFilter.ACTIVE -> R.string.listings_none_active
+                                            ListingFilter.SOLD -> R.string.listings_none_sold
+                                            ListingFilter.ALL -> R.string.listings_none_all
+                                        }
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(vertical = 24.dp)
@@ -254,27 +260,25 @@ fun MyListingsScreen(
     state.pendingMarkAsSold?.let { listing ->
         AlertDialog(
             onDismissRequest = viewModel::dismissMarkAsSold,
-            title = { Text("Mark as sold?") },
-            text = { Text("\"${listing.title}\" will no longer show up for buyers.") },
-            confirmButton = { Button(onClick = viewModel::confirmMarkAsSold) { Text("Mark as sold") } },
-            dismissButton = { TextButton(onClick = viewModel::dismissMarkAsSold) { Text("Cancel") } },
-            modifier = Modifier.windowColourVisionFilter()
+            title = { Text(stringResource(R.string.listings_mark_sold_title)) },
+            text = { Text(stringResource(R.string.listings_mark_sold_body, listing.title)) },
+            confirmButton = { Button(onClick = viewModel::confirmMarkAsSold) { Text(stringResource(R.string.listings_mark_sold)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissMarkAsSold) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 
     state.pendingDelete?.let { listing ->
         AlertDialog(
             onDismissRequest = viewModel::dismissDelete,
-            title = { Text("Delete this listing?") },
-            text = { Text("\"${listing.title}\" will be removed permanently. This can't be undone.") },
+            title = { Text(stringResource(R.string.listings_delete_title)) },
+            text = { Text(stringResource(R.string.listings_delete_body, listing.title)) },
             confirmButton = {
                 Button(
                     onClick = viewModel::confirmDelete,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissDelete) { Text("Cancel") } },
-            modifier = Modifier.windowColourVisionFilter()
+            dismissButton = { TextButton(onClick = viewModel::dismissDelete) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }
@@ -296,19 +300,19 @@ private fun ListingsHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$activeCount active · $soldCount sold",
+                    text = stringResource(R.string.listings_counts, activeCount, soldCount),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Only you can edit or delete these listings.",
+                    text = stringResource(R.string.listings_only_you),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRefresh) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh listings")
+                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.listings_refresh))
             }
         }
 
@@ -317,7 +321,7 @@ private fun ListingsHeader(
                 FilterChip(
                     selected = selectedFilter == filter,
                     onClick = { onSelectFilter(filter) },
-                    label = { Text(filter.label) },
+                    label = { Text(stringResource(filter.labelRes)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Primary.copy(alpha = 0.12f),
                         selectedLabelColor = Primary
@@ -387,7 +391,7 @@ private fun ListingCard(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = modifier.fillMaxWidth().clickable(onClickLabel = "View as buyers see it", onClick = onOpen)
+        modifier = modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.listings_view_as_buyer), onClick = onOpen)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -411,7 +415,7 @@ private fun ListingCard(
                         Spacer(Modifier.width(8.dp))
                         Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.12f)) {
                             Text(
-                                text = if (isSold) "Sold" else "Active",
+                                text = stringResource(if (isSold) R.string.listings_status_sold else R.string.listings_status_active),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = statusColor,
                                 fontWeight = FontWeight.SemiBold,
@@ -428,7 +432,12 @@ private fun ListingCard(
                     )
 
                     Text(
-                        text = "${listing.condition} · ${inquiryLabel(listing.inquiryCount)} · ${listing.postedAgo}",
+                        text = stringResource(
+                            R.string.listings_meta,
+                            conditionLabel(listing.condition),
+                            pluralStringResource(R.plurals.listings_inquiries, listing.inquiryCount, listing.inquiryCount),
+                            listing.postedAgo
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -450,15 +459,15 @@ private fun ListingCard(
                     // A sold listing cannot be edited: the same form puts it back on sale.
                     OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(8.dp)) {
                         Icon(Icons.Default.Autorenew, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                        Text("Put back on sale", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.listings_relist), style = MaterialTheme.typography.labelMedium)
                     }
                 } else {
                     OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(8.dp)) {
-                        Text("Edit", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.common_edit), style = MaterialTheme.typography.labelMedium)
                     }
                     OutlinedButton(onClick = onMarkAsSold, shape = RoundedCornerShape(8.dp)) {
                         Icon(Icons.Default.Sell, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                        Text("Mark as sold", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.listings_mark_sold), style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 OutlinedButton(
@@ -466,7 +475,7 @@ private fun ListingCard(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.common_delete), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -526,29 +535,29 @@ private fun EditListingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit listing") },
+        title = { Text(stringResource(R.string.listings_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title") },
+                    label = { Text(stringResource(R.string.listings_title)) },
                     singleLine = true,
                     isError = trimmedTitle.isNotEmpty() && trimmedTitle.length < 3,
-                    supportingText = { Text("At least 3 characters") },
+                    supportingText = { Text(stringResource(R.string.listings_title_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(R.string.listings_description)) },
                     isError = trimmedDescription.isNotEmpty() && trimmedDescription.length < 30,
                     supportingText = {
-                        Text("${trimmedDescription.length}/30 characters minimum")
+                        Text(stringResource(R.string.listings_description_hint, trimmedDescription.length))
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Condition", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.listings_condition), style = MaterialTheme.typography.labelLarge)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -557,7 +566,7 @@ private fun EditListingDialog(
                         FilterChip(
                             selected = condition == key,
                             onClick = { condition = key },
-                            label = { Text(label) },
+                            label = { Text(usedConditionRes(key)?.let { stringResource(it) } ?: label) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Primary.copy(alpha = 0.12f),
                                 selectedLabelColor = Primary
@@ -568,10 +577,10 @@ private fun EditListingDialog(
                 OutlinedTextField(
                     value = price,
                     onValueChange = { price = it },
-                    label = { Text("Price") },
+                    label = { Text(stringResource(R.string.listings_price)) },
                     singleLine = true,
                     isError = price.isNotBlank() && priceValue <= 0,
-                    supportingText = { Text("A price greater than zero") },
+                    supportingText = { Text(stringResource(R.string.listings_price_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -580,11 +589,19 @@ private fun EditListingDialog(
             Button(
                 onClick = { onSave(trimmedTitle, trimmedDescription, condition, formatPriceLabel(price)) },
                 enabled = canSave
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.common_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        modifier = Modifier.windowColourVisionFilter()
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
+}
+
+/** A stored condition ("like-new" or "Like new") in the app language; unknown values are shown as they are. */
+@Composable
+private fun conditionLabel(value: String): String {
+    val text = value.trim()
+    val key = LISTING_CONDITIONS.firstOrNull { it.second.equals(text, ignoreCase = true) || it.first.equals(text, ignoreCase = true) }
+        ?.second
+    return key?.let(::usedConditionRes)?.let { stringResource(it) } ?: value
 }
 
 /** Maps a stored condition key or a label ("Like new") to the API's key. */

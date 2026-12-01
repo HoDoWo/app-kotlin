@@ -46,13 +46,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.MarketplaceProduct
-import com.hodowo.data.formatPriceCents
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerLow
 import com.hodowo.viewmodel.SponsoredPartnersViewModel
 import kotlin.math.roundToInt
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Sponsored partners page (issue #141): products partners pay to promote, grouped by partner,
@@ -69,10 +70,10 @@ fun SponsoredPartnersScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                subtitle = "SPONSORED PARTNERS",
+                subtitle = stringResource(R.string.partners_section),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                     }
                 }
             )
@@ -88,18 +89,18 @@ fun SponsoredPartnersScreen(
 
                 state.error != null && state.groups.isEmpty() -> {
                     SponsoredMessage(
-                        title = "Could not load the partners",
-                        body = state.error ?: "Check your connection and try again.",
-                        actionLabel = "Retry",
+                        title = stringResource(R.string.partners_error),
+                        body = state.error?.let { marketText(it) } ?: stringResource(R.string.common_check_connection),
+                        actionLabel = stringResource(R.string.common_retry),
                         onAction = viewModel::load
                     )
                 }
 
                 state.hasLoaded && state.groups.isEmpty() -> {
                     SponsoredMessage(
-                        title = "No sponsored products yet",
-                        body = "Partner offers will show up here as soon as they are available.",
-                        actionLabel = "Refresh",
+                        title = stringResource(R.string.partners_empty_title),
+                        body = stringResource(R.string.partners_empty_body),
+                        actionLabel = stringResource(R.string.common_refresh),
                         onAction = viewModel::load
                     )
                 }
@@ -137,7 +138,7 @@ private fun SponsoredProductCard(product: MarketplaceProduct, onClick: () -> Uni
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open product", onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.partners_open_product), onClick = onClick)
     ) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -165,7 +166,7 @@ private fun SponsoredProductCard(product: MarketplaceProduct, onClick: () -> Uni
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = formatPriceCents((product.price * 100).roundToInt(), "eur"),
+                    text = priceText((product.price * 100).roundToInt()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = Primary
@@ -180,7 +181,7 @@ private fun SponsoredProductCard(product: MarketplaceProduct, onClick: () -> Uni
 private fun SponsoredLabel() {
     Surface(shape = RoundedCornerShape(50), color = Primary.copy(alpha = 0.12f)) {
         Text(
-            text = "SPONSORED",
+            text = stringResource(R.string.common_sponsored),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = Primary,
