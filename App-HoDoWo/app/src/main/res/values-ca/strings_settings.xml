@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Configuració</string>
+    <string name="settings_open">Obre la configuració</string>
+    <string name="settings_back">Enrere</string>
+    <string name="settings_section_appearance">Aparença</string>
+    <string name="settings_section_accessibility">Accessibilitat</string>
+    <string name="settings_section_language">Idioma</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Predeterminat del sistema</string>
+    <string name="settings_theme_light">Clar</string>
+    <string name="settings_theme_dark">Fosc</string>
+    <string name="settings_dynamic_colour">Color dinàmic</string>
+    <string name="settings_dynamic_colour_summary">Fa servir els colors del teu fons de pantalla</string>
+    <string name="settings_text_size">Mida del text</string>
+    <string name="settings_text_size_small">Petita</string>
+    <string name="settings_text_size_default">Predeterminada</string>
+    <string name="settings_text_size_large">Gran</string>
+    <string name="settings_text_size_extra_large">Molt gran</string>
+    <string name="settings_text_size_custom">%1$d%%</string>
+    <string name="settings_text_size_preview">Gira el comandament del temporitzador fins a 30 minuts.</string>
+    <string name="settings_text_size_reset" formatted="false">Restableix al 100%</string>
+    <string name="settings_text_size_presets">Mides ràpides</string>
+    <string name="settings_text_size_preview_title">Previsualització</string>
+    <string name="settings_text_size_preview_button">Pregunta a la IA</string>
+    <string name="settings_text_size_preview_field">Model de l\'electrodomèstic</string>
+    <string name="settings_text_size_system_note">També s\'aplica la mida del text del telèfon: aquesta opció la fa més gran o més petita.</string>
+    <string name="settings_high_contrast">Contrast alt</string>
+    <string name="settings_high_contrast_summary">Colors més intensos per al text i els contorns</string>
+    <string name="settings_colour_filter">Filtre de color</string>
+    <string name="settings_colour_filter_none">Desactivat</string>
+    <string name="settings_colour_filter_protanopia">Protanopia (vermell/verd)</string>
+    <string name="settings_colour_filter_protanopia_summary">Per a una visió feble del vermell: porta les diferències entre vermell i verd al blau, perquè els errors i les confirmacions es distingeixin.</string>
+    <string name="settings_colour_filter_deuteranopia">Deuteranopia (verd/vermell)</string>
+    <string name="settings_colour_filter_tritanopia">Tritanopia (blau/groc)</string>
+    <string name="settings_colour_filter_grayscale">Escala de grisos</string>
+    <string name="settings_colour_filter_tint">Tint de color</string>
+    <string name="settings_colour_filter_note">S\'aplica a tota l\'app. La vista de la càmera AR no es filtra.</string>
+    <string name="settings_app_language">Idioma de l\'app</string>
+    <string name="settings_language_system">Predeterminat del sistema</string>
+    <string name="settings_reset">Restableix els valors predeterminats</string>
+    <string name="settings_reset_title">Vols restablir la configuració?</string>
+    <string name="settings_reset_body">El tema, la mida del text, el contrast, el filtre de color i l\'idioma tornen als valors predeterminats.</string>
+    <string name="settings_reset_confirm">Restableix</string>
+    <string name="settings_cancel">Cancel·la</string>
+    <string name="settings_on">Activat</string>
+    <string name="settings_off">Desactivat</string>
+</resources>

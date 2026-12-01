@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_open">Abrir ajustes</string>
+    <string name="settings_back">Atrás</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_section_accessibility">Accesibilidad</string>
+    <string name="settings_section_language">Idioma</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Predeterminado del sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_dynamic_colour">Color dinámico</string>
+    <string name="settings_dynamic_colour_summary">Usa los colores de tu fondo de pantalla</string>
+    <string name="settings_text_size">Tamaño del texto</string>
+    <string name="settings_text_size_small">Pequeño</string>
+    <string name="settings_text_size_default">Predeterminado</string>
+    <string name="settings_text_size_large">Grande</string>
+    <string name="settings_text_size_extra_large">Muy grande</string>
+    <string name="settings_text_size_custom">%1$d%%</string>
+    <string name="settings_text_size_preview">Gira el mando del temporizador hasta 30 minutos.</string>
+    <string name="settings_text_size_reset" formatted="false">Restablecer al 100%</string>
+    <string name="settings_text_size_presets">Tamaños rápidos</string>
+    <string name="settings_text_size_preview_title">Vista previa</string>
+    <string name="settings_text_size_preview_button">Pregunta a la IA</string>
+    <string name="settings_text_size_preview_field">Modelo del electrodoméstico</string>
+    <string name="settings_text_size_system_note">También se aplica el tamaño de texto de tu teléfono: este ajuste lo hace más grande o más pequeño.</string>
+    <string name="settings_high_contrast">Alto contraste</string>
+    <string name="settings_high_contrast_summary">Colores más intensos para el texto y los contornos</string>
+    <string name="settings_colour_filter">Filtro de color</string>
+    <string name="settings_colour_filter_none">Desactivado</string>
+    <string name="settings_colour_filter_protanopia">Protanopía (rojo/verde)</string>
+    <string name="settings_colour_filter_protanopia_summary">Para una visión débil del rojo: lleva las diferencias entre rojo y verde al azul, para que los errores y las confirmaciones se distingan.</string>
+    <string name="settings_colour_filter_deuteranopia">Deuteranopía (verde/rojo)</string>
+    <string name="settings_colour_filter_tritanopia">Tritanopía (azul/amarillo)</string>
+    <string name="settings_colour_filter_grayscale">Escala de grises</string>
+    <string name="settings_colour_filter_tint">Tinte de color</string>
+    <string name="settings_colour_filter_note">Se aplica a toda la app. La vista de la cámara AR no se filtra.</string>
+    <string name="settings_app_language">Idioma de la app</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_reset">Restablecer valores predeterminados</string>
+    <string name="settings_reset_title">¿Restablecer los ajustes?</string>
+    <string name="settings_reset_body">El tema, el tamaño del texto, el contraste, el filtro de color y el idioma vuelven a los valores predeterminados.</string>
+    <string name="settings_reset_confirm">Restablecer</string>
+    <string name="settings_cancel">Cancelar</string>
+    <string name="settings_on">Activado</string>
+    <string name="settings_off">Desactivado</string>
+</resources>
