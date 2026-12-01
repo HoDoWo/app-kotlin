@@ -18,6 +18,9 @@ class NetworkSecurityConfigTest {
     @Test
     fun manifestUsesTheConfigInsteadOfAGlobalSwitch() {
         assertTrue(manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\""))
+        // Said explicitly as well (SonarCloud xml:S5332): on Android 7+ the config file decides,
+        // so debug builds can still reach a local backend through its domain-config.
+        assertTrue(manifest.contains("android:usesCleartextTraffic=\"false\""))
         assertFalse(manifest.contains("usesCleartextTraffic=\"true\""))
     }
 
