@@ -75,4 +75,10 @@
     <string name="ar_start">Avvia AR</string>
     <string name="ar_open_my_guides">Apri le mie guide</string>
     <string name="ar_diagnose">Diagnostica un elettrodomestico</string>
+    <!-- #AR menu: one control at a time, the full list behind a top button -->
+    <string name="ar_menu">Menu: tutti i comandi e le opzioni</string>
+    <string name="ar_menu_title">Menu</string>
+    <string name="ar_close_menu">Chiudi menu</string>
+    <string name="ar_hide_control">Nascondi spiegazione</string>
+    <string name="ar_tap_number_hint">Tocca un numero sull\'elettrodomestico per vedere a cosa serve quel comando.</string>
 </resources>

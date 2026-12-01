@@ -49,9 +49,25 @@ import com.hodowo.viewmodel.ArGuideViewModel
 import com.hodowo.viewmodel.ManualStep
 import kotlinx.coroutines.launch
 import java.io.IOException
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.coerceIn
 
 /** The bottom panel never covers more than this share of the screen, also at large font sizes. */
 private const val PANEL_MAX_SCREEN_SHARE = 0.55f
+
+/** Landscape: the panel sits on the right, this share of the width (between the two limits below). */
+private const val SIDE_PANEL_WIDTH_SHARE = 0.42f
+private val SIDE_PANEL_MIN_WIDTH = 300.dp
+private val SIDE_PANEL_MAX_WIDTH = 420.dp
+
+/** Room left for the top bar (close and menu buttons) above the side panel and the menu. */
+private val TOP_BAR_ROOM = 64.dp
 
 /** Size of the photo loaded only to read its aspect ratio. */
 private const val ASPECT_PROBE_SIZE = 256
@@ -169,6 +185,28 @@ fun ArGuideScreen(
     }
     val needsPlane = state.plan != AlignPlan.Free
 
+    // The full list (every scanned control, the other actions) opens from the top button;
+    // a number tapped on the device shows only its own explanation in the panel.
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = menuOpen) { menuOpen = false }
+    val actions = ArPanelActions(
+        onAllowCamera = askCamera,
+        onOpenSettings = { context.openAppSettings() },
+        onPlace = { place(placement.centerHit) },
+        onMoveArrow = {
+            placement.clear()
+            viewModel.moveArrow()
+        },
+        onReset = viewModel::resetSession,
+        onOpenGuides = onOpenGuides,
+        onPrevious = viewModel::previousStep,
+        onNext = viewModel::nextStep,
+        onFindAutomatically = findAutomatically,
+        onScan = scan,
+        onSelectScan = viewModel::selectScan
+    )
+    val hasMenu = arMenuHasContent(state, actions)
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -195,30 +233,38 @@ fun ArGuideScreen(
             ArPerformanceOverlay(placement = placement, modifier = Modifier.align(Alignment.TopEnd))
         }
 
-        ArTopBar(onClose = onClose)
+        ArTopBar(onClose = onClose, onOpenMenu = if (hasMenu) ({ menuOpen = true }) else null)
 
+        // Landscape: the panel moves to the right side, so the camera keeps most of the screen.
+        val landscape = maxWidth > maxHeight
+        val sideWidth = (maxWidth * SIDE_PANEL_WIDTH_SHARE).coerceIn(SIDE_PANEL_MIN_WIDTH, SIDE_PANEL_MAX_WIDTH)
         ArBottomPanel(
             state = state,
-            maxHeight = maxHeight * PANEL_MAX_SCREEN_SHARE,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            maxHeight = if (landscape) maxHeight - TOP_BAR_ROOM else maxHeight * PANEL_MAX_SCREEN_SHARE,
+            modifier = if (landscape) {
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 12.dp)
+                    .width(sideWidth)
+            } else {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+            },
             arQuota = arQuota,
-            actions = ArPanelActions(
-                onAllowCamera = askCamera,
-                onOpenSettings = { context.openAppSettings() },
-                onPlace = { place(placement.centerHit) },
-                onMoveArrow = {
-                    placement.clear()
-                    viewModel.moveArrow()
-                },
-                onReset = viewModel::resetSession,
-                onOpenGuides = onOpenGuides,
-                onPrevious = viewModel::previousStep,
-                onNext = viewModel::nextStep,
-                onFindAutomatically = findAutomatically,
-                onScan = scan,
-                onSelectScan = viewModel::selectScan
-            )
+            actions = actions,
+            floating = landscape
         )
+
+        if (menuOpen && hasMenu) {
+            ArMenu(
+                state = state,
+                actions = actions,
+                maxWidth = if (landscape) SIDE_PANEL_MAX_WIDTH else maxWidth,
+                onDismiss = { menuOpen = false },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 
