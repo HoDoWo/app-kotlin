@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.AppTopBar
@@ -256,7 +257,8 @@ fun MyListingsScreen(
             title = { Text("Mark as sold?") },
             text = { Text("\"${listing.title}\" will no longer show up for buyers.") },
             confirmButton = { Button(onClick = viewModel::confirmMarkAsSold) { Text("Mark as sold") } },
-            dismissButton = { TextButton(onClick = viewModel::dismissMarkAsSold) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = viewModel::dismissMarkAsSold) { Text("Cancel") } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -271,7 +273,8 @@ fun MyListingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissDelete) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = viewModel::dismissDelete) { Text("Cancel") } },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }
@@ -579,7 +582,8 @@ private fun EditListingDialog(
                 enabled = canSave
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }
 

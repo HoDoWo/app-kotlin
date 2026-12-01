@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Rating
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -251,6 +252,7 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                 }
                 TextButton(onClick = viewModel::cancel, enabled = !editor.isSending) { Text("Cancel") }
             }
-        }
+        },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }

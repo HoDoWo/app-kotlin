@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.AppTopBar
@@ -910,7 +911,11 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
                     tint = OnSurfaceVariant
                 )
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.windowColourVisionFilter(),
+            ) {
                 APPLIANCE_TYPES.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(option.label) },
@@ -987,7 +992,11 @@ private fun LabelScanButton(
                 )
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.windowColourVisionFilter(),
+        ) {
             DropdownMenuItem(
                 text = { Text("Take a photo") },
                 leadingIcon = {

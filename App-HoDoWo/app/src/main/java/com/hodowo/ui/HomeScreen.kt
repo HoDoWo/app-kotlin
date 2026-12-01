@@ -1,5 +1,6 @@
 ﻿package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.ui.theme.OnPrimary
 import androidx.compose.foundation.BorderStroke
@@ -913,85 +914,88 @@ private fun ManualDetailDialog(
     val guide = manual.guide
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Column(
+        // Its own window: filtered like the screen behind it (#219).
+        Box(Modifier.windowColourVisionFilter(), propagateMinConstraints = true) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    ApplianceChip(name = guide.applianceName, highlighted = true, modifier = Modifier.weight(1f, fill = false))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
-                    }
-                }
-
-                Text(
-                    text = guide.issueTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
-                )
-                if (guide.overview.isNotBlank()) {
-                    Text(
-                        text = guide.overview,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = 16.sp,
-                        lineHeight = 23.sp,
-                        color = OnSurfaceVariant
-                    )
-                }
-                guide.imageUrl?.let { url -> GuideImage(url = url, onClick = { onImageClick(url) }) }
-
-                guide.steps.forEach { step ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(scaledWithText(28.dp))) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "${step.number}",
-                                    color = OnPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = cappedFontSize(14.sp),
-                                    lineHeight = cappedFontSize(18.sp)
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                            if (step.description.isNotBlank()) {
-                                Text(text = step.description, style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp, color = OnSurfaceVariant)
-                            }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        ApplianceChip(name = guide.applianceName, highlighted = true, modifier = Modifier.weight(1f, fill = false))
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                         }
                     }
-                }
 
-                guide.warnings.forEach { warning ->
                     Text(
-                        text = stringResource(R.string.home_warning, warning),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.error
+                        text = guide.issueTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp
                     )
-                }
+                    if (guide.overview.isNotBlank()) {
+                        Text(
+                            text = guide.overview,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontSize = 16.sp,
+                            lineHeight = 23.sp,
+                            color = OnSurfaceVariant
+                        )
+                    }
+                    guide.imageUrl?.let { url -> GuideImage(url = url, onClick = { onImageClick(url) }) }
 
-                Button(
-                    onClick = onAskInChat,
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.home_ask_in_chat), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    guide.steps.forEach { step ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(scaledWithText(28.dp))) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "${step.number}",
+                                        color = OnPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = cappedFontSize(14.sp),
+                                        lineHeight = cappedFontSize(18.sp)
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                                if (step.description.isNotBlank()) {
+                                    Text(text = step.description, style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp, color = OnSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+
+                    guide.warnings.forEach { warning ->
+                        Text(
+                            text = stringResource(R.string.home_warning, warning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    Button(
+                        onClick = onAskInChat,
+                        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.home_ask_in_chat), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

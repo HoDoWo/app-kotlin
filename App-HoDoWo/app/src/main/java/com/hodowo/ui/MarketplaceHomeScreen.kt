@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OutlineVariant
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1094,7 +1095,11 @@ private fun MarketFiltersSheet(
 ) {
     var draftType by remember { mutableStateOf(type) }
     var draftCondition by remember { mutableStateOf(condition) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SurfaceContainerLowest) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceContainerLowest,
+        modifier = Modifier.windowColourVisionFilter(),
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)

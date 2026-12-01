@@ -79,6 +79,7 @@ import com.hodowo.data.CartGroup
 import com.hodowo.data.CartLine
 import com.hodowo.data.CartSummary
 import com.hodowo.data.CheckoutSession
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.data.DeliveryOption
 import com.hodowo.data.PAYMENT_CARD
@@ -894,7 +895,8 @@ private fun OrderPlacedDialog(order: CheckoutSession, onDismiss: () -> Unit) {
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }
 

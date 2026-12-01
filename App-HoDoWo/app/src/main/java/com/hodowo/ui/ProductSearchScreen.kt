@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Primary
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -670,7 +671,8 @@ private fun FilterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SurfaceContainerLowest
+        containerColor = SurfaceContainerLowest,
+        modifier = Modifier.windowColourVisionFilter()
     ) {
         Column(
             modifier = Modifier
