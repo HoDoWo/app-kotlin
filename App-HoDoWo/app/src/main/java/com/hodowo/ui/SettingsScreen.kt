@@ -184,6 +184,9 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
             selected = current.colourVisionMode,
             onSelect = { viewModel.setColourVisionMode(it); close() },
             onDismiss = close,
+            summaries = ColourVisionMode.entries
+                .mapNotNull { mode -> mode.summary()?.let { mode to stringResource(it) } }
+                .toMap(),
             footer = {
                 Text(
                     stringResource(R.string.settings_colour_filter_note),
@@ -279,7 +282,10 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
     }
 }
 
-/** A single-choice dialog with radio buttons; choosing closes it. */
+/**
+ * A single-choice dialog with radio buttons; choosing closes it. An option with an
+ * entry in [summaries] shows that one-sentence explanation under its label.
+ */
 @Composable
 private fun <T> ChoiceDialog(
     title: String,
@@ -287,6 +293,7 @@ private fun <T> ChoiceDialog(
     selected: T?,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    summaries: Map<T, String> = emptyMap(),
     footer: @Composable () -> Unit = {}
 ) {
     AlertDialog(
@@ -310,7 +317,16 @@ private fun <T> ChoiceDialog(
                     ) {
                         RadioButton(selected = option == selected, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            summaries[option]?.let { summary ->
+                                Text(
+                                    summary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
                 footer()
@@ -337,6 +353,13 @@ internal fun ColourVisionMode.label(): Int = when (this) {
     ColourVisionMode.TRITANOPIA -> R.string.settings_colour_filter_tritanopia
     ColourVisionMode.GRAYSCALE -> R.string.settings_colour_filter_grayscale
     ColourVisionMode.TINT -> R.string.settings_colour_filter_tint
+}
+
+/** One sentence on what the filter does; the other modes get theirs in #221-#224. */
+@StringRes
+private fun ColourVisionMode.summary(): Int? = when (this) {
+    ColourVisionMode.PROTANOPIA -> R.string.settings_colour_filter_protanopia_summary
+    else -> null
 }
 
 @StringRes

@@ -37,6 +37,7 @@
     <string name="settings_colour_filter">Colour filter</string>
     <string name="settings_colour_filter_none">Off</string>
     <string name="settings_colour_filter_protanopia">Protanopia (red/green)</string>
+    <string name="settings_colour_filter_protanopia_summary">For weak red vision: moves red and green differences into blue, so errors and confirmations look different.</string>
     <string name="settings_colour_filter_deuteranopia">Deuteranopia (green/red)</string>
     <string name="settings_colour_filter_tritanopia">Tritanopia (blue/yellow)</string>
     <string name="settings_colour_filter_grayscale">Grayscale</string>
