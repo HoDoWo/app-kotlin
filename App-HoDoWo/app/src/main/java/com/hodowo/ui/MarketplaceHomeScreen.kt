@@ -106,6 +106,7 @@ import kotlin.math.roundToInt
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.layout.heightIn
 
 @Composable
 fun MarketplaceHomeScreen(
@@ -1070,7 +1071,7 @@ private fun CommunityDealRowItem(
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Primary),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.heightIn(min = 32.dp)
                         ) {
                             Text(stringResource(R.string.common_buy), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
