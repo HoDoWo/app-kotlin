@@ -29,6 +29,39 @@ own *Colour correction* (Settings › Accessibility), which filters the whole ph
   images, guide overlays and the CameraX preview (`PreviewView` in `COMPATIBLE`
   mode is a `TextureView`, so it is drawn through the layer).
 
+## Protanopia (#220)
+
+`PROTANOPIA_CORRECTION` is tuned for the app's palette with
+`scripts/colour-vision/tune_protanopia.py` (numpy). It simulates what a protanope
+sees (Machado 2009, linear RGB) through the filter as the GPU applies it, and
+searches 3×3 matrices whose rows sum to 1 (white and greys unchanged) under these
+limits: WCAG AA kept for error and success text, no app pair harder to tell apart
+than without a filter, at most 8 dE2000 mean drift on the 24 ColorChecker colours
+(photos stay natural) and on the brand purples, coefficients within ±1.25.
+
+How different the pairs look to a protanope (CIEDE2000; about 2 is just noticeable):
+
+| Pair | No filter | Classic daltonisation (#219) | Tuned |
+|---|---|---|---|
+| Error / success, light | 20.0 | 29.0 | **41.3** |
+| Error / success, dark | 12.2 | 25.8 | **34.3** |
+| Panel dial / display, light | 4.3 | 31.8 | **29.0** |
+| Panel dial / display, dark | 14.8 | 12.4 | **32.2** |
+| Panel button / switch, dark | 10.6 | 6.1 | **20.8** |
+| Error / secondary text, dark | 15.0 | – | **30.7** |
+| Ishihara-like confusion pairs (median) | 0.0 | 13.7 | **24.0** |
+| Error text on white, contrast | 6.46 | **3.97 (fails AA)** | 8.79 |
+
+`ProtanopiaFilterTest` keeps these properties (AA, separation of every pair) so a
+later change of the matrix or the palette cannot silently break them.
+`scripts/colour-vision/protanopia_preview.py` renders an Ishihara-style plate and
+a real screenshot as a protanope sees them, without and with the filter.
+
+**Limit found on real screens:** in the light theme an error is only a little
+more distinct from neutral grey text than without the filter (29 vs 24). Pushing
+it further would distort photos. Errors must therefore never rely on colour
+alone: text plus an icon (#229).
+
 ## Known limitations and fallback
 
 | Not filtered | Why | Fallback |

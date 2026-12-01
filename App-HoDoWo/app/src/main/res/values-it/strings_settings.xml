@@ -37,6 +37,7 @@
     <string name="settings_colour_filter">Filtro colore</string>
     <string name="settings_colour_filter_none">Disattivato</string>
     <string name="settings_colour_filter_protanopia">Protanopia (rosso/verde)</string>
+    <string name="settings_colour_filter_protanopia_summary">Per la visione debole del rosso: sposta le differenze tra rosso e verde sul blu, così errori e conferme si distinguono.</string>
     <string name="settings_colour_filter_deuteranopia">Deuteranopia (verde/rosso)</string>
     <string name="settings_colour_filter_tritanopia">Tritanopia (blu/giallo)</string>
     <string name="settings_colour_filter_grayscale">Scala di grigi</string>
