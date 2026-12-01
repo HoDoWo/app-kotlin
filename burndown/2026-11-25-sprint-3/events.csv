@@ -52,3 +52,4 @@ timestamp,issue,title,type,delta_hours
 2026-11-27T14:37:25+00:00,230,"Extract strings: Auth, Profile, Settings and onboarding",completed,-3.0
 2026-11-27T14:30:21+00:00,235,In-app language selector with per-app locale and persistence,completed,-3.0
 2026-11-29T20:03:09+00:00,216,"Font size control: slider, presets, live preview and reset",completed,-2.0
+2026-11-30T18:38:56+00:00,231,"Extract strings: Home, Chat, Camera, Manuals and Guides",completed,-4.0

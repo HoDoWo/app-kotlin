@@ -180,8 +180,8 @@
   "title": "Extract strings: Auth, Profile, Settings and onboarding"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4jiI": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 231,
   "title": "Extract strings: Home, Chat, Camera, Manuals and Guides"
  },
