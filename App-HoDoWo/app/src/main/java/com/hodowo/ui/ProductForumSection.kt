@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnPrimary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -303,7 +304,8 @@ private fun UpvotePill(upvotes: Int, voted: Boolean, enabled: Boolean, onClick: 
 private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewModel) {
     ModalBottomSheet(
         onDismissRequest = viewModel::cancelAsking,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.windowColourVisionFilter()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).imePadding(),
@@ -364,7 +366,8 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
     val thread = open.thread
     ModalBottomSheet(
         onDismissRequest = viewModel::closeThread,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.windowColourVisionFilter()
     ) {
         Column(modifier = Modifier.fillMaxWidth().imePadding()) {
             LazyColumn(
@@ -481,6 +484,7 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (ForumReportReason) ->
             }
         },
         confirmButton = { Button(onClick = { onReport(reason) }) { Text("Report") } },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Cancel") } },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }

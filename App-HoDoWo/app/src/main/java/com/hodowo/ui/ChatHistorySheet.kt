@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.OutlineVariant
 import com.hodowo.ui.theme.Primary
@@ -69,7 +70,7 @@ fun ChatHistorySheet(
 ) {
     var chatToDelete by remember { mutableStateOf<ChatSession?>(null) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.windowColourVisionFilter()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -144,7 +145,8 @@ fun ChatHistorySheet(
                 TextButton(onClick = { chatToDelete = null }) {
                     Text(stringResource(R.string.common_cancel))
                 }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }

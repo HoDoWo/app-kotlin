@@ -47,8 +47,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.hodowo.R
+import com.hodowo.data.ColourVisionMode
 import com.hodowo.data.ThemeMode
 import com.hodowo.data.UserPreferences
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.viewmodel.APP_LANGUAGES
 import com.hodowo.viewmodel.AppPreferencesViewModel
 import com.hodowo.viewmodel.LanguageOption
@@ -61,7 +63,7 @@ private val ROW_MIN_HEIGHT = 56.dp
 private val SCREEN_PADDING = 16.dp
 
 /** Which choice dialog is open. */
-private enum class SettingsDialog { THEME, LANGUAGE, RESET }
+private enum class SettingsDialog { THEME, COLOUR_FILTER, LANGUAGE, RESET }
 
 /**
  * Settings hub (#210): appearance, accessibility and language in one place, each row
@@ -138,6 +140,13 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
                     onChange = viewModel::setHighContrast
                 )
             }
+            item {
+                ValueRow(
+                    title = stringResource(R.string.settings_colour_filter),
+                    value = stringResource(current.colourVisionMode.label()),
+                    onClick = { dialog = SettingsDialog.COLOUR_FILTER }
+                )
+            }
 
             item { SectionHeader(R.string.settings_section_language) }
             item {
@@ -169,6 +178,21 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
             onSelect = { viewModel.setThemeMode(it); close() },
             onDismiss = close
         )
+        SettingsDialog.COLOUR_FILTER -> ChoiceDialog(
+            title = stringResource(R.string.settings_colour_filter),
+            options = ColourVisionMode.entries.map { it to stringResource(it.label()) },
+            selected = current.colourVisionMode,
+            onSelect = { viewModel.setColourVisionMode(it); close() },
+            onDismiss = close,
+            footer = {
+                Text(
+                    stringResource(R.string.settings_colour_filter_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        )
         SettingsDialog.LANGUAGE -> ChoiceDialog(
             title = stringResource(R.string.settings_app_language),
             options = APP_LANGUAGES.map { it to languageLabel(it) },
@@ -178,6 +202,7 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
         )
         SettingsDialog.RESET -> AlertDialog(
             onDismissRequest = close,
+            modifier = Modifier.windowColourVisionFilter(),
             title = { Text(stringResource(R.string.settings_reset_title)) },
             text = { Text(stringResource(R.string.settings_reset_body)) },
             confirmButton = {
@@ -266,6 +291,8 @@ private fun <T> ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Dialogs are a separate window: filter them like the screen behind (#219).
+        modifier = Modifier.windowColourVisionFilter(),
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.selectableGroup()) {
@@ -300,6 +327,16 @@ private fun ThemeMode.label(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.settings_theme_system
     ThemeMode.LIGHT -> R.string.settings_theme_light
     ThemeMode.DARK -> R.string.settings_theme_dark
+}
+
+@StringRes
+internal fun ColourVisionMode.label(): Int = when (this) {
+    ColourVisionMode.NONE -> R.string.settings_colour_filter_none
+    ColourVisionMode.PROTANOPIA -> R.string.settings_colour_filter_protanopia
+    ColourVisionMode.DEUTERANOPIA -> R.string.settings_colour_filter_deuteranopia
+    ColourVisionMode.TRITANOPIA -> R.string.settings_colour_filter_tritanopia
+    ColourVisionMode.GRAYSCALE -> R.string.settings_colour_filter_grayscale
+    ColourVisionMode.TINT -> R.string.settings_colour_filter_tint
 }
 
 @StringRes

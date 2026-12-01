@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.hodowo.data.AuthManager
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Primary
 import kotlinx.coroutines.launch
 
@@ -250,6 +251,7 @@ fun AuthDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.common_close))
             }
-        }
+        },
+        modifier = Modifier.windowColourVisionFilter()
     )
 }

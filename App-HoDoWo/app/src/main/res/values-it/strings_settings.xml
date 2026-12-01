@@ -34,12 +34,21 @@
     <string name="settings_high_contrast">Contrasto elevato</string>
     <string name="settings_high_contrast_summary">Colori più marcati per testi e bordi</string>
 
+    <string name="settings_colour_filter">Filtro colore</string>
+    <string name="settings_colour_filter_none">Disattivato</string>
+    <string name="settings_colour_filter_protanopia">Protanopia (rosso/verde)</string>
+    <string name="settings_colour_filter_deuteranopia">Deuteranopia (verde/rosso)</string>
+    <string name="settings_colour_filter_tritanopia">Tritanopia (blu/giallo)</string>
+    <string name="settings_colour_filter_grayscale">Scala di grigi</string>
+    <string name="settings_colour_filter_tint">Tinta colore</string>
+    <string name="settings_colour_filter_note">Si applica a tutta l\'app. La fotocamera AR non viene filtrata.</string>
+
     <string name="settings_app_language">Lingua dell\'app</string>
     <string name="settings_language_system">Predefinita di sistema</string>
 
     <string name="settings_reset">Ripristina predefiniti</string>
     <string name="settings_reset_title">Ripristinare le impostazioni?</string>
-    <string name="settings_reset_body">Tema, dimensione testo, contrasto e lingua tornano ai valori predefiniti.</string>
+    <string name="settings_reset_body">Tema, dimensione testo, contrasto, filtro colore e lingua tornano ai valori predefiniti.</string>
     <string name="settings_reset_confirm">Ripristina</string>
     <string name="settings_cancel">Annulla</string>
     <string name="settings_on">Attivo</string>

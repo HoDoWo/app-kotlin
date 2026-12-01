@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.hodowo.R
+import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
@@ -457,7 +458,8 @@ fun ChatScreen(
                 TextButton(onClick = { editingMessage = null }) {
                     Text(stringResource(R.string.common_cancel))
                 }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 
@@ -494,7 +496,8 @@ fun ChatScreen(
                 ) {
                     Text(stringResource(R.string.common_skip))
                 }
-            }
+            },
+            modifier = Modifier.windowColourVisionFilter()
         )
     }
 }
