@@ -75,4 +75,10 @@
     <string name="ar_start">Start AR</string>
     <string name="ar_open_my_guides">Open my guides</string>
     <string name="ar_diagnose">Diagnose an appliance</string>
+    <!-- #AR menu: one control at a time, the full list behind a top button -->
+    <string name="ar_menu">Menu: all controls and options</string>
+    <string name="ar_menu_title">Menu</string>
+    <string name="ar_close_menu">Close menu</string>
+    <string name="ar_hide_control">Hide explanation</string>
+    <string name="ar_tap_number_hint">Tap a number on the appliance to see what that control does.</string>
 </resources>
