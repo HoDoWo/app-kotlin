@@ -1,6 +1,5 @@
 package com.hodowo.ui
 
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.Rating
 import com.hodowo.ui.theme.Success
@@ -80,6 +79,10 @@ import com.hodowo.viewmodel.ProductDetail
 import com.hodowo.viewmodel.ProductDetailViewModel
 import com.hodowo.viewmodel.ProductForumViewModel
 import com.hodowo.viewmodel.ProductReviewsViewModel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 
 /** Green used only for the "Fits" compatibility badge: not part of the theme palette. */
 
@@ -105,12 +108,13 @@ fun ProductDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(Unit) { viewModel.load() }
 
     LaunchedEffect(state.cartMessage) {
         state.cartMessage?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             viewModel.consumeCartMessage()
         }
     }
@@ -126,7 +130,7 @@ fun ProductDetailScreen(
     LaunchedEffect(forumViewModel) { forumViewModel?.load() }
     LaunchedEffect(forumState?.message) {
         forumState?.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             forumViewModel?.consumeMessage()
         }
     }
@@ -135,7 +139,7 @@ fun ProductDetailScreen(
     LaunchedEffect(reviewsViewModel) { reviewsViewModel?.load() }
     LaunchedEffect(reviewsState?.message) {
         reviewsState?.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             reviewsViewModel?.consumeMessage()
         }
     }
@@ -143,10 +147,10 @@ fun ProductDetailScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                subtitle = "PRODUCT",
+                subtitle = stringResource(R.string.product_section),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                     }
                 }
             )
@@ -168,7 +172,7 @@ fun ProductDetailScreen(
                 }
                 state.error != null && state.product == null -> {
                     Text(
-                        text = state.error ?: "Could not load this product",
+                        text = state.error?.let { marketText(it) } ?: stringResource(R.string.product_error),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).padding(32.dp)
@@ -195,15 +199,14 @@ fun ProductDetailScreen(
     if (state.pendingIncompatibleConfirmation) {
         AlertDialog(
             onDismissRequest = viewModel::dismissIncompatibleConfirmation,
-            title = { Text("This part may not fit") },
-            text = { Text("Our compatibility check says this part does not fit your registered appliance. Add it anyway?") },
+            title = { Text(stringResource(R.string.product_misfit_title)) },
+            text = { Text(stringResource(R.string.product_misfit_body)) },
             confirmButton = {
-                Button(onClick = viewModel::confirmIncompatibleAction) { Text("Add anyway") }
+                Button(onClick = viewModel::confirmIncompatibleAction) { Text(stringResource(R.string.product_add_anyway)) }
             },
             dismissButton = {
-                OutlinedButton(onClick = viewModel::dismissIncompatibleConfirmation) { Text("Cancel") }
-            },
-            modifier = Modifier.windowColourVisionFilter()
+                OutlinedButton(onClick = viewModel::dismissIncompatibleConfirmation) { Text(stringResource(R.string.common_cancel)) }
+            }
         )
     }
 }
@@ -291,7 +294,7 @@ private fun ImageGallery(images: List<String>, badgeText: String?) {
             if (heroUrl != null) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current).data(imageData(heroUrl)).crossfade(true).build(),
-                    contentDescription = "Product image",
+                    contentDescription = stringResource(R.string.product_image),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(16.dp)
                 )
@@ -335,7 +338,7 @@ private fun ImageGallery(images: List<String>, badgeText: String?) {
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current).data(imageData(url)).crossfade(true).build(),
-                            contentDescription = "Product angle",
+                            contentDescription = stringResource(R.string.product_angle),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -357,7 +360,7 @@ private fun RatingRow(rating: Double, reviewCount: Int) {
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "· $reviewCount verified repairs",
+            text = pluralStringResource(R.plurals.product_verified_repairs, reviewCount, reviewCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -381,7 +384,7 @@ private fun NewProductSections(product: ProductDetail.New) {
         }
 
         if (product.reviews.isNotEmpty()) {
-            SectionTitle("Customer Reviews")
+            SectionTitle(stringResource(R.string.product_customer_reviews))
             product.reviews.forEach { ReviewCard(it) }
         }
     }
@@ -402,13 +405,13 @@ private fun CompatibleApplianceCard(matchedAppliance: String) {
             }
             Column {
                 Text(
-                    text = "Confirmed Compatible",
+                    text = stringResource(R.string.product_confirmed_compatible),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Matched with your registered $matchedAppliance.",
+                    text = stringResource(R.string.product_matched_with, matchedAppliance),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -426,7 +429,7 @@ private fun SpecsCard(specs: List<Pair<String, String>>) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "Technical Specifications",
+                text = stringResource(R.string.product_specs),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -473,7 +476,7 @@ private fun ReviewCard(review: CustomerReview) {
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (review.verifiedPurchase) {
-                            Icon(Icons.Default.Verified, contentDescription = "Verified purchase", tint = Primary, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Verified, contentDescription = stringResource(R.string.product_verified_purchase), tint = Primary, modifier = Modifier.size(14.dp))
                         }
                     }
                     StarRow(rating = review.rating)
@@ -515,9 +518,9 @@ private fun SecondHandSection(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(label = "Condition", value = product.condition)
+                InfoChip(label = stringResource(R.string.product_condition), value = product.condition)
                 if (product.postedAgo.isNotBlank()) {
-                    InfoChip(label = "Posted", value = product.postedAgo)
+                    InfoChip(label = stringResource(R.string.product_posted), value = product.postedAgo)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -537,24 +540,25 @@ private fun SecondHandSection(
             ) {
                 Icon(Icons.Outlined.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "Sold by ${product.sellerName}" + (product.sellerRating?.let { " · $it★" } ?: ""),
+                    text = product.sellerRating?.let { stringResource(R.string.product_sold_by_rating, product.sellerName, it.toString()) }
+                        ?: stringResource(R.string.common_sold_by, product.sellerName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (onOpenSellerProfile != null) Primary else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (onOpenSellerProfile != null) FontWeight.SemiBold else FontWeight.Normal
                 )
                 if (onOpenSellerProfile != null) {
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Default.ChevronRight, contentDescription = "View profile", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.product_view_profile), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
             }
             if (onContactSeller != null) {
                 // Like Vinted: ask the seller, or propose a price they can accept.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onContactSeller(false) }, modifier = Modifier.weight(1f)) {
-                        Text("Message seller")
+                        Text(stringResource(R.string.product_message_seller))
                     }
                     OutlinedButton(onClick = { onContactSeller(true) }, modifier = Modifier.weight(1f)) {
-                        Text("Make an offer")
+                        Text(stringResource(R.string.product_make_offer))
                     }
                 }
             }
@@ -587,7 +591,7 @@ private fun PartSection(product: ProductDetail.Part) {
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InfoChip(label = "SKU", value = product.sku)
+                    InfoChip(label = stringResource(R.string.product_sku), value = product.sku)
                 }
                 CompatibilityBadge(compatibility = product.compatibility, evidence = product.compatibilityEvidence)
 
@@ -603,7 +607,7 @@ private fun PartSection(product: ProductDetail.Part) {
                     ) {
                         Icon(Icons.Default.Warning, contentDescription = null, tint = Error, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "This part does not fit your registered appliance. Adding it to the cart will ask you to confirm.",
+                            text = stringResource(R.string.product_misfit_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -621,9 +625,9 @@ private fun PartSection(product: ProductDetail.Part) {
 @Composable
 internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: String? = null) {
     val (color, label) = when (compatibility) {
-        PartCompatibility.FITS -> Success to "Fits your appliance"
-        PartCompatibility.DOES_NOT_FIT -> Error to "Does not fit your appliance"
-        PartCompatibility.UNKNOWN -> OutlineVariant to "Compatibility unknown"
+        PartCompatibility.FITS -> Success to stringResource(R.string.product_fits)
+        PartCompatibility.DOES_NOT_FIT -> Error to stringResource(R.string.product_does_not_fit)
+        PartCompatibility.UNKNOWN -> OutlineVariant to stringResource(R.string.product_fit_unknown)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -676,7 +680,7 @@ private fun BottomActionBar(product: ProductDetail, onAddToCart: () -> Unit, onB
             ) {
                 Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Add")
+                Text(stringResource(R.string.common_add))
             }
 
             Button(
@@ -685,7 +689,7 @@ private fun BottomActionBar(product: ProductDetail, onAddToCart: () -> Unit, onB
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp)
             ) {
-                Text(if (isSecondHand) "Contact / Buy" else "Buy Now", fontWeight = FontWeight.Bold)
+                Text(stringResource(if (isSecondHand) R.string.product_contact_buy else R.string.common_buy_now), fontWeight = FontWeight.Bold)
             }
         }
     }

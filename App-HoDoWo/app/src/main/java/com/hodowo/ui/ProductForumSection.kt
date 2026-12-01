@@ -1,6 +1,5 @@
 package com.hodowo.ui
 
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnPrimary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,8 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.hodowo.data.ForumReply
 import com.hodowo.data.ForumReportReason
 import com.hodowo.data.ForumThread
-import com.hodowo.data.forumBadgeLabel
-import com.hodowo.data.formatTimeAgo
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
 import com.hodowo.ui.theme.SecondaryFixed
@@ -69,6 +66,9 @@ import com.hodowo.viewmodel.AskQuestionState
 import com.hodowo.viewmodel.OpenThreadState
 import com.hodowo.viewmodel.ProductForumUiState
 import com.hodowo.viewmodel.ProductForumViewModel
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /** What a report is about: a question (replyId null) or one of its replies. */
 private data class ReportTarget(val threadId: String, val replyId: String?)
@@ -85,14 +85,14 @@ fun ProductForumSection(state: ProductForumUiState, viewModel: ProductForumViewM
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Community Forum",
+                text = stringResource(R.string.forum_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             if (state.threads.isNotEmpty()) {
-                TextButton(onClick = viewModel::startAsking) { Text("Ask a question", fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = viewModel::startAsking) { Text(stringResource(R.string.forum_ask), fontWeight = FontWeight.SemiBold) }
             }
         }
 
@@ -101,13 +101,13 @@ fun ProductForumSection(state: ProductForumUiState, viewModel: ProductForumViewM
                 CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
             }
             state.error != null && state.threads.isEmpty() -> ForumMessageCard(
-                text = state.error,
-                action = "Try again",
+                text = marketText(state.error),
+                action = stringResource(R.string.common_try_again),
                 onAction = viewModel::load
             )
             state.threads.isEmpty() -> ForumMessageCard(
-                text = "No questions yet. Ask the community anything about this product.",
-                action = "Ask the first question",
+                text = stringResource(R.string.forum_empty),
+                action = stringResource(R.string.forum_ask_first),
                 onAction = viewModel::startAsking
             )
             else -> state.threads.forEach { thread ->
@@ -179,17 +179,17 @@ private fun QuestionCard(
                 UpvotePill(upvotes = thread.upvotes, voted = thread.votedByMe, enabled = !thread.isMine, onClick = onVote)
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = when (thread.replyCount) {
-                        0 -> "Be the first to reply"
-                        1 -> "1 reply"
-                        else -> "${thread.replyCount} replies"
+                    text = if (thread.replyCount == 0) {
+                        stringResource(R.string.forum_be_first)
+                    } else {
+                        pluralStringResource(R.plurals.forum_replies, thread.replyCount, thread.replyCount)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (!thread.isMine) {
                     IconButton(onClick = onReport, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.Flag, contentDescription = "Report question", modifier = Modifier.size(16.dp),
+                        Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.forum_report_question), modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -231,7 +231,7 @@ private fun ReplyBlock(reply: ForumReply, onVote: (() -> Unit)? = null, onReport
                     Spacer(modifier = Modifier.weight(1f))
                     if (onReport != null && !reply.isMine) {
                         IconButton(onClick = onReport, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Outlined.Flag, contentDescription = "Report reply", modifier = Modifier.size(16.dp),
+                            Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.forum_report_reply), modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -257,14 +257,14 @@ private fun AuthorRow(name: String, badge: String?, createdAt: Long?) {
         }
         Text(text = name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface)
-        forumBadgeLabel(badge)?.let {
+        forumBadgeRes(badge)?.let {
             Surface(shape = RoundedCornerShape(50), color = PrimaryFixed) {
-                Text(text = it, style = MaterialTheme.typography.labelSmall, color = Primary,
+                Text(text = stringResource(it), style = MaterialTheme.typography.labelSmall, color = Primary,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        Text(text = formatTimeAgo(createdAt), style = MaterialTheme.typography.bodySmall,
+        Text(text = relativeTimeText(createdAt, System.currentTimeMillis()).orEmpty(), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -283,12 +283,12 @@ private fun UpvotePill(upvotes: Int, voted: Boolean, enabled: Boolean, onClick: 
         ) {
             Icon(
                 imageVector = if (voted) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
-                contentDescription = if (voted) "Remove upvote" else "Upvote",
+                contentDescription = stringResource(if (voted) R.string.forum_remove_upvote else R.string.forum_upvote),
                 tint = Primary,
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = if (upvotes == 1) "1 upvote" else "$upvotes upvotes",
+                text = pluralStringResource(R.plurals.forum_upvotes, upvotes, upvotes),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (voted) FontWeight.SemiBold else FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface
@@ -304,24 +304,23 @@ private fun UpvotePill(upvotes: Int, voted: Boolean, enabled: Boolean, onClick: 
 private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewModel) {
     ModalBottomSheet(
         onDismissRequest = viewModel::cancelAsking,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.windowColourVisionFilter()
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Ask the community", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.forum_ask_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(
-                "Other owners, sellers and buyers of this product can answer.",
+                stringResource(R.string.forum_ask_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = ask.title,
                 onValueChange = viewModel::onTitleChange,
-                label = { Text("Your question") },
-                supportingText = { Text("${ask.title.trim().length} / ${ProductForumViewModel.TITLE_MAX}") },
+                label = { Text(stringResource(R.string.forum_your_question)) },
+                supportingText = { Text(stringResource(R.string.forum_counter, ask.title.trim().length, ProductForumViewModel.TITLE_MAX)) },
                 singleLine = false,
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
@@ -329,17 +328,17 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
             OutlinedTextField(
                 value = ask.details,
                 onValueChange = viewModel::onDetailsChange,
-                label = { Text("Details (optional)") },
-                placeholder = { Text("Model, what you tried, what happens…") },
-                supportingText = { Text("${ask.details.trim().length} / ${ProductForumViewModel.DETAILS_MAX}") },
+                label = { Text(stringResource(R.string.forum_details)) },
+                placeholder = { Text(stringResource(R.string.forum_details_hint)) },
+                supportingText = { Text(stringResource(R.string.forum_counter, ask.details.trim().length, ProductForumViewModel.DETAILS_MAX)) },
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
-            ask.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            ask.error?.let { Text(marketText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = viewModel::cancelAsking, shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)) { Text("Cancel") }
+                    modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_cancel)) }
                 Button(
                     onClick = viewModel::submitQuestion,
                     enabled = !ask.isSending,
@@ -350,7 +349,7 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
                     if (ask.isSending) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = OnPrimary)
                     } else {
-                        Text("Post", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.common_post), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -366,8 +365,7 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
     val thread = open.thread
     ModalBottomSheet(
         onDismissRequest = viewModel::closeThread,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.windowColourVisionFilter()
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.fillMaxWidth().imePadding()) {
             LazyColumn(
@@ -389,12 +387,12 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
                                 onClick = { viewModel.toggleVote(thread) })
                             Spacer(modifier = Modifier.weight(1f))
                             if (!thread.isMine) {
-                                TextButton(onClick = { onReport(null) }) { Text("Report") }
+                                TextButton(onClick = { onReport(null) }) { Text(stringResource(R.string.common_report)) }
                             }
                         }
                         HorizontalDivider()
                         Text(
-                            text = if (thread.replyCount == 1) "1 reply" else "${thread.replyCount} replies",
+                            text = pluralStringResource(R.plurals.forum_replies, thread.replyCount, thread.replyCount),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -414,11 +412,11 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
                         when {
                             open.isLoading -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                             open.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(open.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                                TextButton(onClick = { viewModel.openThread(thread) }) { Text("Try again") }
+                                Text(marketText(open.error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                TextButton(onClick = { viewModel.openThread(thread) }) { Text(stringResource(R.string.common_try_again)) }
                             }
-                            open.canLoadMore -> TextButton(onClick = viewModel::loadMoreReplies) { Text("Show more replies") }
-                            open.replies.isEmpty() -> Text("No replies yet: share what you know.",
+                            open.canLoadMore -> TextButton(onClick = viewModel::loadMoreReplies) { Text(stringResource(R.string.forum_show_more)) }
+                            open.replies.isEmpty() -> Text(stringResource(R.string.forum_no_replies),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -437,7 +435,7 @@ private fun ReplyComposer(open: OpenThreadState, viewModel: ProductForumViewMode
                 OutlinedTextField(
                     value = open.replyDraft,
                     onValueChange = viewModel::onReplyDraftChange,
-                    placeholder = { Text("Write a reply…") },
+                    placeholder = { Text(stringResource(R.string.forum_reply_hint)) },
                     maxLines = 4,
                     modifier = Modifier.weight(1f)
                 )
@@ -445,12 +443,12 @@ private fun ReplyComposer(open: OpenThreadState, viewModel: ProductForumViewMode
                     if (open.isSending) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send reply", tint = Primary)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.forum_send_reply), tint = Primary)
                     }
                 }
             }
             open.replyError?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                Text(marketText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -464,11 +462,11 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (ForumReportReason) ->
     var reason by remember { mutableStateOf(ForumReportReason.SPAM) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report this post") },
+        title = { Text(stringResource(R.string.forum_report_title)) },
         text = {
             Column {
                 Text(
-                    "A post reported by several people is hidden until a moderator checks it.",
+                    stringResource(R.string.forum_report_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -478,13 +476,12 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (ForumReportReason) ->
                         modifier = Modifier.fillMaxWidth().selectable(selected = reason == option, onClick = { reason = option })
                     ) {
                         RadioButton(selected = reason == option, onClick = { reason = option })
-                        Text(option.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         },
-        confirmButton = { Button(onClick = { onReport(reason) }) { Text("Report") } },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Cancel") } },
-        modifier = Modifier.windowColourVisionFilter()
+        confirmButton = { Button(onClick = { onReport(reason) }) { Text(stringResource(R.string.common_report)) } },
+        dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

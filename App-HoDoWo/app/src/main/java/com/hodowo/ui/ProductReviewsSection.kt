@@ -1,6 +1,5 @@
 package com.hodowo.ui
 
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Rating
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -46,6 +45,9 @@ import com.hodowo.viewmodel.ProductReviewsUiState
 import com.hodowo.viewmodel.ProductReviewsViewModel
 import com.hodowo.viewmodel.ReviewEditorState
 import java.util.Locale
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 
 /**
@@ -59,7 +61,7 @@ fun ProductReviewsSection(state: ProductReviewsUiState, viewModel: ProductReview
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Customer Reviews",
+                text = stringResource(R.string.reviews_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -67,7 +69,7 @@ fun ProductReviewsSection(state: ProductReviewsUiState, viewModel: ProductReview
             )
             if (page.canReview) {
                 TextButton(onClick = viewModel::startWriting) {
-                    Text(if (page.myReview != null) "Edit your review" else "Write a review", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(if (page.myReview != null) R.string.reviews_edit else R.string.reviews_write), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -76,16 +78,12 @@ fun ProductReviewsSection(state: ProductReviewsUiState, viewModel: ProductReview
                 CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
             }
             state.error != null && page.summary.count == 0 -> Text(
-                text = state.error,
+                text = marketText(state.error),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             page.summary.count == 0 -> Text(
-                text = if (page.canReview) {
-                    "No reviews yet. You bought it: tell the others how it went."
-                } else {
-                    "No reviews yet. Only buyers of this product can review it."
-                },
+                text = stringResource(if (page.canReview) R.string.reviews_empty_buyer else R.string.reviews_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -119,7 +117,7 @@ private fun SummaryCard(summary: ReviewsSummary) {
                 )
                 Stars(rating = Math.round(summary.average).toInt(), size = 16)
                 Text(
-                    text = if (summary.count == 1) "1 review" else "${summary.count} reviews",
+                    text = pluralStringResource(R.plurals.reviews_count, summary.count, summary.count),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -164,7 +162,7 @@ private fun ReviewItem(review: ProductReview) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = if (review.mine) "${review.authorName} (you)" else review.authorName,
+                            text = if (review.mine) stringResource(R.string.reviews_author_you, review.authorName) else review.authorName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -172,7 +170,7 @@ private fun ReviewItem(review: ProductReview) {
                         if (review.verifiedPurchase) {
                             Icon(
                                 Icons.Default.Verified,
-                                contentDescription = "Verified purchase",
+                                contentDescription = stringResource(R.string.product_verified_purchase),
                                 tint = Primary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -209,7 +207,7 @@ private fun Stars(rating: Int, size: Int) {
 private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductReviewsViewModel) {
     AlertDialog(
         onDismissRequest = { if (!editor.isSending) viewModel.cancel() },
-        title = { Text(if (editor.editing) "Edit your review" else "Write a review") },
+        title = { Text(stringResource(if (editor.editing) R.string.reviews_edit else R.string.reviews_write)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
@@ -217,7 +215,7 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                         IconButton(onClick = { viewModel.setRating(stars) }, enabled = !editor.isSending) {
                             Icon(
                                 imageVector = if (stars <= editor.rating) Icons.Default.Star else Icons.Outlined.StarOutline,
-                                contentDescription = if (stars == 1) "1 star" else "$stars stars",
+                                contentDescription = pluralStringResource(R.plurals.reviews_stars, stars, stars),
                                 tint = if (stars <= editor.rating) Rating else OutlineVariant,
                                 modifier = Modifier.size(32.dp)
                             )
@@ -227,32 +225,31 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                 OutlinedTextField(
                     value = editor.text,
                     onValueChange = viewModel::setText,
-                    label = { Text("How did it go? (optional)") },
+                    label = { Text(stringResource(R.string.reviews_comment_hint)) },
                     minLines = 3,
                     maxLines = 6,
                     enabled = !editor.isSending,
                     modifier = Modifier.fillMaxWidth()
                 )
                 editor.error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(marketText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
             Button(onClick = viewModel::submit, enabled = !editor.isSending && editor.rating > 0) {
-                Text(if (editor.isSending) "Saving..." else "Publish")
+                Text(stringResource(if (editor.isSending) R.string.reviews_saving else R.string.reviews_publish))
             }
         },
         dismissButton = {
             Row {
                 if (editor.editing) {
                     TextButton(onClick = viewModel::delete, enabled = !editor.isSending) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                TextButton(onClick = viewModel::cancel, enabled = !editor.isSending) { Text("Cancel") }
+                TextButton(onClick = viewModel::cancel, enabled = !editor.isSending) { Text(stringResource(R.string.common_cancel)) }
             }
-        },
-        modifier = Modifier.windowColourVisionFilter()
+        }
     )
 }
