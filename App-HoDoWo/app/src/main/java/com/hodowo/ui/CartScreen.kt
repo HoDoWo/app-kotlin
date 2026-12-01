@@ -116,6 +116,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.heightIn
 
 /**
  * "Shopping Cart & Checkout" screen (#142, #143), following the Stitch design: the cart split
@@ -324,7 +325,7 @@ private fun CartTopBar(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -855,7 +856,7 @@ private fun CheckoutBar(
             Button(
                 onClick = onCheckout,
                 enabled = summary.canCheckout && !isQuoting && !isPreparing,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryContainer, contentColor = OnPrimary)
             ) {

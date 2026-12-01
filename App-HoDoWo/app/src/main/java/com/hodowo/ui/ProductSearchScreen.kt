@@ -121,6 +121,7 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.layout.heightIn
 
 // The deep indigo of the HoDoWo mockups.
 // The search accents follow the theme (#214).
@@ -291,7 +292,7 @@ private fun SearchHeader(
                 shadowElevation = 1.dp
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(44.dp).padding(start = 12.dp, end = 4.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -754,7 +755,7 @@ private fun FilterSheet(
                     onClick = onClear,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier.weight(1f).height(48.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) { Text(stringResource(R.string.search_clear_all), color = OnSurface) }
                 Button(
                     onClick = {
@@ -762,7 +763,7 @@ private fun FilterSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SearchPrimary),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(48.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) { Text(stringResource(R.string.common_show_results), color = OnPrimary, fontWeight = FontWeight.SemiBold) }
             }
         }
