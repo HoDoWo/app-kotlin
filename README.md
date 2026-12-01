@@ -96,6 +96,11 @@ project documentation live in a separate repository: [HoDoWo/Backend](https://gi
 | `backend.url` | URL of the backend (see the backend repository) | The app runs with the offline demo service |
 | `google.web.client.id` | OAuth **web** client ID of the Firebase project (Firebase console → Authentication → Sign-in method → Google → Web client ID) | Gradle falls back to the web client of `google-services.json`; if there is none the app explains that Google sign-in is not configured in this build |
 
+Release builds reach the backend over **HTTPS only**. Debug builds also accept plain
+HTTP to a backend on your own machine (`src/debug/res/xml/network_security_config.xml`):
+`backend.url=http://10.0.2.2:8000` on the emulator, or on a phone connected by USB run
+`adb reverse tcp:8000 tcp:8000` and use `backend.url=http://localhost:8000`.
+
 `google.web.client.id` is read at build time into `BuildConfig.GOOGLE_WEB_CLIENT_ID`.
 When the property is missing, Gradle reads it from the OAuth **web** client
 (`client_type: 3`) listed in `google-services.json`, so enabling Google in the
