@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,6 +82,7 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.layout.heightIn
 
 /** Green used only for the "Fits" compatibility badge: not part of the theme palette. */
 
@@ -676,7 +676,7 @@ private fun BottomActionBar(product: ProductDetail, onAddToCart: () -> Unit, onB
             OutlinedButton(
                 onClick = onAddToCart,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(48.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -687,7 +687,7 @@ private fun BottomActionBar(product: ProductDetail, onAddToCart: () -> Unit, onB
                 onClick = onBuyNow,
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(48.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(if (isSecondHand) R.string.product_contact_buy else R.string.common_buy_now), fontWeight = FontWeight.Bold)
             }

@@ -109,6 +109,7 @@ import java.util.Locale
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.heightIn
 
 // The deep indigo of the HoDoWo mockups.
 // The order accents follow the theme (#214).
@@ -211,7 +212,7 @@ private fun ColumnScope.ConfirmationBody(
                 onClick = onViewOrders,
                 colors = ButtonDefaults.buttonColors(containerColor = OrdersPrimaryContainer),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
@@ -221,7 +222,7 @@ private fun ColumnScope.ConfirmationBody(
                 onClick = onBackToMarket,
                 shape = RoundedCornerShape(12.dp),
                 color = SurfaceContainer,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Storefront, contentDescription = null, tint = OnSurface, modifier = Modifier.size(20.dp))

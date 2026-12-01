@@ -126,6 +126,7 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.heightIn
 
 private const val MAX_LISTING_PHOTOS = 8
 private const val MIN_TITLE_LENGTH = 3
@@ -883,7 +884,7 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(SurfaceContainerLowest)
                     .border(1.dp, OutlineVariant, RoundedCornerShape(12.dp))
@@ -1356,7 +1357,7 @@ private fun AiEstimateCard(
         Button(
             onClick = onEstimate,
             enabled = !estimating,
-            modifier = Modifier.fillMaxWidth().height(44.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
             if (estimating) {
@@ -1490,7 +1491,7 @@ private fun PublishBar(
             Button(
                 onClick = onPublish,
                 enabled = !submitting && !published,
-                modifier = Modifier.weight(1f).height(52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (published) SecondaryFixed else Primary,
