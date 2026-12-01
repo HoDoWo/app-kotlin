@@ -144,4 +144,6 @@
     <string name="ai_quota_wait_chat">Limite dei messaggi AI raggiunto. Puoi chiedere di nuovo tra %1$s.</string>
     <string name="ai_quota_wait_ar">Limite delle scansioni AI raggiunto. Puoi scansionare di nuovo tra %1$s.</string>
     <string name="ai_quota_reset">Si rinnova tra %1$s</string>
+    <!-- Chat photo that can no longer be opened -->
+    <string name="chat_photo_unavailable">Foto non disponibile</string>
 </resources>
