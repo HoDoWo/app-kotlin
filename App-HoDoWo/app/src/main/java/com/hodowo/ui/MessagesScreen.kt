@@ -66,9 +66,6 @@ import coil.compose.AsyncImage
 import com.hodowo.data.Conversation
 import com.hodowo.data.ConversationMessage
 import com.hodowo.data.Offer
-import com.hodowo.data.formatPriceCents
-import com.hodowo.data.formatTimeAgo
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.theme.Error
 import com.hodowo.ui.theme.OnPrimary
@@ -81,6 +78,9 @@ import com.hodowo.ui.theme.SurfaceContainerLow
 import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.MessagesViewModel
 import kotlinx.coroutines.delay
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 
 private const val CURRENCY = "eur"
 private const val POLL_MILLIS = 10_000L
@@ -106,11 +106,12 @@ fun MessagesScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(Unit) { viewModel.loadInbox() }
     LaunchedEffect(state.message) {
         state.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_LONG).show()
             viewModel.consumeMessage()
         }
     }
@@ -181,10 +182,14 @@ private fun InboxContent(
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         AppTopBar(
-            subtitle = if (!sellerName.isNullOrBlank()) "CHATS WITH ${sellerName.uppercase()}" else "MESSAGES",
+            subtitle = if (!sellerName.isNullOrBlank()) {
+                stringResource(R.string.messages_section_with, sellerName.uppercase(currentLocale()))
+            } else {
+                stringResource(R.string.messages_section)
+            },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                 }
             }
         )
@@ -196,8 +201,8 @@ private fun InboxContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(error, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
-                    OutlinedButton(onClick = onRetry) { Text("Try again") }
+                    Text(marketText(error), style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
+                    OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.common_try_again)) }
                 }
                 filteredConversations.isEmpty() -> Column(
                     modifier = Modifier.align(Alignment.Center).padding(32.dp),
@@ -207,14 +212,19 @@ private fun InboxContent(
                     Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = OnSurfaceVariant,
                         modifier = Modifier.size(44.dp))
                     Text(
-                        if (!sellerName.isNullOrBlank()) "No previous chats with $sellerName" else "No messages yet",
+                        if (!sellerName.isNullOrBlank()) {
+                            stringResource(R.string.messages_none_with, sellerName)
+                        } else {
+                            stringResource(R.string.messages_none)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = OnSurface,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        if (!sellerName.isNullOrBlank()) "Start a conversation to inquire about items or arrange details."
-                        else "Message a seller from a second-hand listing: the conversations with buyers and sellers appear here.",
+                        stringResource(
+                            if (!sellerName.isNullOrBlank()) R.string.messages_start_with_body else R.string.messages_none_body
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
@@ -227,7 +237,7 @@ private fun InboxContent(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Start new chat", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.messages_start_new), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -244,7 +254,7 @@ private fun InboxContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Conversations with $sellerName",
+                                    stringResource(R.string.messages_conversations_with, sellerName),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -256,7 +266,7 @@ private fun InboxContent(
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("New chat", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.chat_new), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -274,20 +284,21 @@ private fun InboxContent(
 
     // Appliance Selector Dialog when starting a new chat with a seller
     if (showAppliancePicker && !sellerName.isNullOrBlank()) {
-        val options = remember(sellerAppliances, sellerName) {
+        val generalInquiry = stringResource(R.string.messages_general_inquiry, sellerName)
+        val options = remember(sellerAppliances, sellerName, generalInquiry) {
             sellerAppliances.ifEmpty {
-                listOf("demo-used-1" to "General inquiry about $sellerName's items")
+                listOf("demo-used-1" to generalInquiry)
             }
         }
         var selectedApplianceId by remember(options) { mutableStateOf(options.first().first) }
 
         AlertDialog(
             onDismissRequest = { showAppliancePicker = false },
-            title = { Text("New chat with $sellerName") },
+            title = { Text(stringResource(R.string.messages_new_chat_with, sellerName)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Which appliance or item is this chat about?",
+                        stringResource(R.string.messages_which_item),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
@@ -333,15 +344,14 @@ private fun InboxContent(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Primary)
                 ) {
-                    Text("Start chat", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.messages_start_chat), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAppliancePicker = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
-            },
-            modifier = Modifier.windowColourVisionFilter()
+            }
         )
     }
 }
@@ -365,10 +375,13 @@ private fun InboxRow(conversation: Conversation, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Text(formatTimeAgo(conversation.updatedAt), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
+                Text(relativeTimeText(conversation.updatedAt, System.currentTimeMillis()).orEmpty(), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
             }
             Text(
-                text = (if (conversation.buying) "Buying · " else "Selling · ") + conversation.listing.title,
+                text = stringResource(
+                    if (conversation.buying) R.string.messages_buying else R.string.messages_selling,
+                    conversation.listing.title
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = Primary,
                 maxLines = 1,
@@ -376,7 +389,8 @@ private fun InboxRow(conversation: Conversation, onClick: () -> Unit) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = conversation.lastMessage?.let { (if (it.mine) "You: " else "") + it.text } ?: "No messages yet",
+                    text = conversation.lastMessage?.let { if (it.mine) stringResource(R.string.messages_you, it.text) else it.text }
+                        ?: stringResource(R.string.messages_none),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (conversation.unread > 0) OnSurface else OnSurfaceVariant,
                     maxLines = 1,
@@ -443,7 +457,7 @@ private fun ConversationContent(
             subtitle = conversation.otherName.uppercase(),
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                 }
             }
         )
@@ -475,14 +489,14 @@ private fun ConversationContent(
     if (showOfferDialog) {
         AlertDialog(
             onDismissRequest = { showOfferDialog = false },
-            title = { Text("Make an offer") },
+            title = { Text(stringResource(R.string.messages_make_offer_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Propose a price to ${conversation.otherName}. They can accept or decline.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.messages_offer_body, conversation.otherName), style = MaterialTheme.typography.bodyMedium)
                     OutlinedTextField(
                         value = offerInput,
                         onValueChange = { offerInput = it },
-                        label = { Text("Offer amount") },
+                        label = { Text(stringResource(R.string.messages_offer_amount)) },
                         placeholder = { Text("85") },
                         leadingIcon = { Text("€") },
                         singleLine = true,
@@ -496,12 +510,11 @@ private fun ConversationContent(
                     onClick = {
                         if (onOffer(offerInput)) showOfferDialog = false
                     }
-                ) { Text("Send offer") }
+                ) { Text(stringResource(R.string.messages_send_offer)) }
             },
             dismissButton = {
-                TextButton(onClick = { showOfferDialog = false }) { Text("Cancel") }
-            },
-            modifier = Modifier.windowColourVisionFilter()
+                TextButton(onClick = { showOfferDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
         )
     }
 }
@@ -530,7 +543,7 @@ private fun ConversationHeader(conversation: Conversation, onOpenOfferDialog: ()
                 )
                 conversation.listing.priceCents?.let { cents ->
                     Text(
-                        text = formatPriceCents(cents, CURRENCY),
+                        text = priceText(cents, CURRENCY),
                         style = MaterialTheme.typography.labelMedium,
                         color = Primary
                     )
@@ -541,7 +554,7 @@ private fun ConversationHeader(conversation: Conversation, onOpenOfferDialog: ()
                 OutlinedButton(onClick = onOpenOfferDialog, shape = RoundedCornerShape(10.dp)) {
                     Icon(Icons.Outlined.LocalOffer, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Make offer")
+                    Text(stringResource(R.string.messages_make_offer))
                 }
             }
         }
@@ -570,7 +583,7 @@ private fun MessageBubble(message: ConversationMessage, sellerName: String) {
                 Text(text = message.text, style = MaterialTheme.typography.bodyMedium, color = textColor)
                 message.createdAt?.let { ts ->
                     Text(
-                        text = formatTimeAgo(ts),
+                        text = relativeTimeText(ts, System.currentTimeMillis()).orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = textColor.copy(alpha = 0.7f),
                         modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
@@ -601,7 +614,7 @@ private fun ConversationInputRow(
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,
-                placeholder = { Text("Write a message...") },
+                placeholder = { Text(stringResource(R.string.messages_write)) },
                 modifier = Modifier.weight(1f),
                 maxLines = 4,
                 shape = RoundedCornerShape(20.dp)
@@ -617,7 +630,7 @@ private fun ConversationInputRow(
                 } else {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send message",
+                        contentDescription = stringResource(R.string.messages_send),
                         tint = if (text.isNotBlank()) OnPrimary else OnSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )

@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.AppTopBar
@@ -123,22 +122,27 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.annotation.StringRes
 
 private const val MAX_LISTING_PHOTOS = 8
 private const val MIN_TITLE_LENGTH = 3
 private const val MIN_DESCRIPTION_LENGTH = 30
 private const val MAX_DESCRIPTION_LENGTH = 800
 
-private data class ApplianceType(val label: String, val value: String)
+/** [label] is the English name the backend and its price estimate receive; [labelRes] is shown. */
+private data class ApplianceType(val label: String, val value: String, @StringRes val labelRes: Int)
 
 private val APPLIANCE_TYPES = listOf(
-    ApplianceType("Washing Machine / Washer", "washing-machine"),
-    ApplianceType("Refrigerator / Freezer", "refrigerator"),
-    ApplianceType("Espresso & Coffee Maker", "coffee-maker"),
-    ApplianceType("Dishwasher", "dishwasher"),
-    ApplianceType("Tumble Dryer", "dryer"),
-    ApplianceType("Oven / Induction Range", "oven-range"),
-    ApplianceType("Other Household Device", "other")
+    ApplianceType("Washing Machine / Washer", "washing-machine", R.string.sell_type_washer),
+    ApplianceType("Refrigerator / Freezer", "refrigerator", R.string.sell_type_fridge),
+    ApplianceType("Espresso & Coffee Maker", "coffee-maker", R.string.sell_type_coffee),
+    ApplianceType("Dishwasher", "dishwasher", R.string.sell_type_dishwasher),
+    ApplianceType("Tumble Dryer", "dryer", R.string.sell_type_dryer),
+    ApplianceType("Oven / Induction Range", "oven-range", R.string.sell_type_oven),
+    ApplianceType("Other Household Device", "other", R.string.sell_type_other)
 )
 
 /** The form's appliance type of a saved category (its value or its label); unknown ones are "Other". */
@@ -151,37 +155,25 @@ private fun applianceTypeOf(category: String?): String {
 
 private val POPULAR_BRANDS = listOf("Bosch", "Samsung", "LG", "Miele", "Whirlpool", "De'Longhi")
 
+/** The small label next to a condition; its colour says what kind of hint it is. */
+private enum class ConditionBadge(@param:StringRes val labelRes: Int) {
+    FACTORY_BOX(R.string.sell_badge_factory_box),
+    RECOMMENDED(R.string.sell_badge_recommended),
+    HARVESTING(R.string.sell_badge_harvesting)
+}
+
 private data class ConditionChoice(
     val value: String,
-    val title: String,
-    val description: String,
-    val badge: String? = null
+    @StringRes val title: Int,
+    @StringRes val description: Int,
+    val badge: ConditionBadge? = null
 )
 
 private val CONDITION_CHOICES = listOf(
-    ConditionChoice(
-        value = "unopened",
-        title = "Brand New (Unopened)",
-        description = "Original packaging intact. Never installed or tested on a live circuit.",
-        badge = "Factory Box"
-    ),
-    ConditionChoice(
-        value = "like-new",
-        title = "Like New (Barely used)",
-        description = "Installed briefly for troubleshooting or showroom testing. Zero cosmetic scuffs."
-    ),
-    ConditionChoice(
-        value = "used-good",
-        title = "Used - Good",
-        description = "Fully operational, tested under mechanical load. Normal cosmetic wear that does not affect function.",
-        badge = "Recommended"
-    ),
-    ConditionChoice(
-        value = "parts-only",
-        title = "For Parts / Not Working",
-        description = "Sub-assembly has faults or is defective, but contains salvageable copper, sensors or casings.",
-        badge = "Harvesting"
-    )
+    ConditionChoice("unopened", R.string.sell_cond_unopened, R.string.sell_cond_unopened_desc, ConditionBadge.FACTORY_BOX),
+    ConditionChoice("like-new", R.string.sell_cond_like_new, R.string.sell_cond_like_new_desc),
+    ConditionChoice("used-good", R.string.sell_cond_used_good, R.string.sell_cond_used_good_desc, ConditionBadge.RECOMMENDED),
+    ConditionChoice("parts-only", R.string.sell_cond_parts, R.string.sell_cond_parts_desc, ConditionBadge.HARVESTING)
 )
 
 /**
@@ -245,6 +237,7 @@ fun PostProductScreen(
     val scanningLabel by viewModel.isScanningLabel.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         images = (images + uris).distinctBy { it.toString() }.take(MAX_LISTING_PHOTOS)
@@ -260,11 +253,10 @@ fun PostProductScreen(
         if (readCode != null) modelCode = readCode
 
         val feedback = when {
-            readBrand.isEmpty() && readCode == null ->
-                "No model or part number was readable in that photo."
+            readBrand.isEmpty() && readCode == null -> resources.getString(R.string.sell_scan_nothing)
             !result.evidence.isNullOrBlank() -> result.evidence
-            readCode != null -> "Read model/part number $readCode"
-            else -> "Read brand $readBrand"
+            readCode != null -> resources.getString(R.string.sell_scan_code, readCode)
+            else -> resources.getString(R.string.sell_scan_brand, readBrand)
         }
         Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
     }
@@ -286,7 +278,7 @@ fun PostProductScreen(
     }
 
     LaunchedEffect(message) {
-        message?.let { snackbarHostState.showSnackbar(it) }
+        message?.let { snackbarHostState.showSnackbar(resources.getMarketText(it)) }
     }
     LaunchedEffect(publishedSuccess) {
         if (publishedSuccess) {
@@ -413,15 +405,15 @@ fun PostProductScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar(
                 subtitle = when {
-                    relisting -> "PUT BACK ON SALE"
-                    editing != null -> "EDIT LISTING"
-                    else -> "SELL AN APPLIANCE OR PART"
+                    relisting -> stringResource(R.string.sell_section_relist)
+                    editing != null -> stringResource(R.string.sell_section_edit)
+                    else -> stringResource(R.string.sell_section_new)
                 },
                 navigationIcon = {
                     IconButton(onClick = ::previous) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = if (step > 0) "Previous step" else "Go back",
+                            contentDescription = stringResource(if (step > 0) R.string.sell_previous_step else R.string.common_go_back),
                             tint = OnSurface
                         )
                     }
@@ -430,7 +422,7 @@ fun PostProductScreen(
                     IconButton(onClick = onOpenCart) {
                         Icon(
                             imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = "Shopping cart",
+                            contentDescription = stringResource(R.string.common_cart),
                             tint = OnSurfaceVariant
                         )
                     }
@@ -536,7 +528,7 @@ fun PostProductScreen(
             } else PublishBar(
                 priceLabel = formatMoney(totalValue),
                 breakdown = if (shipping && shippingValue > 0 && priceValue != null) {
-                    "Item ${formatMoney(priceValue)} + shipping ${formatMoney(shippingValue)}"
+                    stringResource(R.string.sell_breakdown, formatMoney(priceValue), formatMoney(shippingValue))
                 } else {
                     null
                 },
@@ -573,7 +565,7 @@ private fun AuxiliaryBar() {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "Post to Marketplace",
+            text = stringResource(R.string.sell_post),
             style = MaterialTheme.typography.labelLarge,
             color = OnSurface
         )
@@ -588,9 +580,9 @@ private fun PhotoSection(
     onRemove: (Uri) -> Unit
 ) {
     SectionCard {
-        StepHeader(number = 1, title = "Photos & Diagnostic Media") {
+        StepHeader(number = 1, title = stringResource(R.string.sell_photos_title)) {
             Text(
-                text = "${images.size} of $MAX_LISTING_PHOTOS added",
+                text = stringResource(R.string.sell_photos_count, images.size, MAX_LISTING_PHOTOS),
                 style = MaterialTheme.typography.labelSmall,
                 color = OnSurfaceVariant,
                 modifier = Modifier
@@ -600,14 +592,14 @@ private fun PhotoSection(
             )
         }
         Text(
-            text = "Clear photos of serial badges, electrical ports and physical wear speed up sales by 4x.",
+            text = stringResource(R.string.sell_photos_tip),
             style = MaterialTheme.typography.bodySmall,
             color = OnSurfaceVariant
         )
         PhotoGrid(images = images, onAdd = onAdd, onRemove = onRemove)
         if (showError) {
             Text(
-                text = "Add at least one photo.",
+                text = stringResource(R.string.sell_photos_required),
                 style = MaterialTheme.typography.bodySmall,
                 color = Error
             )
@@ -666,12 +658,12 @@ private fun RowScope.AddPhotoTile(onAdd: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Add photo",
+                contentDescription = stringResource(R.string.sell_add_photo_desc),
                 tint = Primary,
                 modifier = Modifier.size(26.dp)
             )
             Text(
-                text = "Add Photo",
+                text = stringResource(R.string.sell_add_photo),
                 style = MaterialTheme.typography.labelSmall,
                 color = Primary,
                 fontWeight = FontWeight.SemiBold,
@@ -692,13 +684,13 @@ private fun RowScope.PhotoTile(uri: Uri, isCover: Boolean, onRemove: () -> Unit)
     ) {
         AsyncImage(
             model = uri,
-            contentDescription = "Listing photo",
+            contentDescription = stringResource(R.string.sell_listing_photo),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
         if (isCover) {
             Text(
-                text = "Cover",
+                text = stringResource(R.string.sell_cover),
                 style = MaterialTheme.typography.labelSmall,
                 color = OnSurface,
                 fontWeight = FontWeight.SemiBold,
@@ -722,7 +714,7 @@ private fun RowScope.PhotoTile(uri: Uri, isCover: Boolean, onRemove: () -> Unit)
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Remove photo",
+                contentDescription = stringResource(R.string.sell_remove_photo),
                 tint = InverseOnSurface,
                 modifier = Modifier.size(14.dp)
             )
@@ -748,7 +740,7 @@ private fun IdentitySection(
     onScanFromGallery: () -> Unit
 ) {
     SectionCard {
-        StepHeader(number = 2, title = "Category & Model Identification")
+        StepHeader(number = 2, title = stringResource(R.string.sell_identify_title))
 
         Row(
             modifier = Modifier
@@ -759,14 +751,14 @@ private fun IdentitySection(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ModeButton(
-                label = "Replacement Part",
+                label = stringResource(R.string.sell_kind_part),
                 icon = Icons.Default.Build,
                 selected = listingKind == "part",
                 onClick = { onListingKindChange("part") },
                 modifier = Modifier.weight(1f)
             )
             ModeButton(
-                label = "Whole Appliance",
+                label = stringResource(R.string.sell_kind_appliance),
                 icon = Icons.Default.Kitchen,
                 selected = listingKind == "appliance",
                 onClick = { onListingKindChange("appliance") },
@@ -777,18 +769,18 @@ private fun IdentitySection(
         ApplianceTypeSelect(value = applianceType, onValueChange = onApplianceTypeChange)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("Brand / Manufacturer")
+            FormLabel(stringResource(R.string.sell_brand))
             OutlinedTextField(
                 value = brand,
                 onValueChange = { onBrandChange(it.take(80)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text("e.g. Bosch, Whirlpool, Breville") },
+                placeholder = { Text(stringResource(R.string.sell_brand_hint)) },
                 trailingIcon = if (brand.isNotBlank()) {
                     {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Brand entered",
+                            contentDescription = stringResource(R.string.sell_brand_entered),
                             tint = Primary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -802,13 +794,13 @@ private fun IdentitySection(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("Model Code or Part Number")
+            FormLabel(stringResource(R.string.sell_model))
             OutlinedTextField(
                 value = modelCode,
                 onValueChange = { onModelCodeChange(it.take(80)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text("e.g. WAN28201GB or 00145787") },
+                placeholder = { Text(stringResource(R.string.sell_model_hint)) },
                 trailingIcon = {
                     LabelScanButton(
                         scanning = scanning,
@@ -817,27 +809,27 @@ private fun IdentitySection(
                     )
                 },
                 supportingText = {
-                    Text("Scan the label, sticker or engraved plate to fill this automatically.")
+                    Text(stringResource(R.string.sell_model_scan_tip))
                 },
                 shape = RoundedCornerShape(12.dp)
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FormLabel("Listing Title")
+            FormLabel(stringResource(R.string.sell_listing_title))
             OutlinedTextField(
                 value = title,
                 onValueChange = onTitleChange,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = titleError,
-                placeholder = { Text("e.g. Bosch Serie 4 drain pump motor") },
+                placeholder = { Text(stringResource(R.string.sell_title_hint)) },
                 supportingText = {
                     Text(
                         text = if (titleError) {
-                            "At least $MIN_TITLE_LENGTH characters"
+                            stringResource(R.string.sell_title_short, MIN_TITLE_LENGTH)
                         } else {
-                            "Shown as the headline of your listing"
+                            stringResource(R.string.sell_title_help)
                         }
                     )
                 },
@@ -886,7 +878,7 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
     val selected = APPLIANCE_TYPES.firstOrNull { it.value == value } ?: APPLIANCE_TYPES.first()
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FormLabel("Appliance Classification")
+        FormLabel(stringResource(R.string.sell_classification))
         Box {
             Row(
                 modifier = Modifier
@@ -900,7 +892,7 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selected.label,
+                    text = stringResource(selected.labelRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnSurface,
                     modifier = Modifier.weight(1f)
@@ -911,14 +903,10 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
                     tint = OnSurfaceVariant
                 )
             }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.windowColourVisionFilter(),
-            ) {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 APPLIANCE_TYPES.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option.label) },
+                        text = { Text(stringResource(option.labelRes)) },
                         onClick = {
                             onValueChange(option.value)
                             expanded = false
@@ -940,7 +928,7 @@ private fun BrandSuggestions(current: String, onSelect: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Popular:",
+            text = stringResource(R.string.sell_popular),
             style = MaterialTheme.typography.labelSmall,
             color = OnSurfaceVariant
         )
@@ -987,18 +975,14 @@ private fun LabelScanButton(
             } else {
                 Icon(
                     imageVector = Icons.Default.QrCodeScanner,
-                    contentDescription = "Scan the model or part label",
+                    contentDescription = stringResource(R.string.sell_scan_label),
                     tint = Primary
                 )
             }
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.windowColourVisionFilter(),
-        ) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("Take a photo") },
+                text = { Text(stringResource(R.string.sell_take_photo)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.PhotoCamera,
@@ -1012,7 +996,7 @@ private fun LabelScanButton(
                 }
             )
             DropdownMenuItem(
-                text = { Text("Choose from gallery") },
+                text = { Text(stringResource(R.string.sell_choose_gallery)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.PhotoLibrary,
@@ -1032,7 +1016,7 @@ private fun LabelScanButton(
 @Composable
 private fun ConditionSection(condition: String, onConditionChange: (String) -> Unit) {
     SectionCard {
-        StepHeader(number = 3, title = "Functional Condition")
+        StepHeader(number = 3, title = stringResource(R.string.sell_condition_title))
         CONDITION_CHOICES.forEach { choice ->
             ConditionCard(
                 choice = choice,
@@ -1074,27 +1058,27 @@ private fun ConditionCard(choice: ConditionChoice, selected: Boolean, onClick: (
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = choice.title,
+                    text = stringResource(choice.title),
                     style = MaterialTheme.typography.titleSmall,
                     color = OnSurface,
                     fontWeight = FontWeight.SemiBold
                 )
                 choice.badge?.let { badge ->
                     Text(
-                        text = badge,
+                        text = stringResource(badge.labelRes),
                         style = MaterialTheme.typography.labelSmall,
                         color = when (badge) {
-                            "Harvesting" -> OnTertiaryFixed
-                            "Recommended" -> Primary
-                            else -> Secondary
+                            ConditionBadge.HARVESTING -> OnTertiaryFixed
+                            ConditionBadge.RECOMMENDED -> Primary
+                            ConditionBadge.FACTORY_BOX -> Secondary
                         },
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(
                                 when (badge) {
-                                    "Harvesting" -> TertiaryFixed
-                                    "Recommended" -> PrimaryFixed
-                                    else -> SecondaryFixed
+                                    ConditionBadge.HARVESTING -> TertiaryFixed
+                                    ConditionBadge.RECOMMENDED -> PrimaryFixed
+                                    ConditionBadge.FACTORY_BOX -> SecondaryFixed
                                 }
                             )
                             .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1102,7 +1086,7 @@ private fun ConditionCard(choice: ConditionChoice, selected: Boolean, onClick: (
                 }
             }
             Text(
-                text = choice.description,
+                text = stringResource(choice.description),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnSurfaceVariant
             )
@@ -1119,7 +1103,7 @@ private fun NarrativeSection(
     onPolish: () -> Unit
 ) {
     SectionCard {
-        StepHeader(number = null, title = "Item Narrative & Past Repairs") {
+        StepHeader(number = null, title = stringResource(R.string.sell_narrative_title)) {
             TextButton(
                 onClick = onPolish,
                 enabled = description.isNotBlank() && !polishing
@@ -1138,7 +1122,7 @@ private fun NarrativeSection(
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = if (polishing) "Polishing..." else "AI Polish",
+                    text = stringResource(if (polishing) R.string.sell_polishing else R.string.sell_ai_polish),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1153,8 +1137,7 @@ private fun NarrativeSection(
             isError = descriptionError,
             placeholder = {
                 Text(
-                    "Mention any known issues or past repairs... e.g. 'Pulled from working Bosch " +
-                            "Serie 4 after drum bearing repair. Motor runs smooth and quiet at 1400 RPM.'"
+                    stringResource(R.string.sell_description_hint)
                 )
             },
             shape = RoundedCornerShape(12.dp)
@@ -1165,15 +1148,15 @@ private fun NarrativeSection(
         ) {
             Text(
                 text = if (description.trim().length < MIN_DESCRIPTION_LENGTH) {
-                    "Min. $MIN_DESCRIPTION_LENGTH characters"
+                    stringResource(R.string.sell_description_min, MIN_DESCRIPTION_LENGTH)
                 } else {
-                    "Looks good"
+                    stringResource(R.string.sell_description_ok)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (descriptionError) Error else OnSurfaceVariant
             )
             Text(
-                text = "${description.length} / $MAX_DESCRIPTION_LENGTH",
+                text = stringResource(R.string.sell_counter, description.length, MAX_DESCRIPTION_LENGTH),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnSurfaceVariant
             )
@@ -1201,10 +1184,10 @@ private fun PricingSection(
     handoverError: Boolean
 ) {
     SectionCard {
-        StepHeader(number = 4, title = "Pricing & Handover Mode")
+        StepHeader(number = 4, title = stringResource(R.string.sell_pricing_title))
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormLabel("Asking Price (USD)")
+            FormLabel(stringResource(R.string.sell_asking_price))
             OutlinedTextField(
                 value = priceInput,
                 onValueChange = onPriceChange,
@@ -1226,7 +1209,7 @@ private fun PricingSection(
             )
             if (priceError) {
                 Text(
-                    text = "Enter an asking price greater than zero.",
+                    text = stringResource(R.string.sell_price_required),
                     style = MaterialTheme.typography.bodySmall,
                     color = Error
                 )
@@ -1240,14 +1223,14 @@ private fun PricingSection(
             onUseEstimate = onUseEstimate
         )
 
-        FormLabel("Handover / Delivery Methods")
+        FormLabel(stringResource(R.string.sell_handover))
 
         HandoverCard(
             checked = pickup,
             onCheckedChange = onPickupChange,
             icon = Icons.Default.LocationOn,
-            title = "Local Pickup (Free)",
-            description = "Buyer inspects and collects directly from your workshop or porch."
+            title = stringResource(R.string.sell_pickup_title),
+            description = stringResource(R.string.sell_pickup_desc)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -1255,13 +1238,13 @@ private fun PricingSection(
                     onValueChange = onPickupZipChange,
                     modifier = Modifier.width(160.dp),
                     singleLine = true,
-                    label = { Text("Zip Code") },
+                    label = { Text(stringResource(R.string.sell_zip)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Shown as the pickup area",
+                    text = stringResource(R.string.sell_zip_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
@@ -1272,8 +1255,8 @@ private fun PricingSection(
             checked = shipping,
             onCheckedChange = onShippingChange,
             icon = Icons.Default.LocalShipping,
-            title = "Nationwide Courier Shipping",
-            description = "Buyer pays calculated carrier rates. A label is generated upon purchase."
+            title = stringResource(R.string.sell_shipping_title),
+            description = stringResource(R.string.sell_shipping_desc)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -1281,14 +1264,14 @@ private fun PricingSection(
                     onValueChange = onShippingInputChange,
                     modifier = Modifier.width(180.dp),
                     singleLine = true,
-                    label = { Text("Shipping (USD)") },
+                    label = { Text(stringResource(R.string.sell_shipping_price)) },
                     leadingIcon = { Text("$", color = OnSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Added to the total",
+                    text = stringResource(R.string.sell_shipping_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
@@ -1297,7 +1280,7 @@ private fun PricingSection(
 
         if (handoverError) {
             Text(
-                text = "Select at least one handover method.",
+                text = stringResource(R.string.sell_handover_required),
                 style = MaterialTheme.typography.bodySmall,
                 color = Error
             )
@@ -1331,13 +1314,13 @@ private fun AiEstimateCard(
             Spacer(modifier = Modifier.width(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "AI price estimate",
+                    text = stringResource(R.string.sell_ai_estimate),
                     style = MaterialTheme.typography.labelMedium,
                     color = OnSurface,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Uses the title, description, category, brand, model and condition you entered.",
+                    text = stringResource(R.string.sell_ai_estimate_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
@@ -1346,7 +1329,7 @@ private fun AiEstimateCard(
 
         estimate?.let { value ->
             Text(
-                text = "${formatMoney(value.low)} - ${formatMoney(value.high)} ${value.currency}",
+                text = stringResource(R.string.sell_estimate_range, formatMoney(value.low), formatMoney(value.high), value.currency),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurface,
                 fontWeight = FontWeight.Bold
@@ -1363,7 +1346,7 @@ private fun AiEstimateCard(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
                 Text(
-                    text = "Use the middle price (${formatMoney((value.low + value.high) / 2)})",
+                    text = stringResource(R.string.sell_use_middle, formatMoney((value.low + value.high) / 2)),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1383,10 +1366,10 @@ private fun AiEstimateCard(
                     color = OnPrimary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Estimating...", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.sell_estimating), style = MaterialTheme.typography.labelLarge)
             } else {
                 Text(
-                    text = if (estimate == null) "Calculate a fair price" else "Recalculate",
+                    text = stringResource(if (estimate == null) R.string.sell_calculate else R.string.sell_recalculate),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -1485,7 +1468,7 @@ private fun PublishBar(
         ) {
             Column {
                 Text(
-                    text = "Total",
+                    text = stringResource(R.string.orders_total),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
@@ -1526,9 +1509,9 @@ private fun PublishBar(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             when {
-                                relisting -> "Putting back on sale..."
-                                editing -> "Saving..."
-                                else -> "Publishing..."
+                                relisting -> stringResource(R.string.sell_relisting)
+                                editing -> stringResource(R.string.reviews_saving)
+                                else -> stringResource(R.string.sell_publishing)
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -1541,7 +1524,7 @@ private fun PublishBar(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            if (editing && !relisting) "Changes saved!" else "Live on Marketplace!",
+                            stringResource(if (editing && !relisting) R.string.sell_changes_saved else R.string.sell_live),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -1554,9 +1537,9 @@ private fun PublishBar(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             when {
-                                relisting -> "Put back on sale"
-                                editing -> "Save changes"
-                                else -> "Publish Community Listing"
+                                relisting -> stringResource(R.string.listings_relist)
+                                editing -> stringResource(R.string.sell_save_changes)
+                                else -> stringResource(R.string.sell_publish)
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -1650,7 +1633,7 @@ private fun sanitizeMoney(raw: String): String {
 // ---------- steps ----------
 
 private const val LAST_STEP = 3
-private val STEP_TITLES = listOf("Photos", "What it is", "Condition", "Price & delivery")
+private val STEP_TITLES = listOf(R.string.sell_step_photos, R.string.sell_step_what, R.string.sell_step_condition, R.string.sell_step_price)
 
 /** "Step 2 of 4 · What it is" and a bar that fills step by step. */
 @Composable
@@ -1660,7 +1643,7 @@ private fun StepProgress(step: Int) {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            text = "Step ${step + 1} of ${STEP_TITLES.size} · ${STEP_TITLES[step]}",
+            text = stringResource(R.string.sell_step_of, step + 1, STEP_TITLES.size, stringResource(STEP_TITLES[step])),
             style = MaterialTheme.typography.labelLarge,
             color = Primary,
             fontWeight = FontWeight.SemiBold
@@ -1694,14 +1677,14 @@ private fun StepNavigationBar(step: Int, onBack: () -> Unit, onNext: () -> Unit)
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (step > 0) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Back") }
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_back)) }
             }
             Button(
                 onClick = onNext,
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (step == LAST_STEP - 1) "Continue to price" else "Continue")
+                Text(stringResource(if (step == LAST_STEP - 1) R.string.sell_continue_price else R.string.sell_continue))
             }
         }
     }

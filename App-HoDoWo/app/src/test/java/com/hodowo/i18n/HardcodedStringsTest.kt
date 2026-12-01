@@ -79,7 +79,23 @@ class HardcodedStringsTest {
             "ui/components/AppNavigation.kt",
             "ui/components/AppTopBar.kt",
             "ui/components/ProfileAvatar.kt",
-            "ui/components/SpeechToTextHelper.kt"
+            "ui/components/SpeechToTextHelper.kt",
+            // #232 marketplace and community
+            "ui/MarketplaceHomeScreen.kt",
+            "ui/ProductSearchScreen.kt",
+            "ui/ProductDetailScreen.kt",
+            "ui/ProductReviewsSection.kt",
+            "ui/ProductForumSection.kt",
+            "ui/SponsoredPartnersScreen.kt",
+            "ui/MarketTexts.kt",
+            "ui/MarketLabels.kt",
+            "ui/CartScreen.kt",
+            "ui/OrdersScreens.kt",
+            "ui/SellFormScreen.kt",
+            "ui/MyListingsScreen.kt",
+            "ui/MessagesScreen.kt",
+            "ui/PublicProfileScreen.kt",
+            "ui/Formats.kt"
         )
 
         /** A literal with at least two letters in a row: a word, not a symbol or a template. */

@@ -28,7 +28,8 @@ import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.ProfileAvatar
 import com.hodowo.viewmodel.MarketplaceViewModel
-import java.util.Locale
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Public Profile screen for a community seller (#250).
@@ -45,7 +46,8 @@ fun PublicProfileScreen(
     onChatWithSeller: (String) -> Unit = {},
     onOpenProduct: (MarketplaceProduct) -> Unit = {}
 ) {
-    val displaySubtitle = sellerRating?.let { "Community Seller · $it★" } ?: "Community Seller"
+    val displaySubtitle = sellerRating?.let { stringResource(R.string.profile_public_community_seller_rating, it.toString()) }
+        ?: stringResource(R.string.profile_public_community_seller)
     val allMarketProducts = marketplaceViewModel?.products?.collectAsState()?.value ?: emptyList()
 
     // Strictly match products that belong to sellerName
@@ -60,10 +62,10 @@ fun PublicProfileScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                subtitle = "SELLER PROFILE",
+                subtitle = stringResource(R.string.profile_public_section),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
             )
@@ -113,7 +115,7 @@ fun PublicProfileScreen(
                                 Spacer(Modifier.height(6.dp))
                                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                                     Text(
-                                        text = "Verified Community Member",
+                                        text = stringResource(R.string.profile_public_verified),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
@@ -132,7 +134,7 @@ fun PublicProfileScreen(
                         ) {
                             Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Chat with $sellerName", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.market_chat_with, sellerName), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -140,12 +142,12 @@ fun PublicProfileScreen(
                 // 2. STRICTLY LISTINGS POSTED BY SELLER
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Listings by $sellerName",
+                        text = stringResource(R.string.profile_public_listings_by, sellerName),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Active second-hand offerings from this seller",
+                        text = stringResource(R.string.profile_public_listings_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -164,7 +166,7 @@ fun PublicProfileScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("No active listings found for $sellerName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.profile_public_no_listings, sellerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     } else {
@@ -246,7 +248,7 @@ private fun RealProductListingCard(
                 )
 
                 Text(
-                    text = "$" + String.format(Locale.US, "%.2f", product.price),
+                    text = euroText(product.price),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

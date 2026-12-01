@@ -16,6 +16,8 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.text.NumberFormat
+import java.util.Currency
 
 /** One line of the cart, as computed by the backend (Backend#42). */
 data class CartLine(
@@ -362,10 +364,32 @@ fun formatPriceCents(cents: Int, currency: String): String {
     val amount = String.format(Locale.US, "%.2f", cents / 100.0)
     return if (currency.equals("eur", ignoreCase = true)) "€$amount" else "$amount ${currency.uppercase(Locale.US)}"
 }
+
+/**
+ * [cents] as money written the way [locale] writes it (#236): "€24.90" in English,
+ * "24,90 €" in Italian and Spanish. An unknown currency code falls back to [formatPriceCents].
+ */
+fun formatPriceCents(cents: Int, currency: String, locale: Locale): String = try {
+    NumberFormat.getCurrencyInstance(locale)
+        .apply { this.currency = Currency.getInstance(currency.uppercase(Locale.ROOT)) }
+        .format(cents / 100.0)
+} catch (_: IllegalArgumentException) {
+    formatPriceCents(cents, currency)
+}
+
+/** A price in euros (as the marketplace sends it) written for [locale]: "€249", "€24.90", "249 €". */
+fun formatEuros(value: Double, locale: Locale): String {
+    val format = NumberFormat.getCurrencyInstance(locale).apply { currency = Currency.getInstance("EUR") }
+    if (value % 1.0 == 0.0) format.maximumFractionDigits = 0
+    return format.format(value)
+}
 /** "Wed 11 Nov – Fri 13 Nov", or one day when both dates are the same; "" if the dates are invalid. */
-fun formatDeliveryWindow(window: DeliveryWindow): String {
+fun formatDeliveryWindow(window: DeliveryWindow): String = formatDeliveryWindow(window, Locale.ENGLISH)
+
+/** [formatDeliveryWindow] with day and month names of [locale] ("mer 11 nov – ven 13 nov"). */
+fun formatDeliveryWindow(window: DeliveryWindow, locale: Locale): String {
     val parser = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-    val printer = java.text.SimpleDateFormat("EEE d MMM", Locale.ENGLISH)
+    val printer = java.text.SimpleDateFormat("EEE d MMM", locale)
     return try {
         val from = printer.format(parser.parse(window.from)!!)
         val to = printer.format(parser.parse(window.to)!!)

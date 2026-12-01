@@ -79,15 +79,12 @@ import com.hodowo.data.CartGroup
 import com.hodowo.data.CartLine
 import com.hodowo.data.CartSummary
 import com.hodowo.data.CheckoutSession
-import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.data.DeliveryOption
 import com.hodowo.data.PAYMENT_CARD
 import com.hodowo.data.PAYMENT_GOOGLE_PAY
 import com.hodowo.data.PAYMENT_KLARNA
 import com.hodowo.data.SELLER_COMMUNITY
-import com.hodowo.data.formatDeliveryWindow
-import com.hodowo.data.formatPriceCents
 import com.hodowo.ui.theme.Error
 import com.hodowo.ui.theme.ErrorContainer
 import com.hodowo.ui.theme.OnErrorContainer
@@ -114,6 +111,11 @@ import com.stripe.android.PaymentConfiguration
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetResult
 import com.stripe.android.paymentsheet.PaymentSheetResultCallback
+import com.hodowo.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.annotation.StringRes
 
 /**
  * "Shopping Cart & Checkout" screen (#142, #143), following the Stitch design: the cart split
@@ -137,6 +139,7 @@ fun CartScreen(
     onOrderPlaced: ((CheckoutSession) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val state by viewModel.uiState.collectAsState()
     val checkout by checkoutViewModel.uiState.collectAsState()
 
@@ -165,7 +168,7 @@ fun CartScreen(
     }
     LaunchedEffect(checkout.message) {
         checkout.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_LONG).show()
             checkoutViewModel.consumeMessage()
         }
     }
@@ -185,7 +188,7 @@ fun CartScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.message) {
         state.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getMarketText(it), Toast.LENGTH_SHORT).show()
             viewModel.consumeMessage()
         }
     }
@@ -200,16 +203,16 @@ fun CartScreen(
 
                 state.error != null && state.cart.items.isEmpty() ->
                     CartMessage(
-                        text = state.error ?: "",
-                        buttonLabel = "Retry",
+                        text = marketText(state.error.orEmpty()),
+                        buttonLabel = stringResource(R.string.common_retry),
                         onClick = { viewModel.load() },
                         modifier = Modifier.align(Alignment.Center)
                     )
 
                 state.cart.items.isEmpty() ->
                     CartMessage(
-                        text = "Your cart is empty",
-                        buttonLabel = "Browse the marketplace",
+                        text = stringResource(R.string.cart_empty),
+                        buttonLabel = stringResource(R.string.cart_browse),
                         onClick = onBrowse,
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -326,10 +329,10 @@ private fun CartTopBar(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back", tint = OnSurface)
+                Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back), tint = OnSurface)
             }
             Text(
-                text = "Shopping Cart & Checkout",
+                text = stringResource(R.string.cart_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurface,
                 maxLines = 1,
@@ -358,7 +361,7 @@ private fun CartMetaRow(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (itemCount == 1) "Item in Cart" else "Items in Cart",
+                text = pluralStringResource(R.plurals.cart_items_label, itemCount),
                 style = MaterialTheme.typography.titleSmall,
                 color = OnSurface,
                 modifier = Modifier.weight(1f)
@@ -372,7 +375,7 @@ private fun CartMetaRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(imageVector = Icons.Default.DeleteSweep, contentDescription = null, tint = Error, modifier = Modifier.size(16.dp))
-                Text(text = "Empty Cart", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Error)
+                Text(text = stringResource(R.string.cart_empty_cart), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Error)
             }
         }
         Row(
@@ -383,7 +386,7 @@ private fun CartMetaRow(
         ) {
             Checkbox(checked = allSelected, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Primary),
                 modifier = Modifier.padding(4.dp))
-            Text(text = "Select all", style = MaterialTheme.typography.labelLarge, color = OnSurface)
+            Text(text = stringResource(R.string.cart_select_all), style = MaterialTheme.typography.labelLarge, color = OnSurface)
         }
     }
 }
@@ -402,7 +405,7 @@ private fun GroupHeader(group: CartGroup) {
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (community) "Community Seller" else "Official Partner Shipment",
+                text = stringResource(if (community) R.string.cart_community_seller else R.string.cart_partner_shipment),
                 style = MaterialTheme.typography.titleSmall,
                 color = OnSurface,
                 modifier = Modifier.weight(1f)
@@ -427,7 +430,7 @@ private fun GroupHeader(group: CartGroup) {
                         color = OnSecondaryContainer
                     )
                 }
-                Text(text = "Seller: ${group.sellerName}", style = MaterialTheme.typography.labelMedium, color = OnSurface)
+                Text(text = stringResource(R.string.cart_seller, group.sellerName), style = MaterialTheme.typography.labelMedium, color = OnSurface)
             }
         }
     }
@@ -475,7 +478,7 @@ private fun UnavailableBanner() {
     ) {
         Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = OnErrorContainer)
         Text(
-            text = "These items are no longer available and will not be bought. You can remove them.",
+            text = stringResource(R.string.cart_unavailable_banner),
             style = MaterialTheme.typography.bodyMedium,
             color = OnErrorContainer
         )
@@ -493,11 +496,14 @@ private fun CartLineCard(
     onRemove: () -> Unit,
     onOpen: () -> Unit = {}
 ) {
-    val badge = when (line.productType) {
-        "used" -> "USED"
-        "part" -> "PART"
-        else -> "NEW"
-    }
+    val isUsed = line.productType == "used"
+    val badge = stringResource(
+        when (line.productType) {
+            "used" -> R.string.cart_badge_used
+            "part" -> R.string.cart_badge_part
+            else -> R.string.cart_badge_new
+        }
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -518,7 +524,7 @@ private fun CartLineCard(
                 modifier = Modifier
                     .weight(1f)
                     .alpha(if (line.selected || !line.available) 1f else 0.6f)
-                    .clickable(onClickLabel = "Open product", onClick = onOpen),
+                    .clickable(onClickLabel = stringResource(R.string.partners_open_product), onClick = onOpen),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
@@ -534,7 +540,7 @@ private fun CartLineCard(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (badge == "USED") Secondary else Primary,
+                        color = if (isUsed) Secondary else Primary,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(4.dp)
@@ -545,7 +551,7 @@ private fun CartLineCard(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
-                            text = line.title.ifBlank { "Product" },
+                            text = line.title.ifBlank { stringResource(R.string.cart_product) },
                             style = MaterialTheme.typography.titleSmall,
                             color = OnSurface,
                             maxLines = 2,
@@ -553,7 +559,7 @@ private fun CartLineCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = onRemove, enabled = !isUpdating, modifier = Modifier.size(28.dp)) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = "Remove item", tint = OnSurfaceVariant,
+                            Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.cart_remove_item), tint = OnSurfaceVariant,
                                 modifier = Modifier.size(18.dp))
                         }
                     }
@@ -582,9 +588,9 @@ private fun CartLineCard(
 private fun LinePrice(line: CartLine, currency: String, modifier: Modifier = Modifier) {
     val linePrice = line.priceCents
     if (!line.available || linePrice == null) {
-        Text(text = "Not available", style = MaterialTheme.typography.titleSmall, color = Error, modifier = modifier)
+        Text(text = stringResource(R.string.cart_not_available), style = MaterialTheme.typography.titleSmall, color = Error, modifier = modifier)
     } else {
-        Text(text = formatPriceCents(linePrice, currency), style = MaterialTheme.typography.titleMedium, color = OnSurface,
+        Text(text = priceText(linePrice, currency), style = MaterialTheme.typography.titleMedium, color = OnSurface,
             modifier = modifier)
     }
 }
@@ -595,11 +601,11 @@ private fun LineNotes(line: CartLine, currency: String) {
     val unitPrice = line.unitPriceCents
     val addedPrice = line.addedPriceCents
     val note = when {
-        !line.available -> line.unavailableReason?.replaceFirstChar { it.uppercase() } ?: "This item cannot be bought"
+        !line.available -> line.unavailableReason?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.cart_cannot_buy)
         line.offerId != null && line.listPriceCents != null ->
-            "Your offer was accepted (listed at ${formatPriceCents(line.listPriceCents, currency)})"
-        line.priceChanged && addedPrice != null -> "Price changed: it was ${formatPriceCents(addedPrice, currency)}"
-        line.quantity > 1 && unitPrice != null -> "${line.quantity} × ${formatPriceCents(unitPrice, currency)}"
+            stringResource(R.string.cart_offer_accepted, priceText(line.listPriceCents, currency))
+        line.priceChanged && addedPrice != null -> stringResource(R.string.cart_price_changed, priceText(addedPrice, currency))
+        line.quantity > 1 && unitPrice != null -> stringResource(R.string.cart_unit_price, line.quantity, priceText(unitPrice, currency))
         else -> null
     }
     if (note != null) {
@@ -613,7 +619,7 @@ private fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () 
         modifier = Modifier.background(SurfaceContainerLow, RoundedCornerShape(8.dp)).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        StepperButton(icon = Icons.Default.Remove, description = "Decrease quantity", enabled = true, onClick = onDecrease)
+        StepperButton(icon = Icons.Default.Remove, description = stringResource(R.string.cart_decrease), enabled = true, onClick = onDecrease)
         Text(
             text = "$quantity",
             style = MaterialTheme.typography.labelMedium,
@@ -622,7 +628,7 @@ private fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () 
             textAlign = TextAlign.Center,
             modifier = Modifier.width(24.dp)
         )
-        StepperButton(icon = Icons.Default.Add, description = "Increase quantity", enabled = canIncrease, onClick = onIncrease)
+        StepperButton(icon = Icons.Default.Add, description = stringResource(R.string.cart_increase), enabled = canIncrease, onClick = onIncrease)
     }
 }
 
@@ -650,10 +656,10 @@ private fun DeliveryCard(group: CartGroup, currency: String, enabled: Boolean, o
         modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(text = "Delivery", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = OnSurface)
+        Text(text = stringResource(R.string.cart_delivery), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = OnSurface)
         if (group.selectedCount == 0) {
             Text(
-                text = "Tick an item to buy from ${group.sellerName}",
+                text = stringResource(R.string.cart_tick_to_buy, group.sellerName),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnSurfaceVariant
             )
@@ -686,9 +692,12 @@ private fun DeliveryRow(
         "pickup" -> Icons.Default.PinDrop
         else -> Icons.Default.LocalShipping
     }
-    val detail = option.delivery?.let { "Estimated delivery: ${formatDeliveryWindow(it)}" }
-        ?: if (pickupArea != null && selected) "Pickup area $pickupArea · arrange it with the seller after paying"
-        else "Arrange the pickup with the seller after paying"
+    val detail = option.delivery?.let { stringResource(R.string.cart_estimated_delivery, deliveryWindowText(it)) }
+        ?: if (pickupArea != null && selected) {
+            stringResource(R.string.cart_pickup_area, pickupArea)
+        } else {
+            stringResource(R.string.cart_pickup_arrange)
+        }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -703,11 +712,11 @@ private fun DeliveryRow(
         Icon(imageVector = icon, contentDescription = null, tint = if (selected) Primary else OnSurfaceVariant, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = option.label, style = MaterialTheme.typography.labelLarge, color = OnSurface)
+            Text(text = deliveryMethodLabel(option.method, option.label), style = MaterialTheme.typography.labelLarge, color = OnSurface)
             Text(text = detail, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
         }
         Text(
-            text = if (option.priceCents == 0) "FREE" else formatPriceCents(option.priceCents, currency),
+            text = if (option.priceCents == 0) stringResource(R.string.cart_free) else priceText(option.priceCents, currency),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = if (option.priceCents == 0) Primary else OnSurface
@@ -727,28 +736,28 @@ private fun OrderSummary(summary: CartSummary, currency: String) {
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = "Order Summary", style = MaterialTheme.typography.titleSmall, color = OnSurface)
+            Text(text = stringResource(R.string.cart_order_summary), style = MaterialTheme.typography.titleSmall, color = OnSurface)
             SummaryRow(
-                label = if (count == 1) "Subtotal (1 item)" else "Subtotal ($count items)",
-                value = formatPriceCents(summary.subtotalCents, currency)
+                label = pluralStringResource(R.plurals.cart_subtotal, count, count),
+                value = priceText(summary.subtotalCents, currency)
             )
             SummaryRow(
-                label = "Shipping",
-                value = if (summary.shippingCents == 0) "FREE" else formatPriceCents(summary.shippingCents, currency),
+                label = stringResource(R.string.cart_shipping),
+                value = if (summary.shippingCents == 0) stringResource(R.string.cart_free) else priceText(summary.shippingCents, currency),
                 highlight = summary.shippingCents == 0
             )
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(SurfaceContainerHigh))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Total Amount", style = MaterialTheme.typography.titleMedium, color = OnSurface)
+                    Text(text = stringResource(R.string.cart_total), style = MaterialTheme.typography.titleMedium, color = OnSurface)
                     Text(
-                        text = "VAT included (${formatPriceCents(summary.vatIncludedCents, currency)})",
+                        text = stringResource(R.string.cart_vat_included, priceText(summary.vatIncludedCents, currency)),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )
                 }
                 Text(
-                    text = formatPriceCents(summary.totalCents, currency),
+                    text = priceText(summary.totalCents, currency),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = Primary
@@ -767,18 +776,27 @@ private fun SummaryRow(label: String, value: String, highlight: Boolean = false)
     }
 }
 
-private data class PaymentChoice(val title: String, val detail: String, val icon: ImageVector)
+/** Name of a delivery method in the app language; a method the app does not know keeps the server's label. */
+@Composable
+private fun deliveryMethodLabel(method: String, serverLabel: String): String = when (method) {
+    "pickup" -> stringResource(R.string.orders_method_pickup)
+    "express" -> stringResource(R.string.orders_method_express)
+    "standard" -> stringResource(R.string.orders_method_standard)
+    else -> serverLabel
+}
+
+private data class PaymentChoice(@StringRes val title: Int, @StringRes val detail: Int, val icon: ImageVector)
 
 private val PAYMENT_CHOICES = mapOf(
-    PAYMENT_CARD to PaymentChoice("Credit / Debit Card", "Visa, Mastercard and other cards", Icons.Default.CreditCard),
-    PAYMENT_GOOGLE_PAY to PaymentChoice("Google Pay", "Pay with a card saved in your Google account", Icons.Default.Contactless),
-    PAYMENT_KLARNA to PaymentChoice("Klarna", "Pay later or in instalments, if eligible", Icons.Default.Payments)
+    PAYMENT_CARD to PaymentChoice(R.string.cart_pay_card, R.string.cart_pay_card_detail, Icons.Default.CreditCard),
+    PAYMENT_GOOGLE_PAY to PaymentChoice(R.string.cart_pay_google, R.string.cart_pay_google_detail, Icons.Default.Contactless),
+    PAYMENT_KLARNA to PaymentChoice(R.string.cart_pay_klarna, R.string.cart_pay_klarna_detail, Icons.Default.Payments)
 )
 
 @Composable
 private fun PaymentMethods(methods: List<String>, chosen: String, onChoose: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(text = "Select Payment Method", style = MaterialTheme.typography.titleSmall, color = OnSurface)
+        Text(text = stringResource(R.string.cart_select_payment), style = MaterialTheme.typography.titleSmall, color = OnSurface)
         methods.mapNotNull { method -> PAYMENT_CHOICES[method]?.let { method to it } }.forEach { (method, choice) ->
             val selected = method == chosen
             Card(
@@ -798,14 +816,14 @@ private fun PaymentMethods(methods: List<String>, chosen: String, onChoose: (Str
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = choice.title, style = MaterialTheme.typography.titleSmall, color = OnSurface)
-                        Text(text = choice.detail, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                        Text(text = stringResource(choice.title), style = MaterialTheme.typography.titleSmall, color = OnSurface)
+                        Text(text = stringResource(choice.detail), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
                     }
                     RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Primary))
                 }
             }
         }
-        Pill(text = "Test mode: no real money is taken", background = SecondaryFixed, color = OnSurface)
+        Pill(text = stringResource(R.string.cart_test_mode_note), background = SecondaryFixed, color = OnSurface)
     }
 }
 
@@ -827,12 +845,12 @@ private fun CheckoutBar(
                 Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = Primary, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Secure payment with Stripe",
+                    text = stringResource(R.string.cart_secure_stripe),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                Text(text = "Test mode", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Primary)
+                Text(text = stringResource(R.string.cart_test_mode), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Primary)
             }
             Button(
                 onClick = onCheckout,
@@ -845,14 +863,14 @@ private fun CheckoutBar(
                     isPreparing -> {
                         CircularProgressIndicator(color = OnPrimary, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Securing payment…", style = MaterialTheme.typography.labelLarge)
+                        Text(text = stringResource(R.string.cart_securing), style = MaterialTheme.typography.labelLarge)
                     }
-                    summary.selectedItemCount == 0 -> Text(text = "Select items to buy", style = MaterialTheme.typography.labelLarge)
+                    summary.selectedItemCount == 0 -> Text(text = stringResource(R.string.cart_select_items), style = MaterialTheme.typography.labelLarge)
                     else -> {
                         Icon(imageVector = Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Place Order • ${formatPriceCents(summary.totalCents, currency)}",
+                            text = stringResource(R.string.cart_place_order, priceText(summary.totalCents, currency)),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -869,34 +887,30 @@ private fun OrderPlacedDialog(order: CheckoutSession, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(imageVector = Icons.Default.VerifiedUser, contentDescription = null, tint = Primary) },
-        title = { Text(text = "Order placed", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(text = stringResource(R.string.cart_order_placed), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Total paid: ${formatPriceCents(order.totalCents, order.currency)}" +
-                            if (orders > 1) " ($orders orders, one per seller)" else "",
+                    text = stringResource(R.string.cart_total_paid, priceText(order.totalCents, order.currency)).let { paid ->
+                        if (orders > 1) pluralStringResource(R.plurals.cart_orders_per_seller, orders, paid, orders) else paid
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (order.shippingCents > 0) {
                     Text(
-                        text = "Including ${formatPriceCents(order.shippingCents, order.currency)} of shipping",
+                        text = stringResource(R.string.cart_including_shipping, priceText(order.shippingCents, order.currency)),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )
                 }
                 Text(
-                    text = if (order.simulated) {
-                        "Test purchase recorded without payment: the server has no Stripe keys."
-                    } else {
-                        "Paid in Stripe test mode: no real money was taken. Shipping is simulated."
-                    },
+                    text = stringResource(if (order.simulated) R.string.cart_simulated else R.string.cart_test_paid),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
-        modifier = Modifier.windowColourVisionFilter()
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_ok)) } }
     )
 }
 
