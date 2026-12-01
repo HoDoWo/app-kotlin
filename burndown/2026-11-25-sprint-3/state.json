@@ -24,16 +24,16 @@
   "title": "Speech To Text"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q_Q": {
-  "c": 0.0,
+  "c": 5.0,
   "done": false,
   "issue": 20,
   "title": "Support us / donations"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q_4": {
-  "c": 0.0,
+  "c": 6.0,
   "done": false,
   "issue": 22,
-  "title": "Model efficiency and consumption"
+  "title": "Appliance efficiency and consumption data"
  },
  "PVTI_lADOFCkyKM4Bl88jzhGCk0M": {
   "c": 6.0,
@@ -108,14 +108,14 @@
   "title": "Font scaling audit and fixes: Market, Cart, Checkout, Profile, Forum and Messages"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4huA": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 219,
   "title": "Colour-vision filter engine applied across the app"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4h2o": {
-  "c": 1.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 220,
   "title": "Protanopia (red/green) colour filter"
  },
@@ -186,8 +186,8 @@
   "title": "Extract strings: Home, Chat, Camera, Manuals and Guides"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4jvk": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 232,
   "title": "Extract strings: Market, Product, Cart, Checkout, Listings, Forum and Messages"
  },
@@ -276,8 +276,8 @@
   "title": "Partner dashboard: company profile, sponsored products and performance"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mk0": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 6,
   "title": "Web CI/CD: Vercel deployment, preview environments and domain"
  },
@@ -286,5 +286,47 @@
   "done": false,
   "issue": 7,
   "title": "Bootstrap Web repository: initial commit, write access and Sprint 3 milestone"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgioY": {
+  "c": 2.0,
+  "done": false,
+  "issue": 276,
+  "title": "Upgrade Espresso and androidx.test so device tests run on API 35+"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgi2I": {
+  "c": 6.0,
+  "done": false,
+  "issue": 94,
+  "title": "Partner accounts API: profile, approval status and partner roles"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgjCo": {
+  "c": 2.5,
+  "done": false,
+  "issue": 95,
+  "title": "Audit log for partner and admin actions"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgjRc": {
+  "c": 6.0,
+  "done": false,
+  "issue": 96,
+  "title": "Sponsored campaigns API: date ranges, budgets and ranking by active campaigns"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgjiI": {
+  "c": 5.0,
+  "done": false,
+  "issue": 97,
+  "title": "Sponsored performance statistics: event ingestion, daily aggregation and partner stats API"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgjwc": {
+  "c": 3.0,
+  "done": false,
+  "issue": 275,
+  "title": "Sponsored product impression and click events"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgkP4": {
+  "c": 3.0,
+  "done": false,
+  "issue": 277,
+  "title": "OWASP ZAP security scan of the Sprint 3 endpoints"
  }
 }

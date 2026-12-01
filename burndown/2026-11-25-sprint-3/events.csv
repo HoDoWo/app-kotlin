@@ -53,3 +53,16 @@ timestamp,issue,title,type,delta_hours
 2026-11-27T14:30:21+00:00,235,In-app language selector with per-app locale and persistence,completed,-3.0
 2026-11-29T20:03:09+00:00,216,"Font size control: slider, presets, live preview and reset",completed,-2.0
 2026-11-30T18:38:56+00:00,231,"Extract strings: Home, Chat, Camera, Manuals and Guides",completed,-4.0
+2026-12-01T18:17:20+00:00,20,Support us / donations,estimation,5.0
+2026-12-01T18:16:59+00:00,22,Appliance efficiency and consumption data,estimation,6.0
+2026-12-01T17:52:46+00:00,219,Colour-vision filter engine applied across the app,completed,-4.0
+2026-12-01T18:48:24+00:00,220,Protanopia (red/green) colour filter,completed,-1.5
+2026-12-01T18:15:44+00:00,232,"Extract strings: Market, Product, Cart, Checkout, Listings, Forum and Messages",completed,-4.0
+2026-12-01T19:16:44+00:00,6,"Web CI/CD: Vercel deployment, preview environments and domain",completed,-4.0
+2026-12-01T18:15:56+00:00,276,Upgrade Espresso and androidx.test so device tests run on API 35+,added,2.0
+2026-12-01T18:16:07+00:00,94,"Partner accounts API: profile, approval status and partner roles",added,6.0
+2026-12-01T18:16:18+00:00,95,Audit log for partner and admin actions,added,2.5
+2026-12-01T18:16:31+00:00,96,"Sponsored campaigns API: date ranges, budgets and ranking by active campaigns",added,6.0
+2026-12-01T18:16:41+00:00,97,"Sponsored performance statistics: event ingestion, daily aggregation and partner stats API",added,5.0
+2026-12-01T18:16:50+00:00,275,Sponsored product impression and click events,added,3.0
+2026-12-01T18:17:10+00:00,277,OWASP ZAP security scan of the Sprint 3 endpoints,added,3.0
