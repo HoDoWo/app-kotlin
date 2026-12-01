@@ -84,6 +84,8 @@ import com.hodowo.viewmodel.ScanLabel
 import com.hodowo.viewmodel.ScanStatus
 import kotlinx.coroutines.delay
 import java.util.Locale
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.automirrored.filled.List
 
 private const val STEP_TEXT_MAX_HEIGHT_DP = 140
 private const val PERF_REFRESH_MS = 1000L
@@ -112,7 +114,7 @@ internal class ArPanelActions(
 private class PanelAction(val label: String, val enabled: Boolean = true, val icon: ImageVector? = null, val onClick: () -> Unit)
 
 @Composable
-internal fun ArTopBar(onClose: () -> Unit) {
+internal fun ArTopBar(onClose: () -> Unit, onOpenMenu: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,6 +139,91 @@ internal fun ArTopBar(onClose: () -> Unit) {
                 .padding(horizontal = 8.dp, vertical = 2.dp)
                 .semantics { heading() }
         )
+        Spacer(modifier = Modifier.weight(1f))
+        // Every control and option of the screen, in a popup: the panel shows one thing at a time.
+        if (onOpenMenu != null) {
+            IconButton(
+                onClick = onOpenMenu,
+                colors = IconButtonDefaults.iconButtonColors(containerColor = OverlayScrim)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.ar_menu), tint = OnOverlay)
+            }
+        }
+    }
+}
+
+/** True when the top menu has something to show: the scanned controls or other actions. */
+@Composable
+internal fun arMenuHasContent(state: ArGuideUiState, actions: ArPanelActions): Boolean =
+    (state.scanMode && state.scanDevice != null) || panelActions(state, actions).second.isNotEmpty()
+
+/**
+ * The popup of the top button: the device and every scanned control, then the other
+ * actions of the screen. Picking a control shows only its explanation in the panel.
+ * It fits in portrait and landscape: at most [maxWidth] wide and scrollable.
+ */
+@Composable
+internal fun ArMenu(
+    state: ArGuideUiState,
+    actions: ArPanelActions,
+    maxWidth: Dp,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val secondary = panelActions(state, actions).second
+    val closeLabel = stringResource(R.string.ar_close_menu)
+    Box(
+        modifier = modifier
+            .background(OverlayScrim)
+            .clickable(onClickLabel = closeLabel, onClick = onDismiss)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 56.dp, start = 12.dp, end = 12.dp, bottom = 12.dp)
+                .widthIn(max = maxWidth)
+                // Taps inside the card do not close the menu.
+                .clickable(enabled = false, onClick = {})
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.ar_menu_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = closeLabel)
+                    }
+                }
+                if (state.scanMode && state.scanDevice != null) {
+                    ScanList(state) { index ->
+                        actions.onSelectScan(index)
+                        onDismiss()
+                    }
+                }
+                secondary.forEach { action ->
+                    SecondaryAction(PanelAction(action.label, action.enabled, action.icon) {
+                        onDismiss()
+                        action.onClick()
+                    })
+                }
+            }
+        }
     }
 }
 
@@ -152,34 +239,49 @@ internal fun ArBottomPanel(
     maxHeight: Dp,
     modifier: Modifier,
     actions: ArPanelActions,
-    arQuota: AiQuota? = null
+    arQuota: AiQuota? = null,
+    /** Landscape: the panel sits on the side with every corner rounded. */
+    floating: Boolean = false
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
-    val (primary, secondary) = panelActions(state, actions)
+    // A number tapped on the device always shows its explanation, also with the panel lowered.
+    LaunchedEffect(state.selectedScan) { if (state.selectedScan != null) expanded = true }
+    // The other actions live in the top menu (ArMenu); the panel keeps the main one.
+    val primary = panelActions(state, actions).first
     val retryAt = state.rateLimitedUntilMillis
     val secondsLeft = rememberSecondsLeft(retryAt)
     Surface(
         modifier = modifier
-            .fillMaxWidth()
             .heightIn(max = maxHeight)
             .animateContentSize(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = if (floating) RoundedCornerShape(20.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
     ) {
         Column(
             modifier = Modifier
                 .navigationBarsPadding()
+                // Low screens (landscape, large text): the whole panel scrolls instead of being cut.
+                .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SheetHandle(expanded = expanded, onExpandedChange = { expanded = it })
-            Text(
-                text = state.message.text(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-            )
+            // Scan: the tapped control comes first, the status (device, controls found, tips) last.
+            val scanned = state.scanMode && state.scanDevice != null
+            val status: @Composable () -> Unit = {
+                Text(
+                    text = state.message.text(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+            if (scanned) {
+                AnimatedVisibility(visible = expanded) { SelectedControl(state, actions.onSelectScan) }
+            } else {
+                status()
+            }
             // Remaining AI allowance and, after a 429, the refresh countdown.
             AiQuotaChip(
                 quota = arQuota,
@@ -196,14 +298,11 @@ internal fun ArBottomPanel(
             // Guide navigation stays visible when the panel is lowered: it is what the user does most.
             if (state.currentStep != null) StepNavigation(state, actions)
             primary?.let { PrimaryAction(it) }
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (state.scanMode && state.scanDevice != null) ScanList(state, actions.onSelectScan)
-                    state.currentStep?.let { StepCard(step = it, position = state.stepIndex + 1, total = state.steps.size) }
-                    secondary.forEach { SecondaryAction(it) }
+            if (scanned) status()
+            // The current step of a guide, under its buttons.
+            state.currentStep?.let { step ->
+                AnimatedVisibility(visible = expanded) {
+                    StepCard(step = step, position = state.stepIndex + 1, total = state.steps.size)
                 }
             }
         }
@@ -360,6 +459,64 @@ private fun ScanRow(number: Int, control: ScanLabel, selected: Boolean, onClick:
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The control whose number was tapped on the device: its name and what it does, with a
+ * button to hide it. Nothing selected yet: a hint to tap a number (the full list is in
+ * the top menu).
+ */
+@Composable
+private fun SelectedControl(state: ArGuideUiState, onSelect: (Int) -> Unit) {
+    val index = state.selectedScan
+    val control = index?.let { state.scanLabels.getOrNull(it) }
+    if (index == null || control == null) {
+        if (state.scanLabels.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.ar_tap_number_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
+            NumberBadge(number = index + 1, filled = true, dimmed = !control.placed)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f).padding(top = 2.dp)) {
+                Text(
+                    text = control.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() }
+                )
+                if (control.description.isNotBlank()) {
+                    Text(
+                        text = control.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (!control.placed) {
+                    Text(
+                        text = stringResource(R.string.ar_not_in_view),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            // Tapping the same number again hides it too (selectScan toggles).
+            IconButton(onClick = { onSelect(index) }) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.ar_hide_control))
             }
         }
     }
