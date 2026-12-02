@@ -144,7 +144,7 @@
   "title": "Colour tint mode with selectable tint and intensity"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4imM": {
-  "c": 2.5,
+  "c": 1.5,
   "done": false,
   "issue": 225,
   "title": "Colour-vision preview screen and accessibility statement"
@@ -192,14 +192,14 @@
   "title": "Extract strings: Market, Product, Cart, Checkout, Listings, Forum and Messages"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4j_c": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 233,
   "title": "Spanish translation (values-es)"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4kK0": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 234,
   "title": "Catalan translation (values-ca)"
  },
@@ -282,8 +282,8 @@
   "title": "Web CI/CD: Vercel deployment, preview environments and domain"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4ozY": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 7,
   "title": "Bootstrap Web repository: initial commit, write access and Sprint 3 milestone"
  },
@@ -294,8 +294,8 @@
   "title": "Upgrade Espresso and androidx.test so device tests run on API 35+"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgi2I": {
-  "c": 6.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 94,
   "title": "Partner accounts API: profile, approval status and partner roles"
  },

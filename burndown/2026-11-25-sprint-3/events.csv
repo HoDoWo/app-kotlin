@@ -66,3 +66,8 @@ timestamp,issue,title,type,delta_hours
 2026-12-01T18:16:41+00:00,97,"Sponsored performance statistics: event ingestion, daily aggregation and partner stats API",added,5.0
 2026-12-01T18:16:50+00:00,275,Sponsored product impression and click events,added,3.0
 2026-12-01T18:17:10+00:00,277,OWASP ZAP security scan of the Sprint 3 endpoints,added,3.0
+2026-12-02T18:07:29+00:00,225,Colour-vision preview screen and accessibility statement,estimation,-1.0
+2026-12-02T12:02:38+00:00,233,Spanish translation (values-es),completed,-4.0
+2026-12-02T12:02:38+00:00,234,Catalan translation (values-ca),completed,-3.0
+2026-12-02T15:30:23+00:00,7,"Bootstrap Web repository: initial commit, write access and Sprint 3 milestone",completed,-2.0
+2026-12-02T15:29:28+00:00,94,"Partner accounts API: profile, approval status and partner roles",completed,-6.0
