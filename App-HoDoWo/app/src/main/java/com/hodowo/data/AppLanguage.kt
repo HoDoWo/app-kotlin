@@ -1,5 +1,7 @@
 package com.hodowo.data
 
+import java.util.Locale
+
 /** The languages the app is translated into (#169); "" means the system language. */
 val SUPPORTED_LANGUAGE_TAGS = listOf("en", "it", "es", "ca")
 
@@ -36,3 +38,13 @@ object AppLanguage {
     /** The language the app shows now, also when chosen in the system settings. */
     fun current(): String = appLanguageTag(locales.get())
 }
+
+/**
+ * The language the app shows, sent to the backend so the AI answers in it (#237): the
+ * language chosen in Settings, else the system language when the app is translated into
+ * it, else English (the app falls back to English too).
+ */
+fun requestLanguage(
+    chosen: String = runCatching { AppLanguage.current() }.getOrDefault(""),
+    system: Locale = Locale.getDefault(),
+): String = chosen.ifEmpty { appLanguageTag(system.toLanguageTag()) }.ifEmpty { "en" }

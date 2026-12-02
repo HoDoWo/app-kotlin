@@ -26,7 +26,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -47,7 +46,8 @@ import java.util.concurrent.TimeUnit
  * @param loadImage reads and compresses the photo at the given [Uri] into JPEG bytes.
  * @param tokenProvider returns the Firebase ID token of the signed-in user, or null.
  *   The backend rejects requests without a valid token (HTTP 401).
- * @param language BCP-47 code of the app language, used for the control labels.
+ * @param language BCP-47 code of the app language, read for each request: sent as
+ *   `Accept-Language` so the AI answers in it (#237), and for the control labels.
  */
 class RemoteHoDoWoAiService(
     private val backendUrl: String,
@@ -55,8 +55,12 @@ class RemoteHoDoWoAiService(
     internal val tokenProvider: suspend () -> String? = { null },
     private val httpClient: OkHttpClient = defaultClient(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val language: String = Locale.getDefault().language
+    private val language: () -> String = { requestLanguage() }
 ) : HoDoWoAiService {
+
+    /** [httpClient] that also tells the backend the app language (#237). */
+    private val client: OkHttpClient =
+        httpClient.newBuilder().addInterceptor(AcceptLanguageInterceptor(language)).build()
 
     override suspend fun identifyAppliance(uri: Uri): Appliance {
         val image = loadImage(uri)
@@ -87,7 +91,7 @@ class RemoteHoDoWoAiService(
         val builder = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
             .addFormDataPart("image", "panel.jpg", image.toRequestBody(JPEG))
-            .addFormDataPart("language", language)
+            .addFormDataPart("language", language())
 
         // The identified appliance is sent as context for the vision model.
         appliance?.brand?.let { builder.addFormDataPart("brand", it) }
@@ -173,7 +177,7 @@ class RemoteHoDoWoAiService(
 
     /** Runs the request and returns the raw response body, mapping HTTP errors to IOException. */
     private fun execute(request: Request): String =
-        httpClient.newCall(request).execute().use { response ->
+        client.newCall(request).execute().use { response ->
             // 429 of the AI quota becomes AiQuotaExceededException; the
             // X-AI-Limit-* headers are stored for the chat screen.
             response.trackAiQuota()
@@ -266,7 +270,7 @@ class RemoteHoDoWoAiService(
         }
 
         try {
-            httpClient.newCall(request).execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     // A 429 carries the quota and the Retry-After header.
                     response.trackAiQuota()
@@ -376,7 +380,7 @@ class RemoteHoDoWoAiService(
 
         return withContext(ioDispatcher) {
             try {
-                httpClient.newCall(request).execute().use { response ->
+                client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
                         val body = response.body?.string()
                         if (body != null) {
@@ -408,7 +412,7 @@ class RemoteHoDoWoAiService(
 
         return withContext(ioDispatcher) {
             try {
-                httpClient.newCall(request).execute().use { response ->
+                client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
                         val body = response.body?.string()
                         if (body != null) {

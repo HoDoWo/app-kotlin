@@ -29,7 +29,7 @@ class RemoteHomeApiTest {
             backendUrl = server.url("/").toString(),
             loadImage = { byteArrayOf(1) },
             tokenProvider = { "token-abc" },
-            language = "en"
+            language = { "en" }
         )
     }
 
