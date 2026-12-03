@@ -108,7 +108,7 @@ class AiQuotaTest {
             backendUrl = baseUrl,
             loadImage = { byteArrayOf(1) },
             tokenProvider = { null },
-            language = "en"
+            language = { "en" }
         )
 
         try {
@@ -134,7 +134,7 @@ class AiQuotaTest {
             backendUrl = baseUrl,
             loadImage = { byteArrayOf(1) },
             tokenProvider = { null },
-            language = "en"
+            language = { "en" }
         )
 
         try {

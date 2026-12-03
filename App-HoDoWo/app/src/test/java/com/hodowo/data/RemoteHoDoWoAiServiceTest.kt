@@ -39,7 +39,7 @@ class RemoteHoDoWoAiServiceTest {
             backendUrl = baseUrl,
             loadImage = { byteArrayOf(1, 2, 3, 4) },
             tokenProvider = { "mock-token-123" },
-            language = "en"
+            language = { "en" }
         )
     }
 
