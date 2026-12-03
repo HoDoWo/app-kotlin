@@ -375,7 +375,6 @@
     <string name="sell_section_edit">EDITA L\'ANUNCI</string>
     <string name="sell_section_new">VEN UN ELECTRODOMÈSTIC O RECANVI</string>
     <string name="sell_previous_step">Pas anterior</string>
-    <string name="sell_breakdown">Article %1$s + enviament %2$s</string>
     <string name="sell_post">Publica al marketplace</string>
     <string name="sell_photos_title">Fotos i material de diagnòstic</string>
     <string name="sell_photos_count">%1$d de %2$d afegides</string>
@@ -422,8 +421,6 @@
     <string name="sell_zip_help">Es mostra com a zona de recollida</string>
     <string name="sell_shipping_title">Enviament per missatgeria nacional</string>
     <string name="sell_shipping_desc">El comprador paga la tarifa del transportista. L\'etiqueta es genera en comprar.</string>
-    <string name="sell_shipping_price">Enviament</string>
-    <string name="sell_shipping_help">S\'afegeix al total</string>
     <string name="sell_handover_required">Tria almenys un mètode de lliurament.</string>
     <string name="sell_ai_estimate">Estimació de preu amb IA</string>
     <string name="sell_ai_estimate_body">Fa servir el títol, la descripció, la categoria, la marca, el model i l\'estat que has introduït.</string>

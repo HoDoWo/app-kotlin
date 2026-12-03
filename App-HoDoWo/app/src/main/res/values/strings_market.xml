@@ -376,7 +376,6 @@
     <string name="sell_section_edit">EDIT LISTING</string>
     <string name="sell_section_new">SELL AN APPLIANCE OR PART</string>
     <string name="sell_previous_step">Previous step</string>
-    <string name="sell_breakdown">Item %1$s + shipping %2$s</string>
     <string name="sell_post">Post to Marketplace</string>
     <string name="sell_photos_title">Photos &amp; Diagnostic Media</string>
     <string name="sell_photos_count">%1$d of %2$d added</string>
@@ -423,8 +422,6 @@
     <string name="sell_zip_help">Shown as the pickup area</string>
     <string name="sell_shipping_title">Nationwide Courier Shipping</string>
     <string name="sell_shipping_desc">Buyer pays calculated carrier rates. A label is generated upon purchase.</string>
-    <string name="sell_shipping_price">Shipping</string>
-    <string name="sell_shipping_help">Added to the total</string>
     <string name="sell_handover_required">Select at least one handover method.</string>
     <string name="sell_ai_estimate">AI price estimate</string>
     <string name="sell_ai_estimate_body">Uses the title, description, category, brand, model and condition you entered.</string>

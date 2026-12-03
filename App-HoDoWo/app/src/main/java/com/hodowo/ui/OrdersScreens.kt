@@ -442,7 +442,7 @@ private fun SellerOrderCard(order: Order, onOpenItem: (OrderItem) -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        methodLabel(order.shippingMethod).uppercase(),
+                        (order.shipment?.carrierName ?: methodLabel(order.shippingMethod)).uppercase(),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Secondary,
@@ -463,6 +463,7 @@ private fun SellerOrderCard(order: Order, onOpenItem: (OrderItem) -> Unit) {
                 }
             }
             order.items.forEach { item -> OrderItemRow(item = item, currency = order.currency, onClick = { onOpenItem(item) }) }
+            order.shipment?.let { TrackingSection(it) }
             if (order.isPickup) {
                 Text(
                     order.pickupZip?.let { stringResource(R.string.orders_arrange_pickup_area, order.sellerName, it) }
@@ -754,7 +755,10 @@ private fun PurchaseCard(purchase: Purchase, onOpenItem: (OrderItem, Order) -> U
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            listOfNotNull(methodLabel(order.shippingMethod), deliveryLabel(order)).joinToString(" · "),
+                            listOfNotNull(
+                                order.shipment?.carrierName ?: methodLabel(order.shippingMethod),
+                                deliveryLabel(order)
+                            ).joinToString(" · "),
                             fontSize = 11.sp,
                             color = OnSurfaceVariant
                         )
@@ -762,6 +766,7 @@ private fun PurchaseCard(purchase: Purchase, onOpenItem: (OrderItem, Order) -> U
                     order.items.forEach { item ->
                         OrderItemRow(item = item, currency = order.currency, onClick = { onOpenItem(item, order) })
                     }
+                    order.shipment?.let { TrackingSection(it) }
                 }
             }
         }

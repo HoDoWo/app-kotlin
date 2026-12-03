@@ -31,6 +31,38 @@ enum class OrderStatus(val label: String) {
     }
 }
 
+/** One step of a test shipment: "label_created", "dropped_off", "in_transit", … at [at] (ms). */
+data class TrackingEvent(val code: String, val at: Long)
+
+/**
+ * The parcel of an order sent with a test carrier (Vinted-like shipping): carrier, tracking
+ * number and the steps reached so far. [status] is the last step; null before the payment.
+ */
+data class Shipment(
+    val carrier: String,
+    val carrierName: String,
+    /** "home", "pickup_point" or "locker". */
+    val service: String,
+    /** "small", "medium" or "large". */
+    val parcelSize: String,
+    val trackingNumber: String,
+    val status: String?,
+    val events: List<TrackingEvent>,
+    val point: PickupPoint?,
+    val recipientName: String,
+    /** The seller has not dropped the parcel off yet. */
+    val canShip: Boolean
+) {
+    val isDelivered: Boolean get() = status == TRACKING_DELIVERED
+}
+
+const val TRACKING_LABEL_CREATED = "label_created"
+const val TRACKING_DROPPED_OFF = "dropped_off"
+const val TRACKING_IN_TRANSIT = "in_transit"
+const val TRACKING_OUT_FOR_DELIVERY = "out_for_delivery"
+const val TRACKING_READY_FOR_PICKUP = "ready_for_pickup"
+const val TRACKING_DELIVERED = "delivered"
+
 /** One bought line of an order, as it was when it was paid. */
 data class OrderItem(
     val productType: String,
@@ -66,7 +98,11 @@ data class Order(
     val status: OrderStatus,
     val simulated: Boolean,
     val createdAt: Long,
-    val paidAt: Long?
+    val paidAt: Long?,
+    /** Test carrier, tracking and label; null for local pickup and official partners. */
+    val shipment: Shipment? = null,
+    /** A local pickup the seller marked as collected. */
+    val handedOverAt: Long? = null
 ) {
     val isPickup: Boolean get() = shippingMethod == "pickup"
     val itemCount: Int get() = items.sumOf { it.quantity }
@@ -150,9 +186,42 @@ class RemoteOrdersService(
                 status = OrderStatus.of(json.text("status")),
                 simulated = json.optBoolean("simulated", false),
                 createdAt = json.optLong("created_at", 0L),
-                paidAt = if (json.isNull("paid_at")) null else json.optLong("paid_at").takeIf { it > 0 }
+                paidAt = if (json.isNull("paid_at")) null else json.optLong("paid_at").takeIf { it > 0 },
+                shipment = json.optJSONObject("shipment")?.let(::parseShipment),
+                handedOverAt = json.optLong("handed_over_at", 0L).takeIf { it > 0 }
             )
         }
+
+        private fun parseShipment(json: JSONObject): Shipment? {
+            val tracking = json.text("tracking_number") ?: return null
+            val events = json.optJSONArray("events") ?: JSONArray()
+            return Shipment(
+                carrier = json.text("carrier").orEmpty(),
+                carrierName = json.text("carrier_name").orEmpty(),
+                service = json.text("service") ?: SERVICE_HOME,
+                parcelSize = json.text("parcel_size") ?: "medium",
+                trackingNumber = tracking,
+                status = json.text("status"),
+                events = (0 until events.length()).mapNotNull { index ->
+                    events.optJSONObject(index)?.let { event ->
+                        event.text("code")?.let { TrackingEvent(it, event.optLong("at", 0L)) }
+                    }
+                },
+                point = json.optJSONObject("point")?.let(::parsePoint),
+                recipientName = json.optJSONObject("recipient")?.text("name").orEmpty(),
+                canShip = json.optBoolean("can_ship", false)
+            )
+        }
+
+        internal fun parsePoint(json: JSONObject) = PickupPoint(
+            id = json.optString("id"),
+            carrier = json.optString("carrier"),
+            name = json.optString("name"),
+            address = json.optString("address"),
+            zip = json.optString("zip"),
+            distanceMeters = json.optInt("distance_m", 0),
+            hours = json.optString("hours")
+        )
 
         private fun parseItem(json: JSONObject): OrderItem {
             val quantity = json.optInt("quantity", 1).coerceAtLeast(1)

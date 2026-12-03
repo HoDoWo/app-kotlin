@@ -38,7 +38,9 @@ data class ListingEdit(
     val imageUrls: List<String>,
     val handoverMethods: List<String>,
     val pickupZip: String,
-    val shippingPriceCents: Int?
+    val shippingPriceCents: Int?,
+    /** "small", "medium" or "large" when the item is shipped (Vinted-like test shipping). */
+    val parcelSize: String? = null
 )
 
 /**

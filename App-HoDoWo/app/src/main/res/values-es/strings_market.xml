@@ -375,7 +375,6 @@
     <string name="sell_section_edit">EDITAR ANUNCIO</string>
     <string name="sell_section_new">VENDE UN ELECTRODOMÉSTICO O RECAMBIO</string>
     <string name="sell_previous_step">Paso anterior</string>
-    <string name="sell_breakdown">Artículo %1$s + envío %2$s</string>
     <string name="sell_post">Publicar en el marketplace</string>
     <string name="sell_photos_title">Fotos y material de diagnóstico</string>
     <string name="sell_photos_count">%1$d de %2$d añadidas</string>
@@ -422,8 +421,6 @@
     <string name="sell_zip_help">Se muestra como zona de recogida</string>
     <string name="sell_shipping_title">Envío por mensajería nacional</string>
     <string name="sell_shipping_desc">El comprador paga la tarifa del transportista. La etiqueta se genera al comprar.</string>
-    <string name="sell_shipping_price">Envío</string>
-    <string name="sell_shipping_help">Se suma al total</string>
     <string name="sell_handover_required">Elige al menos un método de entrega.</string>
     <string name="sell_ai_estimate">Estimación de precio con IA</string>
     <string name="sell_ai_estimate_body">Usa el título, la descripción, la categoría, la marca, el modelo y el estado que has introducido.</string>

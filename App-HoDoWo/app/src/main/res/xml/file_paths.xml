@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the cache directory is shared, and only with the camera app. -->
+<!-- Only the cache directory is shared: with the camera app (listing photos) and the share sheet (shipping labels). -->
 <paths>
     <cache-path name="listing_photos" path="." />
 </paths>
