@@ -1,24 +1,39 @@
-"""Ishihara-style plate and app screenshot check for the protanopia filter (#220).
+"""Ishihara-style plate and app screenshot check for the red/green filters (#220, #221).
 
-Writes PNGs: original | protanope without filter | protanope with filter.
-Usage: python3 protanopia_preview.py OUT_DIR [NO_FILTER.png FILTERED.png]
+Writes PNGs: original | viewer without filter | viewer with filter.
+Usage: python3 colour_vision_preview.py protanopia|deuteranopia OUT_DIR [NO_FILTER.png FILTERED.png]
 The screenshots are `adb exec-out screencap -p` of the same screen with Colour
-filter Off and Protanopia; FILTER must match ColourVisionMatrix.PROTANOPIA_CORRECTION.
+filter Off and the chosen filter; FILTERS must match ColourVisionMatrix.*_CORRECTION.
 """
 import sys, zlib, struct
 import numpy as np
 
-SIM = np.array([[0.152286, 1.052583, -0.204868],
-                [0.114503, 0.786281, 0.099216],
-                [-0.003882, -0.048116, 1.051998]])
-FILTER = np.array([[0.6612, -0.1778, 0.5166],
-                   [0.1328, 0.9169, -0.0497],
-                   [-0.7423, 0.8871, 0.8552]])
+# Machado 2009 simulation and the tuned correction, per deficiency.
+SIMS = {
+    'protanopia': np.array([[0.152286, 1.052583, -0.204868],
+                            [0.114503, 0.786281, 0.099216],
+                            [-0.003882, -0.048116, 1.051998]]),
+    'deuteranopia': np.array([[0.367322, 0.860646, -0.227968],
+                              [0.280085, 0.672501, 0.047413],
+                              [-0.011820, 0.042940, 0.968881]]),
+}
+FILTERS = {
+    'protanopia': np.array([[0.6612, -0.1778, 0.5166],
+                            [0.1328, 0.9169, -0.0497],
+                            [-0.7423, 0.8871, 0.8552]]),
+    'deuteranopia': np.array([[0.8967, 0.0074, 0.0959],
+                              [0.4764, 0.3733, 0.1503],
+                              [-0.2283, 0.3440, 0.8843]]),
+}
+if len(sys.argv) < 3 or sys.argv[1] not in SIMS:
+    sys.exit(__doc__)
+DEFICIENCY = sys.argv[1]
+SIM, FILTER = SIMS[DEFICIENCY], FILTERS[DEFICIENCY]
 
 def lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 def unlin(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 def apply(img, m): return np.clip(img @ m.T, 0, 1)
-def protan(img): return unlin(lin(img) @ SIM.T)
+def seen(img): return unlin(lin(img) @ SIM.T)
 
 def write_png(path, img):
     a = (np.clip(img, 0, 1) * 255).round().astype(np.uint8)
@@ -79,13 +94,13 @@ def plate(size=360, seed=220):
 
 def triptych(img):
     gap = np.ones((img.shape[0], 12, 3))
-    return np.concatenate([img, gap, protan(img), gap, protan(apply(img, FILTER))], axis=1)
+    return np.concatenate([img, gap, seen(img), gap, seen(apply(img, FILTER))], axis=1)
 
 if __name__ == '__main__':
-    out = sys.argv[1]
-    write_png(f'{out}/plate.png', triptych(plate()))
-    if len(sys.argv) > 3:
-        orig, filt = read_png(sys.argv[2]), read_png(sys.argv[3])
+    out = sys.argv[2]
+    write_png(f'{out}/{DEFICIENCY}_plate.png', triptych(plate()))
+    if len(sys.argv) > 4:
+        orig, filt = read_png(sys.argv[3]), read_png(sys.argv[4])
         gap = np.ones((orig.shape[0], 24, 3))
         # Real pipeline: the filtered screenshot comes from the phone (GPU), then simulated.
-        write_png(f'{out}/screen.png', np.concatenate([orig, gap, protan(orig), gap, protan(filt)], axis=1)[::2, ::2])
+        write_png(f'{out}/{DEFICIENCY}_screen.png', np.concatenate([orig, gap, seen(orig), gap, seen(filt)], axis=1)[::2, ::2])

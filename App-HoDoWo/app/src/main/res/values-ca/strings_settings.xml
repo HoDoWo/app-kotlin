@@ -32,6 +32,7 @@
     <string name="settings_colour_filter_protanopia">Protanopia (vermell/verd)</string>
     <string name="settings_colour_filter_protanopia_summary">Per a una visió feble del vermell: porta les diferències entre vermell i verd al blau, perquè els errors i les confirmacions es distingeixin.</string>
     <string name="settings_colour_filter_deuteranopia">Deuteranopia (verd/vermell)</string>
+    <string name="settings_colour_filter_deuteranopia_summary">Per a una visió feble del verd: porta les diferències entre vermell i verd a la lluminositat i al blau, perquè els errors, els avisos i les confirmacions es distingeixin.</string>
     <string name="settings_colour_filter_tritanopia">Tritanopia (blau/groc)</string>
     <string name="settings_colour_filter_grayscale">Escala de grisos</string>
     <string name="settings_colour_filter_tint">Tint de color</string>

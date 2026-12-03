@@ -1,23 +1,36 @@
-"""Tune the protanopia correction matrix for HoDoWo (#220).
+"""Tune the red/green correction matrices for HoDoWo (#220 protanopia, #221 deuteranopia).
 
-Reproduces ColourVisionMatrix.PROTANOPIA_CORRECTION. Run: python3 tune_protanopia.py
-(needs numpy). Pipeline evaluated, as on the phone:
+Reproduces ColourVisionMatrix.PROTANOPIA_CORRECTION and DEUTERANOPIA_CORRECTION.
+Run: python3 tune_correction.py [protanopia|deuteranopia]  (default protanopia, needs numpy).
+Pipeline evaluated, as on the phone:
   app colour (sRGB) -> filter matrix on sRGB values, clamped (GPU ColorMatrix)
-  -> what a protanope sees: Machado 2009 simulation in linear RGB
+  -> what the viewer sees: Machado 2009 simulation in linear RGB
   -> CIELAB -> CIEDE2000 between the two colours of each pair.
 
 Search over 3x3 matrices whose rows sum to 1 (white and greys unchanged):
-- maximise the weakest app pair (PAIRS) plus the 10th percentile of generic protan
-  confusion pairs (Ishihara-like);
-- keep WCAG AA for text (TEXT), never make an app pair worse than no filter,
+- maximise the weakest app pair (PAIRS, and STATUS_PAIRS for deuteranopia) plus the
+  10th percentile of generic confusion pairs for that deficiency (Ishihara-like);
+- keep WCAG AA for text (TEXT), never make a PAIRS or GUARD_PAIRS pair worse than no filter,
   brand drift <= 8 and mean ColorChecker drift <= 8 dE2000, coefficients within ±1.25.
 """
-import itertools
+import sys
 import numpy as np
 
-SIM = np.array([[0.152286, 1.052583, -0.204868],
-                [0.114503, 0.786281, 0.099216],
-                [-0.003882, -0.048116, 1.051998]])
+# Machado, Oliveira & Fernandes (2009) at full severity, as in ColourVisionMatrix.
+SIMULATIONS = {
+    'protanopia': np.array([[0.152286, 1.052583, -0.204868],
+                            [0.114503, 0.786281, 0.099216],
+                            [-0.003882, -0.048116, 1.051998]]),
+    'deuteranopia': np.array([[0.367322, 0.860646, -0.227968],
+                              [0.280085, 0.672501, 0.047413],
+                              [-0.011820, 0.042940, 0.968881]]),
+}
+# Seed of the confusion pairs: the issue number, so each result is reproducible.
+SEEDS = {'protanopia': 220, 'deuteranopia': 221}
+DEFICIENCY = sys.argv[1] if len(sys.argv) > 1 else 'protanopia'
+if DEFICIENCY not in SIMULATIONS:
+    sys.exit(f'usage: tune_correction.py [{"|".join(SIMULATIONS)}]')
+SIM = SIMULATIONS[DEFICIENCY]
 I = np.eye(3)
 
 def hexrgb(h):
@@ -71,7 +84,7 @@ def daltonise(a, b):
     shift = np.array([[0, 0, 0], [a, 1, 0], [b, 0, 1]])
     return I + shift @ (I - SIM)
 
-# The app's real pairs that a protanope must tell apart (Palette.kt, ExtendedColors.kt).
+# The app's real pairs that a protanope or deuteranope must tell apart (Palette.kt, ExtendedColors.kt).
 PAIRS = {
     'error/success light':   ('#BA1A1A', '#1B8A3A'),
     'error/success dark':    ('#FFB4AB', '#7DDC93'),
@@ -87,6 +100,21 @@ PAIRS = {
     'error/onSurfaceVar dark':  ('#FFB4AB', '#BFC7D2'),
     'error/onSurface dark':  ('#FFB4AB', '#DDE3EE'),
 }
+# #221 also asks for the orange warning (tertiary) against error and success.
+# Deuteranopia only, so the protanopia result of #220 is reproduced unchanged.
+# STATUS_PAIRS are maximised with PAIRS but may end below their unfiltered value
+# (warning/error dark: 14.0 without filter; insisting on it costs error/success half
+# its gain). GUARD_PAIRS are never made worse but not maximised: warning/error light
+# (#825100 against #BA1A1A) is nearly one colour for everyone and would pull every
+# other pair down.
+STATUS_PAIRS, GUARD_PAIRS = {}, {}
+if DEFICIENCY == 'deuteranopia':
+    STATUS_PAIRS = {
+        'warning/success light': ('#825100', '#1B8A3A'),
+        'warning/error dark':    ('#FFB95F', '#FFB4AB'),
+        'warning/success dark':  ('#FFB95F', '#7DDC93'),
+    }
+    GUARD_PAIRS = {'warning/error light': ('#825100', '#BA1A1A')}
 # Text that must stay readable (foreground, background): WCAG AA 4.5:1.
 TEXT = {
     'error on white':        ('#BA1A1A', '#FFFFFF'),
@@ -96,6 +124,11 @@ TEXT = {
     'success on dark surface':('#7DDC93', '#141218'),
     'white on brand':        ('#FFFFFF', '#583AE2'),
 }
+if DEFICIENCY == 'deuteranopia':
+    TEXT.update({
+        'warning on light surface': ('#825100', '#F8F9FF'),
+        'warning on dark surface':  ('#FFB95F', '#0E141B'),
+    })
 BRAND = ['#583AE2', '#7258FC', '#26008C']
 
 def evaluate(filt):
@@ -124,14 +157,14 @@ MAX_COEF = 1.25
 MAX_CHECKER_DRIFT = 8.0
 MAX_BRAND_DRIFT = 8.0
 # Fixed seeds: the confusion pairs and the search are reproducible.
-conf_rng = np.random.default_rng(220)
+conf_rng = np.random.default_rng(SEEDS[DEFICIENCY])
 
 CHECKER = ['#735244', '#C29682', '#627A9D', '#576C43', '#8580B1', '#67BDAA', '#D67E2C', '#505BA6',
            '#C15A63', '#5E3C6C', '#9DBC40', '#E0A32E', '#383D96', '#469449', '#AF363C', '#E7C71F',
            '#BB5695', '#0885A1', '#F3F3F2', '#C8C8C8', '#A0A0A0', '#7A7A79', '#555555', '#343434']
 
 def confusion_pairs(n=60):
-    # Direction a protanope cannot see: the null space of SIM in linear RGB.
+    # Direction the viewer cannot see: the null space of SIM in linear RGB.
     _, _, vt = np.linalg.svd(SIM); null = vt[-1]
     pairs = []
     while len(pairs) < n:
@@ -149,14 +182,16 @@ def de_seen(x, y, m):
 
 def metrics(m):
     app = {k: de_seen(hexrgb(x), hexrgb(y), m) for k, (x, y) in PAIRS.items()}
+    status = {k: de_seen(hexrgb(x), hexrgb(y), m) for k, (x, y) in STATUS_PAIRS.items()}
+    guard = {k: de_seen(hexrgb(x), hexrgb(y), m) for k, (x, y) in GUARD_PAIRS.items()}
     conf = np.array([de_seen(x, y, m) for x, y in CONF])
     def filt(c): return np.clip(m @ c, 0, 1) if m is not None else c
     crs = {k: contrast(filt(hexrgb(f)), filt(hexrgb(b))) for k, (f, b) in TEXT.items()}
     checker = np.mean([de2000(lab(seen(hexrgb(c), None)), lab(seen(hexrgb(c), m))) for c in CHECKER]) if m is not None else 0
     brand = max(de2000(lab(seen(hexrgb(c), None)), lab(seen(hexrgb(c), m))) for c in BRAND) if m is not None else 0
-    return app, conf, crs, checker, brand
+    return app, status, guard, conf, crs, checker, brand
 
-BASE_APP, BASE_CONF, BASE_CRS, _, _ = metrics(None)
+BASE_APP, BASE_STATUS, BASE_GUARD, BASE_CONF, BASE_CRS, _, _ = metrics(None)
 
 def matrix(p):
     m = np.zeros((3, 3)); off = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
@@ -166,18 +201,21 @@ def matrix(p):
 
 def score(p):
     m = matrix(p)
-    app, conf, crs, checker, brand = metrics(m)
+    app, status, guard, conf, crs, checker, brand = metrics(m)
     pen = sum(max(0, min(4.5, BASE_CRS[k]) - crs[k]) * 100 for k in crs)
     pen += sum(max(0, BASE_APP[k] - app[k]) * 10 for k in app)
+    pen += sum(max(0, BASE_GUARD[k] - guard[k]) * 10 for k in guard)
     pen += max(0, checker - MAX_CHECKER_DRIFT) * 10 + max(0, brand - MAX_BRAND_DRIFT) * 10
     pen += max(0, np.abs(m).max() - MAX_COEF) * 100
-    return min(app.values()) + np.percentile(conf, 10) - pen
+    return min([*app.values(), *status.values()]) + np.percentile(conf, 10) - pen
 
 def show(name, m):
-    app, conf, crs, checker, brand = metrics(m)
+    app, status, guard, conf, crs, checker, brand = metrics(m)
     print(f'\n== {name}')
     if m is not None: print(np.array2string(m, precision=4, suppress_small=True))
     for k in PAIRS: print(f'  dE {k:26} {app[k]:5.1f}')
+    for k in STATUS_PAIRS: print(f'  dE {k:26} {status[k]:5.1f}')
+    for k in GUARD_PAIRS: print(f'  dE {k:26} {guard[k]:5.1f}  (kept >= {BASE_GUARD[k]:.1f})')
     print(f'  confusion pairs dE: p10 {np.percentile(conf, 10):.1f}  median {np.median(conf):.1f}')
     for k in TEXT: print(f'  AA {k:24} {crs[k]:5.2f}{"  <AA" if crs[k] < 4.5 else ""}')
     print(f'  ColorChecker drift {checker:.1f}   brand drift {brand:.1f}   max|coef| {np.abs(m).max() if m is not None else 1:.2f}')
@@ -201,5 +239,5 @@ if __name__ == '__main__':
     # Round to 4 decimals, then fix the diagonal so each row still sums to exactly 1.
     m = m.round(4)
     for r in range(3): m[r, r] = round(1 - (m[r].sum() - m[r, r]), 4)
-    print('\nKotlin (PROTANOPIA_CORRECTION):')
+    print(f'\nKotlin ({DEFICIENCY.upper()}_CORRECTION):')
     print(',\n'.join(', '.join(f'{v:.4f}f' for v in row) for row in m.round(4)))
