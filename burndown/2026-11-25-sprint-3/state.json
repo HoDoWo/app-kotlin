@@ -1,4 +1,22 @@
 {
+ "PVTI_lADOFCkyKM4Bl88jzhJ4lvY": {
+  "c": 5.0,
+  "done": false,
+  "issue": 1,
+  "title": "Landing page: app announcement, feature tour and download CTA"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
+  "c": 1.0,
+  "done": false,
+  "issue": 3,
+  "title": "Landing page i18n (EN/ES/CA), SEO and social previews"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4l64": {
+  "c": 5.0,
+  "done": false,
+  "issue": 2,
+  "title": "Landing page design system: responsive, dark mode and WCAG AA"
+ },
  "PVTI_lADOFCkyKM4Bl88jzg-7q-k": {
   "c": 0.0,
   "done": true,
@@ -244,24 +262,6 @@
   "done": true,
   "issue": 241,
   "title": "AR guide overlay, step navigation and supported-device test matrix"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4lvY": {
-  "c": 5.0,
-  "done": false,
-  "issue": 1,
-  "title": "Landing page: app announcement, feature tour and download CTA"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4l64": {
-  "c": 5.0,
-  "done": false,
-  "issue": 2,
-  "title": "Landing page design system: responsive, dark mode and WCAG AA"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
-  "c": 3.0,
-  "done": false,
-  "issue": 3,
-  "title": "Landing page i18n (EN/ES/CA), SEO and social previews"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mOs": {
   "c": 5.0,
