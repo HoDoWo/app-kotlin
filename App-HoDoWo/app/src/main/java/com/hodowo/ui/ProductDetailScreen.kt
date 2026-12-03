@@ -247,7 +247,7 @@ private fun ProductDetailContent(
             }
 
             Text(
-                text = product.priceLabel,
+                text = euroText(product.price),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -518,14 +518,20 @@ private fun SecondHandSection(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(label = stringResource(R.string.product_condition), value = product.condition)
-                if (product.postedAgo.isNotBlank()) {
-                    InfoChip(label = stringResource(R.string.product_posted), value = product.postedAgo)
+                InfoChip(label = stringResource(R.string.product_condition), value = conditionLabel(product.condition))
+                val posted = postedText(product.createdAt, product.postedAgo)
+                if (posted.isNotBlank()) {
+                    InfoChip(label = stringResource(R.string.product_posted), value = posted)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                Text(text = product.location, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                val place = when {
+                    product.distanceKm != null -> stringResource(R.string.market_km_away, decimalText(product.distanceKm))
+                    product.location.isNotBlank() -> product.location
+                    else -> handoverText(product.handoverMethods)
+                }
+                Text(text = place, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -666,7 +672,7 @@ private fun BottomActionBar(product: ProductDetail, onAddToCart: () -> Unit, onB
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = product.priceLabel,
+                text = euroText(product.price),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,

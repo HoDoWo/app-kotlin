@@ -22,7 +22,7 @@ private fun listing(id: String = "l1", status: ListingStatus = ListingStatus.ACT
     title = "De'Longhi Dedica Espresso",
     description = "Refurbished pump, descaled.",
     condition = "Refurbished",
-    priceLabel = "$85.00",
+    price = 85.0,
     status = status,
     inquiryCount = 2,
     postedAgo = "3d ago"
@@ -115,7 +115,7 @@ class MyListingsViewModelTest {
     @Test
     fun saveEditWithoutEditingListingReturnsImmediately() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.saveEdit("Title", "Description", "New", "$10")
+        vm.saveEdit("Title", "Description", "New", 10.0)
         advanceUntilIdle()
 
         assertEquals(0, service.updateCalls)
@@ -129,13 +129,13 @@ class MyListingsViewModelTest {
         advanceUntilIdle()
         vm.startEditing(vm.uiState.value.listings.single())
 
-        vm.saveEdit("New title", "New description", "Like new", "$99.00")
+        vm.saveEdit("New title", "New description", "Like new", 99.0)
         advanceUntilIdle()
 
         val state = vm.uiState.value
         assertNull(state.editingListing)
         assertEquals("New title", state.listings.single().title)
-        assertEquals("$99.00", state.listings.single().priceLabel)
+        assertEquals(99.0, state.listings.single().price, 0.001)
         assertEquals("Listing updated", state.message)
     }
 
@@ -148,7 +148,7 @@ class MyListingsViewModelTest {
         vm.startEditing(vm.uiState.value.listings.single())
         service.actionError = IOException("Server error 422")
 
-        vm.saveEdit("New title", "New description", "like-new", "$99.00")
+        vm.saveEdit("New title", "New description", "like-new", 99.0)
         advanceUntilIdle()
 
         val state = vm.uiState.value
@@ -166,7 +166,7 @@ class MyListingsViewModelTest {
         vm.startEditing(vm.uiState.value.listings.single())
         service.actionError = Exception()
 
-        vm.saveEdit("New title", "New description", "like-new", "$99.00")
+        vm.saveEdit("New title", "New description", "like-new", 99.0)
         advanceUntilIdle()
 
         assertEquals("Could not update the listing", vm.uiState.value.message)
@@ -362,11 +362,11 @@ private class FakeListingsService : ListingsService {
         return listings
     }
 
-    override suspend fun updateListing(id: String, title: String, description: String, condition: String, priceLabel: String): Listing {
+    override suspend fun updateListing(id: String, title: String, description: String, condition: String, price: Double): Listing {
         updateCalls++
         actionError?.let { throw it }
         val updated = listings.first { it.id == id }
-            .copy(title = title, description = description, condition = condition, priceLabel = priceLabel)
+            .copy(title = title, description = description, condition = condition, price = price)
         listings = listings.map { if (it.id == id) updated else it }
         return updated
     }

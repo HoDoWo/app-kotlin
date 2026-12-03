@@ -58,12 +58,12 @@ class MyListingsViewModel(
         _uiState.value = _uiState.value.copy(editingListing = null)
     }
 
-    fun saveEdit(title: String, description: String, condition: String, priceLabel: String) {
+    fun saveEdit(title: String, description: String, condition: String, price: Double) {
         val id = _uiState.value.editingListing?.id ?: return
 
         viewModelScope.launch {
             try {
-                val updated = service.updateListing(id, title, description, condition, priceLabel)
+                val updated = service.updateListing(id, title, description, condition, price)
                 _uiState.value = _uiState.value.copy(
                     editingListing = null,
                     listings = _uiState.value.listings.map { if (it.id == id) updated else it },

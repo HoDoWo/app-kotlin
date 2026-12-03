@@ -163,7 +163,7 @@ class DemoMarketplaceService : MarketplaceService {
         val NEW_PRODUCT = ProductDetail.New(
             id = "demo-new-1",
             title = "Bosch Genuine OEM Drain Pump Motor (WAN/WAE Series)",
-            priceLabel = "$38.50",
+            price = 38.50,
             images = listOf(
                 "https://lh3.googleusercontent.com/aida-public/AB6AXuCBov7-VbevbBbyDYfzgmP6hxcZRbqDN2OT1wGVusRIOqEEYvffqYKjo9uL87tZ-Pf7Q9mOm1aGfLtFCZnj-eVlAQsqDdc0VORxuo7y2H33R-iwJZiWvYqEerjmsfD6eyI6zVljTuqAYdLv8NvhGx8ezdWVRx9PVUoDiBvkaEY_fn1F2DXltps-We9K5Wb9H2bQPpkfY398q6Z3EbkuIoI95IHYA96OUgMakBLrSNw",
                 "https://lh3.googleusercontent.com/aida-public/AB6AXuA2PRiUn1zjW5KahamBuKidyFxYNSJunvClw_7mq8byBMOctbXd0uQPd8vtI428xZAIzaviNaSmINuVsEfVT_MKs_kZQkBuyhNqoV0FLGiHXsAAR1L1drpdoXKpb7ceXHMr4Fm2vzAVhYNcrVs6viHI0re4EuzXYQLgR8O5_4iepXK52RIOop-N4DeFMNLz3JMns87DR-bO-JCycTr9-aQXcxSLL3WuF0pnGaxZ84I",
@@ -216,7 +216,7 @@ class DemoMarketplaceService : MarketplaceService {
         val SECOND_HAND_LISTING = ProductDetail.SecondHand(
             id = "demo-used-1",
             title = "Philips Airfryer XL (Like New)",
-            priceLabel = "$45.00",
+            price = 45.00,
             images = listOf(
                 "https://lh3.googleusercontent.com/aida-public/AB6AXuA2PRiUn1zjW5KahamBuKidyFxYNSJunvClw_7mq8byBMOctbXd0uQPd8vtI428xZAIzaviNaSmINuVsEfVT_MKs_kZQkBuyhNqoV0FLGiHXsAAR1L1drpdoXKpb7ceXHMr4Fm2vzAVhYNcrVs6viHI0re4EuzXYQLgR8O5_4iepXK52RIOop-N4DeFMNLz3JMns87DR-bO-JCycTr9-aQXcxSLL3WuF0pnGaxZ84I"
             ),
@@ -231,7 +231,7 @@ class DemoMarketplaceService : MarketplaceService {
         val PART_FITS = ProductDetail.Part(
             id = "demo-part-fits",
             title = "Universal Washing Machine Door Seal Gasket",
-            priceLabel = "$22.90",
+            price = 22.90,
             images = listOf(
                 "https://lh3.googleusercontent.com/aida-public/AB6AXuAGACLVViInypDYgMpAqvflFg5zPvYwZMesBOlRVDjCGiliijhZiFEZoZL-ww9h5SXQHBhu0NF82FReT34R8mbUrDDoyVxjDy7UEvcmqEFl65bNYrSx3ip3aq50Dh-6xdo1UF8ytUhT0sj9p0CCtUk3XGntP1kkIFWD167BYnJP4sgWMl2FlmbznIzos-Fz2XENzZVQ7jh09d1xIIHyAz6HAh4sopXeVikcds4nEzk"
             ),
@@ -576,7 +576,7 @@ class RemoteMarketplaceService(
         internal fun parseProduct(json: JSONObject): ProductDetail {
             val id = json.optString("id")
             val title = json.optString("title").ifBlank { json.optString("name") }
-            val priceLabel = formatPrice(json.optDouble("price", 0.0))
+            val price = json.optDouble("price", 0.0).takeUnless { it.isNaN() } ?: 0.0
             val images = json.optJSONArray("images")?.toStringList() ?: emptyList()
             val description = json.textOrNull("description")
 
@@ -586,7 +586,7 @@ class RemoteMarketplaceService(
                 return ProductDetail.Part(
                     id = id,
                     title = title,
-                    priceLabel = priceLabel,
+                    price = price,
                     images = images,
                     description = description,
                     sku = sku,
@@ -601,21 +601,23 @@ class RemoteMarketplaceService(
                 return ProductDetail.SecondHand(
                     id = id,
                     title = title,
-                    priceLabel = priceLabel,
+                    price = price,
                     images = images,
                     description = description,
                     condition = condition,
                     location = json.optString("location"),
                     sellerName = json.optString("seller_name"),
                     sellerRating = json.optDouble("seller_rating").takeUnless { it.isNaN() },
-                    postedAgo = json.optString("posted_ago")
+                    postedAgo = json.optString("posted_ago"),
+                    createdAt = json.optLong("created_at").takeIf { it > 0 },
+                    handoverMethods = json.optJSONArray("handover_methods")?.toStringList() ?: emptyList()
                 )
             }
 
             return ProductDetail.New(
                 id = id,
                 title = title,
-                priceLabel = priceLabel,
+                price = price,
                 images = images,
                 description = description,
                 partnerName = json.optString("partner_name"),
@@ -633,8 +635,6 @@ class RemoteMarketplaceService(
             "false", "incompatible" -> PartCompatibility.DOES_NOT_FIT
             else -> PartCompatibility.UNKNOWN
         }
-
-        private fun formatPrice(value: Double) = "$" + String.format(java.util.Locale.US, "%.2f", value)
 
         private fun parseIdList(json: JSONObject): List<String> {
             val array = json.optJSONArray("results") ?: return emptyList()

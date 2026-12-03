@@ -5,7 +5,6 @@ import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.ProductDetail
 import com.hodowo.viewmodel.SuggestedPart
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * Product Detail of a product the user tapped in the marketplace (app #150).
@@ -22,7 +21,6 @@ class SelectedProductService(private val product: MarketplaceProduct) : Marketpl
 
 /** The three Product Detail variants (#140) from one search result. */
 fun MarketplaceProduct.toProductDetail(): ProductDetail {
-    val priceLabel = formatPriceCents((price * CENTS).roundToInt(), "eur")
     val images = listOfNotNull(imageUrl)
     val text = description.takeIf { it.isNotBlank() }
     val specs = listOfNotNull(
@@ -34,22 +32,24 @@ fun MarketplaceProduct.toProductDetail(): ProductDetail {
     )
     return when (type) {
         "used" -> ProductDetail.SecondHand(
-            id = id, title = title, priceLabel = priceLabel, images = images, description = text,
+            id = id, title = title, price = price, images = images, description = text,
             condition = conditionLabel(condition),
-            location = distanceKm?.let { String.format(Locale.US, "%.1f km away", it) } ?: handoverLabel(handoverMethods),
+            location = "",
             sellerName = sellerName,
             sellerRating = null,
-            postedAgo = ""
+            postedAgo = "",
+            distanceKm = distanceKm,
+            handoverMethods = handoverMethods
         )
         "part" -> ProductDetail.Part(
-            id = id, title = title, priceLabel = priceLabel, images = images, description = text,
+            id = id, title = title, price = price, images = images, description = text,
             sku = partNumber ?: id,
             compatibility = compatibility,
             compatibilityEvidence = null,
             specs = specs
         )
         else -> ProductDetail.New(
-            id = id, title = title, priceLabel = priceLabel, images = images, description = text,
+            id = id, title = title, price = price, images = images, description = text,
             partnerName = partnerName ?: "Official partner",
             rating = rating,
             reviewCount = reviewCount,
@@ -111,7 +111,7 @@ fun Listing.toMarketplaceProduct(sellerName: String? = null): MarketplaceProduct
     description = description,
     type = "used",
     condition = condition.ifBlank { "used-good" },
-    price = priceLabel.filter { it.isDigit() || it == '.' }.toDoubleOrNull() ?: 0.0,
+    price = price,
     sellerName = sellerName ?: "Community seller",
     imageUrl = imageUrl,
     isPart = false
@@ -126,12 +126,6 @@ private fun conditionLabel(condition: String): String = when (condition) {
     else -> condition.replace('-', ' ').replaceFirstChar { it.titlecase(Locale.ROOT) }
 }
 
-private fun handoverLabel(methods: List<String>): String = when {
-    "pickup" in methods && "shipping" in methods -> "Pickup or shipping"
-    "pickup" in methods -> "Local pickup"
-    "shipping" in methods -> "Shipping available"
-    else -> "Ask the seller"
-}
 
 /**
  * Cart actions of one Product Detail page on the real cart (Backend#42): errors such as

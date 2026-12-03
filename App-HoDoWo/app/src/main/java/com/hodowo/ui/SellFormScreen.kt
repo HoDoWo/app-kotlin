@@ -118,9 +118,10 @@ import com.hodowo.viewmodel.ListingEdit
 import com.hodowo.viewmodel.ListingStatus
 import com.hodowo.viewmodel.ModelScanResult
 import com.hodowo.viewmodel.PriceEstimate
+import com.hodowo.viewmodel.parsePriceInput
+import com.hodowo.data.formatPriceInput
 import kotlinx.coroutines.delay
 import java.io.File
-import java.util.Locale
 import kotlin.math.roundToInt
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
@@ -211,14 +212,16 @@ fun PostProductScreen(
         mutableStateOf(start?.condition?.takeIf { it.isNotBlank() } ?: "used-good")
     }
     var description by rememberSaveable(editKey) { mutableStateOf(start?.description ?: editing?.description.orEmpty()) }
+    // Price fields are written and read the app language's way: "85,50" in Spanish (#236).
+    val locale = currentLocale()
     var priceInput by rememberSaveable(editKey) {
-        mutableStateOf(start?.price?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.2f", it) }.orEmpty())
+        mutableStateOf(start?.price?.takeIf { it > 0 }?.let { formatPriceInput(it, locale) }.orEmpty())
     }
     var pickup by rememberSaveable(editKey) { mutableStateOf(startMethods.isEmpty() || "pickup" in startMethods) }
     var shipping by rememberSaveable(editKey) { mutableStateOf(startMethods.isEmpty() || "shipping" in startMethods) }
     var pickupZip by rememberSaveable(editKey) { mutableStateOf(start?.pickupZip.orEmpty()) }
     var shippingInput by rememberSaveable(editKey) {
-        mutableStateOf(start?.shippingPriceCents?.let { String.format(Locale.US, "%.2f", it / 100.0) } ?: "6.80")
+        mutableStateOf(formatPriceInput((start?.shippingPriceCents ?: DEFAULT_SHIPPING_CENTS) / 100.0, locale))
     }
     var images by remember(editKey) {
         mutableStateOf<List<Uri>>(start?.imageUrls.orEmpty().map(Uri::parse))
@@ -288,8 +291,8 @@ fun PostProductScreen(
         }
     }
 
-    val priceValue = priceInput.toDoubleOrNull()
-    val shippingValue = if (shipping) shippingInput.toDoubleOrNull() ?: 0.0 else 0.0
+    val priceValue = parsePriceInput(priceInput)
+    val shippingValue = if (shipping) parsePriceInput(shippingInput) ?: 0.0 else 0.0
     val totalValue = (priceValue ?: 0.0) + shippingValue
     val titleError = (attempted || stepAttempted) && title.trim().length < MIN_TITLE_LENGTH
     val descriptionError = (attempted || stepAttempted) && description.trim().length < MIN_DESCRIPTION_LENGTH
@@ -316,7 +319,7 @@ fun PostProductScreen(
         viewModel.estimatePrice(listingDetails()) { result ->
             priceEstimate = result
             if (priceInput.isBlank() && result != null) {
-                priceInput = String.format(Locale.US, "%.2f", (result.low + result.high) / 2)
+                priceInput = formatPriceInput((result.low + result.high) / 2, locale)
             }
         }
     }
@@ -349,7 +352,7 @@ fun PostProductScreen(
     fun publish() {
         attempted = true
         val shippingCents = if (shipping) {
-            ((shippingInput.toDoubleOrNull() ?: 0.0) * 100).roundToInt()
+            ((parsePriceInput(shippingInput) ?: 0.0) * 100).roundToInt()
         } else {
             null
         }
@@ -364,7 +367,7 @@ fun PostProductScreen(
                     model = modelCode,
                     listingKind = listingKind,
                     condition = condition,
-                    price = priceInput.toDoubleOrNull() ?: 0.0,
+                    price = parsePriceInput(priceInput) ?: 0.0,
                     imageUrls = emptyList(),
                     handoverMethods = buildList {
                         if (pickup) add("pickup")
@@ -508,7 +511,7 @@ fun PostProductScreen(
                             estimating = estimating,
                             onEstimate = ::estimate,
                             onUseEstimate = { price ->
-                                priceInput = String.format(Locale.US, "%.2f", price)
+                                priceInput = formatPriceInput(price, locale)
                             },
                             pickup = pickup,
                             onPickupChange = { pickup = it },
@@ -527,9 +530,9 @@ fun PostProductScreen(
             if (step < LAST_STEP) {
                 StepNavigationBar(step = step, onBack = ::previous, onNext = ::next)
             } else PublishBar(
-                priceLabel = formatMoney(totalValue),
+                priceLabel = euroText(totalValue),
                 breakdown = if (shipping && shippingValue > 0 && priceValue != null) {
-                    stringResource(R.string.sell_breakdown, formatMoney(priceValue), formatMoney(shippingValue))
+                    stringResource(R.string.sell_breakdown, euroText(priceValue), euroText(shippingValue))
                 } else {
                     null
                 },
@@ -1198,13 +1201,13 @@ private fun PricingSection(
                 textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 leadingIcon = {
                     Text(
-                        text = "$",
+                        text = euroSign(),
                         style = MaterialTheme.typography.headlineSmall,
                         color = OnSurfaceVariant,
                         fontWeight = FontWeight.SemiBold
                     )
                 },
-                placeholder = { Text("0.00") },
+                placeholder = { Text(priceInputText(0.0)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -1266,7 +1269,7 @@ private fun PricingSection(
                     modifier = Modifier.width(180.dp),
                     singleLine = true,
                     label = { Text(stringResource(R.string.sell_shipping_price)) },
-                    leadingIcon = { Text("$", color = OnSurfaceVariant) },
+                    leadingIcon = { Text(euroSign(), color = OnSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -1330,7 +1333,7 @@ private fun AiEstimateCard(
 
         estimate?.let { value ->
             Text(
-                text = stringResource(R.string.sell_estimate_range, formatMoney(value.low), formatMoney(value.high), value.currency),
+                text = stringResource(R.string.sell_estimate_range, moneyText(value.low, value.currency), moneyText(value.high, value.currency)),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurface,
                 fontWeight = FontWeight.Bold
@@ -1347,7 +1350,7 @@ private fun AiEstimateCard(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.sell_use_middle, formatMoney((value.low + value.high) / 2)),
+                    text = stringResource(R.string.sell_use_middle, moneyText((value.low + value.high) / 2, value.currency)),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1610,26 +1613,20 @@ private fun FormLabel(text: String) {
     )
 }
 
-private fun formatMoney(value: Double): String =
-    "$" + String.format(Locale.US, "%.2f", value)
-
-/** Keeps digits and a single decimal separator, at most two decimals. */
+/**
+ * Keeps digits and one decimal separator, "," or "." as the seller types it (#236),
+ * with at most six digits before it and two after.
+ */
 private fun sanitizeMoney(raw: String): String {
-    val digitsAndDots = raw.filter { it.isDigit() || it == '.' }
-    val firstDot = digitsAndDots.indexOf('.')
-    val singleDot = if (firstDot < 0) {
-        digitsAndDots
-    } else {
-        digitsAndDots.substring(0, firstDot + 1) +
-                digitsAndDots.substring(firstDot + 1).replace(".", "")
-    }
-    val parts = singleDot.split('.')
-    return if (parts.size == 2) {
-        parts[0].take(6) + "." + parts[1].take(2)
-    } else {
-        singleDot.take(6)
-    }
+    val kept = raw.filter { it.isDigit() || it == '.' || it == ',' }
+    val separator = kept.indexOfFirst { it == '.' || it == ',' }
+    if (separator < 0) return kept.take(6)
+    val whole = kept.substring(0, separator).take(6)
+    val decimals = kept.substring(separator + 1).filter { it.isDigit() }.take(2)
+    return whole + kept[separator] + decimals
 }
+
+private const val DEFAULT_SHIPPING_CENTS = 680
 
 // ---------- steps ----------
 

@@ -10,7 +10,8 @@ enum class PartCompatibility { FITS, DOES_NOT_FIT, UNKNOWN }
 sealed interface ProductDetail {
     val id: String
     val title: String
-    val priceLabel: String
+    /** Price in euros, the marketplace currency; screens format it for the app language (#236). */
+    val price: Double
     val images: List<String>
     val description: String?
 
@@ -18,7 +19,7 @@ sealed interface ProductDetail {
     data class New(
         override val id: String,
         override val title: String,
-        override val priceLabel: String,
+        override val price: Double,
         override val images: List<String>,
         override val description: String?,
         val partnerName: String,
@@ -34,21 +35,27 @@ sealed interface ProductDetail {
     data class SecondHand(
         override val id: String,
         override val title: String,
-        override val priceLabel: String,
+        override val price: Double,
         override val images: List<String>,
         override val description: String?,
         val condition: String,
+        /** Pickup area or place the seller wrote; shown when [distanceKm] is unknown. */
         val location: String,
         val sellerName: String,
         val sellerRating: Double?,
-        val postedAgo: String
+        val postedAgo: String,
+        /** When it was posted, shown as "2 days ago" in the app language (#236). */
+        val createdAt: Long? = null,
+        val distanceKm: Double? = null,
+        /** "pickup" and/or "shipping": shown when there is no place to show. */
+        val handoverMethods: List<String> = emptyList()
     ) : ProductDetail
 
     /** A spare part, with SKU and compatibility with the user's appliance. */
     data class Part(
         override val id: String,
         override val title: String,
-        override val priceLabel: String,
+        override val price: Double,
         override val images: List<String>,
         override val description: String?,
         val sku: String,

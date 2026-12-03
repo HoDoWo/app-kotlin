@@ -54,7 +54,7 @@ class RemoteListingsServiceTest {
         assertEquals("Bearer token-abc", request.getHeader("Authorization"))
         val listing = listings.single()
         assertEquals("Airfryer", listing.title)
-        assertEquals("$45.00", listing.priceLabel)
+        assertEquals(45.0, listing.price, 0.001)
         assertEquals(ListingStatus.ACTIVE, listing.status)
     }
 
@@ -161,7 +161,7 @@ class RemoteListingsServiceTest {
         assertEquals("https://x.test/a.jpg", body.getJSONArray("image_urls").getString(0))
         assertEquals(2, body.getJSONArray("handover_methods").length())
         assertEquals(680, body.getInt("shipping_price_cents"))
-        assertEquals("$40.00", updated.priceLabel)
+        assertEquals(40.0, updated.price, 0.001)
     }
 
     @Test
@@ -180,7 +180,7 @@ class RemoteListingsServiceTest {
             json("""{"id": "l1", "title": "New title", "price": 99.0, "condition": "Like new", "status": "active"}""")
         )
 
-        val updated = service.updateListing("l1", "New title", "New description", "Like new", "$99.00")
+        val updated = service.updateListing("l1", "New title", "New description", "Like new", 99.0)
 
         val request = server.takeRequest()
         assertEquals("PATCH", request.method)
@@ -192,12 +192,12 @@ class RemoteListingsServiceTest {
     }
 
     @Test
-    fun updateListingWithInvalidPriceLabelDefaultsToZero() = runTest {
+    fun updateListingSendsAZeroPrice() = runTest {
         server.enqueue(
             json("""{"id": "l1", "title": "Free Item", "price": 0.0, "condition": "used", "status": "active"}""")
         )
 
-        val updated = service.updateListing("l1", "Free Item", "Free desc", "used", "free")
+        val updated = service.updateListing("l1", "Free Item", "Free desc", "used", 0.0)
 
         val request = server.takeRequest()
         val body = JSONObject(request.body.readUtf8())
@@ -283,7 +283,7 @@ class RemoteListingsServiceTest {
 
     @Test(expected = IOException::class)
     fun unavailableListingsServiceUpdateListingThrows() = runTest {
-        UnavailableListingsService("Custom reason").updateListing("1", "t", "d", "c", "$10")
+        UnavailableListingsService("Custom reason").updateListing("1", "t", "d", "c", 10.0)
     }
 
     @Test(expected = IOException::class)

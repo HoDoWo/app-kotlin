@@ -115,6 +115,10 @@
     <string name="product_fits">Compatible amb el teu electrodomèstic</string>
     <string name="product_does_not_fit">No és compatible amb el teu electrodomèstic</string>
     <string name="product_fit_unknown">Compatibilitat desconeguda</string>
+    <string name="product_handover_both">Recollida o enviament</string>
+    <string name="product_handover_pickup">Recollida en mà</string>
+    <string name="product_handover_shipping">Enviament disponible</string>
+    <string name="product_handover_ask">Pregunta al venedor</string>
     <string name="product_contact_buy">Contacta / Compra</string>
     <string name="reviews_title">Opinions de clients</string>
     <string name="reviews_edit">Edita la teva opinió</string>
@@ -409,7 +413,7 @@
     <string name="sell_description_ok">Té bona pinta</string>
     <string name="sell_counter">%1$d / %2$d</string>
     <string name="sell_pricing_title">Preu i mode de lliurament</string>
-    <string name="sell_asking_price">Preu de venda (USD)</string>
+    <string name="sell_asking_price">Preu de venda</string>
     <string name="sell_price_required">Introdueix un preu de venda superior a zero.</string>
     <string name="sell_handover">Mètodes de lliurament</string>
     <string name="sell_pickup_title">Recollida en mà (gratis)</string>
@@ -418,12 +422,12 @@
     <string name="sell_zip_help">Es mostra com a zona de recollida</string>
     <string name="sell_shipping_title">Enviament per missatgeria nacional</string>
     <string name="sell_shipping_desc">El comprador paga la tarifa del transportista. L\'etiqueta es genera en comprar.</string>
-    <string name="sell_shipping_price">Enviament (USD)</string>
+    <string name="sell_shipping_price">Enviament</string>
     <string name="sell_shipping_help">S\'afegeix al total</string>
     <string name="sell_handover_required">Tria almenys un mètode de lliurament.</string>
     <string name="sell_ai_estimate">Estimació de preu amb IA</string>
     <string name="sell_ai_estimate_body">Fa servir el títol, la descripció, la categoria, la marca, el model i l\'estat que has introduït.</string>
-    <string name="sell_estimate_range">%1$s - %2$s %3$s</string>
+    <string name="sell_estimate_range">%1$s – %2$s</string>
     <string name="sell_use_middle">Fes servir el preu intermedi (%1$s)</string>
     <string name="sell_estimating">Estimant...</string>
     <string name="sell_calculate">Calcula un preu just</string>

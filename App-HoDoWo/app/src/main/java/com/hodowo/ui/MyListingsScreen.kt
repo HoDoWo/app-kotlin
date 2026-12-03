@@ -70,7 +70,9 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.ListingStatus
 import com.hodowo.viewmodel.MyListingsViewModel
-import com.hodowo.viewmodel.formatPriceLabel
+import com.hodowo.viewmodel.parsePriceInput
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -83,15 +85,6 @@ private enum class ListingFilter(@param:StringRes val labelRes: Int) {
     ACTIVE(R.string.listings_filter_active),
     SOLD(R.string.listings_filter_sold)
 }
-
-/** Conditions accepted by the marketplace API, with their English label (stored listings may use it). */
-private val LISTING_CONDITIONS = listOf(
-    "Unopened" to "unopened",
-    "Like new" to "like-new",
-    "Used, good" to "used-good",
-    "For parts" to "parts-only",
-    "Refurbished" to "refurbished"
-)
 
 /**
  * "My Listings": every appliance the signed-in user has posted, with its
@@ -425,7 +418,7 @@ private fun ListingCard(
                     }
 
                     Text(
-                        text = listing.priceLabel,
+                        text = euroText(listing.price),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -436,7 +429,7 @@ private fun ListingCard(
                             R.string.listings_meta,
                             conditionLabel(listing.condition),
                             pluralStringResource(R.plurals.listings_inquiries, listing.inquiryCount, listing.inquiryCount),
-                            listing.postedAgo
+                            postedText(listing.createdAt, listing.postedAgo)
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -521,16 +514,17 @@ private fun ListingThumbnail(listing: Listing) {
 private fun EditListingDialog(
     listing: Listing,
     onDismiss: () -> Unit,
-    onSave: (title: String, description: String, condition: String, priceLabel: String) -> Unit
+    onSave: (title: String, description: String, condition: String, price: Double) -> Unit
 ) {
     var title by remember(listing.id) { mutableStateOf(listing.title) }
     var description by remember(listing.id) { mutableStateOf(listing.description) }
     var condition by remember(listing.id) { mutableStateOf(conditionKeyOf(listing.condition)) }
-    var price by remember(listing.id) { mutableStateOf(listing.priceLabel.removePrefix("$")) }
+    val startPrice = priceInputText(listing.price)
+    var price by remember(listing.id) { mutableStateOf(startPrice) }
 
     val trimmedTitle = title.trim()
     val trimmedDescription = description.trim()
-    val priceValue = price.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val priceValue = parsePriceInput(price) ?: 0.0
     val canSave = trimmedTitle.length >= 3 && trimmedDescription.length >= 30 && priceValue > 0
 
     AlertDialog(
@@ -579,6 +573,8 @@ private fun EditListingDialog(
                     onValueChange = { price = it },
                     label = { Text(stringResource(R.string.listings_price)) },
                     singleLine = true,
+                    leadingIcon = { Text(euroSign()) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = price.isNotBlank() && priceValue <= 0,
                     supportingText = { Text(stringResource(R.string.listings_price_hint)) },
                     modifier = Modifier.fillMaxWidth()
@@ -587,7 +583,7 @@ private fun EditListingDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(trimmedTitle, trimmedDescription, condition, formatPriceLabel(price)) },
+                onClick = { onSave(trimmedTitle, trimmedDescription, condition, priceValue) },
                 enabled = canSave
             ) { Text(stringResource(R.string.common_save)) }
         },
@@ -595,19 +591,3 @@ private fun EditListingDialog(
     )
 }
 
-/** A stored condition ("like-new" or "Like new") in the app language; unknown values are shown as they are. */
-@Composable
-private fun conditionLabel(value: String): String {
-    val text = value.trim()
-    val key = LISTING_CONDITIONS.firstOrNull { it.second.equals(text, ignoreCase = true) || it.first.equals(text, ignoreCase = true) }
-        ?.second
-    return key?.let(::usedConditionRes)?.let { stringResource(it) } ?: value
-}
-
-/** Maps a stored condition key or a label ("Like new") to the API's key. */
-private fun conditionKeyOf(value: String): String {
-    val text = value.trim()
-    return LISTING_CONDITIONS.firstOrNull {
-        it.second.equals(text, ignoreCase = true) || it.first.equals(text, ignoreCase = true)
-    }?.second ?: "used-good"
-}

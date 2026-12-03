@@ -44,7 +44,6 @@ import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.ProductReviewsUiState
 import com.hodowo.viewmodel.ProductReviewsViewModel
 import com.hodowo.viewmodel.ReviewEditorState
-import java.util.Locale
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -110,7 +109,7 @@ private fun SummaryCard(summary: ReviewsSummary) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = String.format(Locale.US, "%.1f", summary.average),
+                    text = decimalText(summary.average),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface

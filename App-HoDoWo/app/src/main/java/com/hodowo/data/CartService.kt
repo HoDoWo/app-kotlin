@@ -383,6 +383,27 @@ fun formatEuros(value: Double, locale: Locale): String {
     if (value % 1.0 == 0.0) format.maximumFractionDigits = 0
     return format.format(value)
 }
+/** The euro sign as [locale] writes it, for the price fields of the sell form and offers ("€"). */
+fun euroSymbol(locale: Locale): String = Currency.getInstance("EUR").getSymbol(locale)
+
+/**
+ * [value] as a price field shows it in [locale] (#236): "85.50" in English, "85,50" in
+ * Spanish and Catalan; no thousands separator, so the seller can edit it.
+ */
+fun formatPriceInput(value: Double, locale: Locale): String =
+    NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(value)
+
+/** A decimal such as a rating or a distance with [digits] decimals, as [locale] writes it ("4,5"). */
+fun formatDecimal(value: Double, locale: Locale, digits: Int = 1): String =
+    NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+    }.format(value)
+
 /** "Wed 11 Nov – Fri 13 Nov", or one day when both dates are the same; "" if the dates are invalid. */
 fun formatDeliveryWindow(window: DeliveryWindow): String = formatDeliveryWindow(window, Locale.ENGLISH)
 

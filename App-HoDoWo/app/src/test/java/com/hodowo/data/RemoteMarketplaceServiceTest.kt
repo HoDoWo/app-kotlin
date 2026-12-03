@@ -59,7 +59,7 @@ class RemoteMarketplaceServiceTest {
         assertEquals("SKU-1", product.sku)
         assertEquals(PartCompatibility.FITS, product.compatibility)
         assertEquals("Matches model WAN28209GB", product.compatibilityEvidence)
-        assertEquals("$22.90", product.priceLabel)
+        assertEquals(22.90, product.price, 0.001)
         assertEquals(listOf("https://example.test/a.jpg"), product.images)
     }
 
@@ -82,7 +82,7 @@ class RemoteMarketplaceServiceTest {
         assertEquals("/api/marketplace/listings/l1", secondRequest.path)
         assertEquals("Like new", product.condition)
         assertEquals("Marc", product.sellerName)
-        assertEquals("$45.00", product.priceLabel)
+        assertEquals(45.0, product.price, 0.001)
     }
 
     @Test

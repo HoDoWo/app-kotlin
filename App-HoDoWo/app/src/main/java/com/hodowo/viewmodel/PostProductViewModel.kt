@@ -48,7 +48,7 @@ class PostProductViewModel(
         shippingPriceCents: Int?,
         onSuccess: () -> Unit
     ) {
-        val price = priceText.toDoubleOrNull()
+        val price = parsePriceInput(priceText)
         if (title.trim().length < 3 || description.trim().length < 30 || category.isBlank() ||
             price == null || price <= 0 ||
             imageUris.isEmpty() || imageUris.size > 8 || diagnosticMediaUris.size > 8 ||

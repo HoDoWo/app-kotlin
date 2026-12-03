@@ -57,7 +57,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hodowo.data.PinMarker
 import com.hodowo.data.StepPinLayout
-import com.hodowo.data.formatPriceCents
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.components.scaledWithText
 import com.hodowo.ui.components.cappedFontSize
@@ -441,7 +440,7 @@ private fun SuggestedPartBlock(part: SuggestedPart, onBuy: () -> Unit) {
                     )
                     part.priceCents?.let {
                         Text(
-                            text = formatPriceCents(it, "eur"),
+                            text = priceText(it),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = Primary

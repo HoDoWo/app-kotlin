@@ -498,7 +498,7 @@ private fun ConversationContent(
                         onValueChange = { offerInput = it },
                         label = { Text(stringResource(R.string.messages_offer_amount)) },
                         placeholder = { Text("85") },
-                        leadingIcon = { Text("€") },
+                        leadingIcon = { Text(euroSign()) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
