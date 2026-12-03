@@ -17,6 +17,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +68,20 @@ class SalesViewModelTest {
     }
 
     @Test
+    fun markHandedOverUpdatesTheSale() = runTest(dispatcher) {
+        val completed = sale.copy(shipment = shipment.copy(status = "handed_over"))
+        coEvery { service.markHandedOver("o1") } returns completed
+        val vm = SalesViewModel(service)
+        vm.load()
+        advanceUntilIdle()
+
+        vm.markHandedOver("o1")
+        advanceUntilIdle()
+
+        assertEquals("handed_over", vm.uiState.value.sales.single().shipment?.status)
+    }
+
+    @Test
     fun aFailedActionKeepsTheSaleAndSaysSo() = runTest(dispatcher) {
         coEvery { service.markShipped("o1") } throws IOException("offline")
         val vm = SalesViewModel(service)
@@ -97,6 +112,40 @@ class SalesViewModelTest {
         vm.sharePdf("o1")
         advanceUntilIdle()
         assertArrayEquals(pdf, vm.uiState.value.pdfToShare?.second)
+
+        vm.consumePdf()
+        assertNull(vm.uiState.value.pdfToShare)
+
+        vm.closeLabel()
+        assertNull(vm.uiState.value.label)
+    }
+
+    @Test
+    fun aFailedLabelFetchSetsFailedState() = runTest(dispatcher) {
+        coEvery { service.label("o1", false) } throws IOException("failed")
+        val vm = SalesViewModel(service)
+
+        vm.showLabel("o1")
+        advanceUntilIdle()
+
+        val label = vm.uiState.value.label!!
+        assertFalse(label.isLoading)
+        assertTrue(label.failed)
+        assertNull(label.png)
+    }
+
+    @Test
+    fun aFailedPdfShareSetsErrorMessage() = runTest(dispatcher) {
+        coEvery { service.label("o1", true) } throws IOException("failed")
+        val vm = SalesViewModel(service)
+
+        vm.sharePdf("o1")
+        advanceUntilIdle()
+
+        assertEquals(SalesViewModel.MESSAGE_LABEL, vm.uiState.value.message)
+
+        vm.consumeMessage()
+        assertNull(vm.uiState.value.message)
     }
 
     @Test
@@ -108,5 +157,17 @@ class SalesViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.loadFailed)
+    }
+
+    @Test
+    fun labelStateEqualsAndHashCode() {
+        val l1 = LabelState("o1", byteArrayOf(1), isLoading = false, failed = false)
+        val l2 = LabelState("o1", byteArrayOf(1), isLoading = false, failed = false)
+        val l3 = LabelState("o2", byteArrayOf(1), isLoading = false, failed = false)
+
+        assertEquals(l1, l2)
+        assertEquals(l1.hashCode(), l2.hashCode())
+        assertFalse(l1 == l3)
+        assertFalse(l1.equals("other"))
     }
 }
