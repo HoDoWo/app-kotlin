@@ -205,6 +205,7 @@ class RemoteListingsService(
             .put("handover_methods", JSONArray(edit.handoverMethods))
             .put("pickup_zip", edit.pickupZip.trim())
             .put("shipping_price_cents", edit.shippingPriceCents ?: JSONObject.NULL)
+            .put("parcel_size", edit.parcelSize ?: JSONObject.NULL)
 
         private fun JSONObject.stringList(key: String): List<String> {
             val array = optJSONArray(key) ?: return emptyList()
@@ -229,7 +230,8 @@ class RemoteListingsService(
                 null
             } else {
                 json.optInt("shipping_price_cents")
-            }
+            },
+            parcelSize = json.text("parcel_size").ifBlank { null }
         )
 
         internal fun parseListing(json: JSONObject): Listing {

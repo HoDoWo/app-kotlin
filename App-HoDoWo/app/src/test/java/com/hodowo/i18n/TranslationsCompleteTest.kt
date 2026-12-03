@@ -69,6 +69,7 @@ class TranslationsCompleteTest {
             "strings_core.xml",
             "strings_market.xml",
             "strings_settings.xml",
+            "strings_shipping.xml",
         )
         val PLACEHOLDER = Regex("%(\\d+\\$)?[sd]")
     }

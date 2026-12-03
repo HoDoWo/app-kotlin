@@ -64,6 +64,10 @@ fun ProfileScreen(
     onOpenMyListings: () -> Unit = {},
     /** Purchase history (#144). */
     onOpenOrders: () -> Unit = {},
+    /** The seller's sales with shipping label and drop-off. */
+    onOpenSales: () -> Unit = {},
+    /** The seller's IBAN and balance. */
+    onOpenPayouts: () -> Unit = {},
     onPostProduct: () -> Unit = {},
     /** Settings: appearance, accessibility and language (#210). */
     onOpenSettings: () -> Unit = {},
@@ -528,6 +532,21 @@ fun ProfileScreen(
                             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                }
+                // Selling: sales to ship and the money of the sales (test shipping and payouts).
+                if (isSignedIn) {
+                    ProfileLinkCard(
+                        icon = Icons.Default.LocalShipping,
+                        title = stringResource(R.string.sales_title),
+                        body = stringResource(R.string.profile_sales_body),
+                        onClick = onOpenSales
+                    )
+                    ProfileLinkCard(
+                        icon = Icons.Default.AccountBalance,
+                        title = stringResource(R.string.payouts_title),
+                        body = stringResource(R.string.profile_payouts_body),
+                        onClick = onOpenPayouts
+                    )
                 }
                 // 5. ACCOUNT: signing out is a clear action at the end of the profile,
                 // not hidden inside the "Account" details.
@@ -1019,6 +1038,30 @@ private fun ProfileListingCard(
             }
 
             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A row of the profile that opens another page. */
+@Composable
+private fun ProfileLinkCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
