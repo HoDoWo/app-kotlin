@@ -6,6 +6,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hodowo.BuildConfig
 import com.hodowo.viewmodel.CartViewModel
+import com.hodowo.viewmodel.PayoutsViewModel
+import com.hodowo.viewmodel.SalesViewModel
 import com.hodowo.viewmodel.ChatViewModel
 import com.hodowo.viewmodel.CheckoutViewModel
 import com.hodowo.viewmodel.DemoHoDoWoAiService
@@ -83,6 +85,32 @@ object AiServiceProvider {
             UnavailableListingsService()
         }
     }
+
+    /** Test shipping: pickup points for the buyer, sales and labels for the seller. */
+    val salesService: SalesService by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) UnavailableSalesService
+        else RemoteSalesService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
+    /** The seller's IBAN and balance (test mode). */
+    val payoutsService: PayoutsService by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) UnavailablePayoutsService
+        else RemotePayoutsService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
+    /** "My sales": the seller's sold listings with label and drop-off. */
+    fun salesViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer { SalesViewModel(salesService) }
+        }
+
+    /** Payouts: IBAN and balance. */
+    fun payoutsViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer { PayoutsViewModel(payoutsService) }
+        }
 
     /** Messages and offers between buyers and sellers, shared by the inbox and the product pages. */
     val messagesService: MessagesService by lazy {
@@ -285,7 +313,7 @@ object AiServiceProvider {
     fun cartViewModelFactory(): ViewModelProvider.Factory =
         viewModelFactory {
             initializer {
-                CartViewModel(cartStore)
+                CartViewModel(cartStore, salesService)
             }
         }
 

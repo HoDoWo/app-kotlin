@@ -48,6 +48,8 @@ import com.hodowo.data.auth.GoogleSignInHelper
 import com.hodowo.viewmodel.AuthViewModel
 import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.MyListingsViewModel
+import com.hodowo.viewmodel.PayoutsViewModel
+import com.hodowo.viewmodel.SalesViewModel
 import com.hodowo.viewmodel.OrdersViewModel
 import com.hodowo.viewmodel.MessagesViewModel
 import com.hodowo.viewmodel.NotificationsViewModel
@@ -156,6 +158,11 @@ fun HoDoWoApp(
     val ordersViewModel: OrdersViewModel = viewModel(factory = AiServiceProvider.ordersViewModelFactory())
     var showOrderConfirmation by rememberSaveable { mutableStateOf(false) }
     var showOrders by rememberSaveable { mutableStateOf(false) }
+    // The seller's sales (label, drop-off) and payouts (IBAN, balance): Vinted-like test shipping.
+    val salesViewModel: SalesViewModel = viewModel(factory = AiServiceProvider.salesViewModelFactory())
+    val payoutsViewModel: PayoutsViewModel = viewModel(factory = AiServiceProvider.payoutsViewModelFactory())
+    var showSales by rememberSaveable { mutableStateOf(false) }
+    var showPayouts by rememberSaveable { mutableStateOf(false) }
     // Messages and offers with buyers and sellers of second-hand listings.
     var showMessages by rememberSaveable { mutableStateOf(false) }
     val messagesViewModel: MessagesViewModel = viewModel(factory = AiServiceProvider.messagesViewModelFactory())
@@ -248,6 +255,8 @@ fun HoDoWoApp(
         editingListing = null
         showSponsored = false
         showOrders = false
+        showSales = false
+        showPayouts = false
         showOrderConfirmation = false
         showCart = false
         showMessages = false
@@ -410,6 +419,16 @@ fun HoDoWoApp(
                                                 viewModel = preferencesViewModel,
                                                 onBack = { showSettings = false }
                                             )
+                                        } else if (showPayouts) {
+                                            BackHandler { showPayouts = false }
+                                            PayoutsScreen(viewModel = payoutsViewModel, onBack = { showPayouts = false })
+                                        } else if (showSales) {
+                                            BackHandler { showSales = false }
+                                            SalesScreen(
+                                                viewModel = salesViewModel,
+                                                onBack = { showSales = false },
+                                                onOpenPayouts = { showPayouts = true }
+                                            )
                                         } else if (showOrders) {
                                             BackHandler { showOrders = false }
                                             PurchaseHistoryScreen(
@@ -483,6 +502,8 @@ fun HoDoWoApp(
                                                 onOpenApplianceManuals = { showApplianceManuals = true },
                                                 onOpenMyListings = { showMyListings = true },
                                                 onOpenOrders = { showOrders = true },
+                                                onOpenSales = { showSales = true },
+                                                onOpenPayouts = { showPayouts = true },
                                                 onOpenSettings = { showSettings = true },
                                                 onPostProduct = {
                                                     currentTab = AppNavTab.MARKET
@@ -691,6 +712,8 @@ fun HoDoWoApp(
                                         editingListing = null
                                         showSponsored = false
                                         showOrders = false
+                                        showSales = false
+                                        showPayouts = false
                                         showOrderConfirmation = false
                                         showCart = false
                                         showMessages = false

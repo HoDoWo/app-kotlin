@@ -46,7 +46,8 @@ class PostProductViewModel(
         handoverMethods: List<String>,
         pickupZip: String,
         shippingPriceCents: Int?,
-        onSuccess: () -> Unit
+        onSuccess: () -> Unit,
+        parcelSize: String? = null
     ) {
         val price = parsePriceInput(priceText)
         if (title.trim().length < 3 || description.trim().length < 30 || category.isBlank() ||
@@ -66,7 +67,8 @@ class PostProductViewModel(
                 val diagnosticUrls = diagnosticMediaUris.map { service.uploadListingImage(loadImage(it)) }
                 service.createListing(
                     title, description, category, brand, model, partNumber, listingKind,
-                    condition, price, urls, diagnosticUrls, handoverMethods, pickupZip, shippingPriceCents
+                    condition, price, urls, diagnosticUrls, handoverMethods, pickupZip, shippingPriceCents,
+                    parcelSize
                 )
             }.onSuccess {
                 _message.value = "Listing published"
