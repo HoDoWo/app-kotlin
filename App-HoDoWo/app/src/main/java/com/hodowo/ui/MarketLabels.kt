@@ -1,6 +1,8 @@
 package com.hodowo.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.hodowo.R
 import com.hodowo.data.ForumReportReason
 import com.hodowo.data.model.SearchKind
@@ -66,3 +68,40 @@ fun ForumReportReason.labelRes(): Int = when (this) {
     ForumReportReason.OFF_TOPIC -> R.string.forum_reason_off_topic
     ForumReportReason.OTHER -> R.string.forum_reason_other
 }
+
+/** Conditions accepted by the marketplace API, with their English label (stored listings may use it). */
+internal val LISTING_CONDITIONS = listOf(
+    "Unopened" to "unopened",
+    "Like new" to "like-new",
+    "Used, good" to "used-good",
+    "For parts" to "parts-only",
+    "Refurbished" to "refurbished"
+)
+
+/** A stored condition ("like-new" or "Like new") in the app language; unknown values are shown as they are. */
+@Composable
+internal fun conditionLabel(value: String): String {
+    val text = value.trim()
+    val key = LISTING_CONDITIONS.firstOrNull { it.second.equals(text, ignoreCase = true) || it.first.equals(text, ignoreCase = true) }
+        ?.second
+    return key?.let(::usedConditionRes)?.let { stringResource(it) } ?: value
+}
+
+/** Maps a stored condition key or a label ("Like new") to the API's key. */
+internal fun conditionKeyOf(value: String): String {
+    val text = value.trim()
+    return LISTING_CONDITIONS.firstOrNull {
+        it.second.equals(text, ignoreCase = true) || it.first.equals(text, ignoreCase = true)
+    }?.second ?: "used-good"
+}
+
+/** How a second-hand item changes hands ("pickup", "shipping"), in the app language. */
+@Composable
+internal fun handoverText(methods: List<String>): String = stringResource(
+    when {
+        "pickup" in methods && "shipping" in methods -> R.string.product_handover_both
+        "pickup" in methods -> R.string.product_handover_pickup
+        "shipping" in methods -> R.string.product_handover_shipping
+        else -> R.string.product_handover_ask
+    }
+)

@@ -21,16 +21,16 @@ import org.junit.Test
 import java.io.IOException
 
 private val NEW = ProductDetail.New(
-    id = "new-1", title = "OEM Pump", priceLabel = "$38.50", images = emptyList(), description = null,
+    id = "new-1", title = "OEM Pump", price = 38.50, images = emptyList(), description = null,
     partnerName = "Partner Certified", rating = 4.9, reviewCount = 100,
     specs = emptyList(), matchedAppliance = "WAN28209GB", questions = emptyList(), reviews = emptyList()
 )
 private val SECOND_HAND = ProductDetail.SecondHand(
-    id = "used-1", title = "Airfryer", priceLabel = "$45.00", images = emptyList(), description = null,
+    id = "used-1", title = "Airfryer", price = 45.00, images = emptyList(), description = null,
     condition = "Like new", location = "Lleida", sellerName = "Marc", sellerRating = 4.7, postedAgo = "4d ago"
 )
 private val PART_FITS = ProductDetail.Part(
-    id = "part-fits", title = "Door Seal", priceLabel = "$22.90", images = emptyList(), description = null,
+    id = "part-fits", title = "Door Seal", price = 22.90, images = emptyList(), description = null,
     sku = "SKU-1", compatibility = PartCompatibility.FITS, compatibilityEvidence = "Matches model", specs = emptyList()
 )
 private val PART_UNKNOWN = PART_FITS.copy(id = "part-unknown", compatibility = PartCompatibility.UNKNOWN, compatibilityEvidence = null)

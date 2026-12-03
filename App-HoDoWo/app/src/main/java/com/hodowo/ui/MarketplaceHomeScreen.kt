@@ -1012,7 +1012,7 @@ private fun CommunityDealRowItem(
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "${product.rating}",
+                                    text = decimalText(product.rating),
                                     fontSize = 11.sp,
                                     color = Primary,
                                     fontWeight = FontWeight.Bold

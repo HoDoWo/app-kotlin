@@ -115,6 +115,10 @@
     <string name="product_fits">Compatible con tu electrodoméstico</string>
     <string name="product_does_not_fit">No es compatible con tu electrodoméstico</string>
     <string name="product_fit_unknown">Compatibilidad desconocida</string>
+    <string name="product_handover_both">Recogida o envío</string>
+    <string name="product_handover_pickup">Recogida en mano</string>
+    <string name="product_handover_shipping">Envío disponible</string>
+    <string name="product_handover_ask">Pregunta al vendedor</string>
     <string name="product_contact_buy">Contactar / Comprar</string>
     <string name="reviews_title">Opiniones de clientes</string>
     <string name="reviews_edit">Editar tu opinión</string>
@@ -409,7 +413,7 @@
     <string name="sell_description_ok">Tiene buena pinta</string>
     <string name="sell_counter">%1$d / %2$d</string>
     <string name="sell_pricing_title">Precio y modo de entrega</string>
-    <string name="sell_asking_price">Precio de venta (USD)</string>
+    <string name="sell_asking_price">Precio de venta</string>
     <string name="sell_price_required">Introduce un precio de venta mayor que cero.</string>
     <string name="sell_handover">Métodos de entrega</string>
     <string name="sell_pickup_title">Recogida en mano (gratis)</string>
@@ -418,12 +422,12 @@
     <string name="sell_zip_help">Se muestra como zona de recogida</string>
     <string name="sell_shipping_title">Envío por mensajería nacional</string>
     <string name="sell_shipping_desc">El comprador paga la tarifa del transportista. La etiqueta se genera al comprar.</string>
-    <string name="sell_shipping_price">Envío (USD)</string>
+    <string name="sell_shipping_price">Envío</string>
     <string name="sell_shipping_help">Se suma al total</string>
     <string name="sell_handover_required">Elige al menos un método de entrega.</string>
     <string name="sell_ai_estimate">Estimación de precio con IA</string>
     <string name="sell_ai_estimate_body">Usa el título, la descripción, la categoría, la marca, el modelo y el estado que has introducido.</string>
-    <string name="sell_estimate_range">%1$s - %2$s %3$s</string>
+    <string name="sell_estimate_range">%1$s – %2$s</string>
     <string name="sell_use_middle">Usar el precio intermedio (%1$s)</string>
     <string name="sell_estimating">Estimando...</string>
     <string name="sell_calculate">Calcular un precio justo</string>

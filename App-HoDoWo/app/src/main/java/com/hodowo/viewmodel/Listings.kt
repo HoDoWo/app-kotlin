@@ -9,11 +9,14 @@ data class Listing(
     val title: String,
     val description: String,
     val condition: String,
-    val priceLabel: String,
+    /** Price in euros, the marketplace currency; screens format it for the app language (#236). */
+    val price: Double,
     val status: ListingStatus,
     val inquiryCount: Int,
     val postedAgo: String,
     val imageUrl: String? = null,
+    /** When it was posted, shown as "2 days ago" in the app language (#236). */
+    val createdAt: Long? = null,
     /** The rest of what the sell form asked, so editing shows the same 4 steps already filled in. */
     val details: ListingEdit? = null
 )
@@ -39,15 +42,18 @@ data class ListingEdit(
 )
 
 /**
- * Normalises what the seller typed in the price field into a "$12.34" label.
- * Numeric input is shown with two decimals; anything else is kept as typed, and blank means "$0.00".
+ * What the seller typed as a price, in euros: "85", "85,50", "85.5", "€ 1.234,50" or
+ * "1,234.50" (#236). The last "," or "." is the decimal separator. Null when it is not an amount.
  */
-fun formatPriceLabel(input: String): String {
-    val raw = input.trim().removePrefix("$").trim()
-    if (raw.isEmpty()) return "$0.00"
-    val amount = raw.replace(',', '.').toBigDecimalOrNull() ?: return "$$raw"
-    return "$" + amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+fun parsePriceInput(input: String): Double? {
+    val raw = input.filter { it.isDigit() || it == ',' || it == '.' }
+    if (raw.none { it.isDigit() }) return null
+    val decimal = raw.lastIndexOfAny(charArrayOf(',', '.'))
+    val hasDecimals = decimal >= 0 && raw.length - decimal - 1 in 1..2
+    val number = if (hasDecimals) {
+        raw.substring(0, decimal).filter { it.isDigit() } + "." + raw.substring(decimal + 1)
+    } else {
+        raw.filter { it.isDigit() }
+    }
+    return number.toBigDecimalOrNull()?.setScale(2, java.math.RoundingMode.HALF_UP)?.toDouble()
 }
-
-/** "1 inquiry" / "2 inquiries". */
-fun inquiryLabel(count: Int): String = if (count == 1) "1 inquiry" else "$count inquiries"

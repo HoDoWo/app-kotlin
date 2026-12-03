@@ -116,6 +116,10 @@
     <string name="product_fits">Fits your appliance</string>
     <string name="product_does_not_fit">Does not fit your appliance</string>
     <string name="product_fit_unknown">Compatibility unknown</string>
+    <string name="product_handover_both">Pickup or shipping</string>
+    <string name="product_handover_pickup">Local pickup</string>
+    <string name="product_handover_shipping">Shipping available</string>
+    <string name="product_handover_ask">Ask the seller</string>
     <string name="product_contact_buy">Contact / Buy</string>
     <string name="reviews_title">Customer Reviews</string>
     <string name="reviews_edit">Edit your review</string>
@@ -410,7 +414,7 @@
     <string name="sell_description_ok">Looks good</string>
     <string name="sell_counter">%1$d / %2$d</string>
     <string name="sell_pricing_title">Pricing &amp; Handover Mode</string>
-    <string name="sell_asking_price">Asking Price (USD)</string>
+    <string name="sell_asking_price">Asking Price</string>
     <string name="sell_price_required">Enter an asking price greater than zero.</string>
     <string name="sell_handover">Handover / Delivery Methods</string>
     <string name="sell_pickup_title">Local Pickup (Free)</string>
@@ -419,12 +423,12 @@
     <string name="sell_zip_help">Shown as the pickup area</string>
     <string name="sell_shipping_title">Nationwide Courier Shipping</string>
     <string name="sell_shipping_desc">Buyer pays calculated carrier rates. A label is generated upon purchase.</string>
-    <string name="sell_shipping_price">Shipping (USD)</string>
+    <string name="sell_shipping_price">Shipping</string>
     <string name="sell_shipping_help">Added to the total</string>
     <string name="sell_handover_required">Select at least one handover method.</string>
     <string name="sell_ai_estimate">AI price estimate</string>
     <string name="sell_ai_estimate_body">Uses the title, description, category, brand, model and condition you entered.</string>
-    <string name="sell_estimate_range">%1$s - %2$s %3$s</string>
+    <string name="sell_estimate_range">%1$s – %2$s</string>
     <string name="sell_use_middle">Use the middle price (%1$s)</string>
     <string name="sell_estimating">Estimating...</string>
     <string name="sell_calculate">Calculate a fair price</string>

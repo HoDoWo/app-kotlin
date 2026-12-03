@@ -26,3 +26,11 @@ fun relativeTimeText(time: RelativeTime): String = when (time) {
     is RelativeTime.Days -> pluralStringResource(R.plurals.time_days_ago, time.count, time.count)
     is RelativeTime.OnDate -> SimpleDateFormat("d MMM", currentLocale()).format(Date(time.millis))
 }
+
+/**
+ * When a listing was posted ("2 days ago") in the app language (#236); [fallback] (the
+ * backend's English "2d ago") only when the time is unknown.
+ */
+@Composable
+fun postedText(createdAt: Long?, fallback: String): String =
+    relativeTimeText(createdAt, System.currentTimeMillis()) ?: fallback

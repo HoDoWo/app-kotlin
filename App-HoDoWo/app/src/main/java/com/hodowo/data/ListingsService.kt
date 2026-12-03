@@ -2,7 +2,6 @@ package com.hodowo.data
 
 import com.hodowo.viewmodel.Listing
 import com.hodowo.viewmodel.ListingEdit
-import com.hodowo.viewmodel.formatPriceLabel
 import com.hodowo.viewmodel.ListingStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -23,13 +22,13 @@ interface ListingsService {
     suspend fun myListings(): List<Listing>
     /** Fetch listings posted by a specific seller (#250). */
     suspend fun sellerListings(sellerName: String): List<Listing> = emptyList()
-    suspend fun updateListing(id: String, title: String, description: String, condition: String, priceLabel: String): Listing
+    suspend fun updateListing(id: String, title: String, description: String, condition: String, price: Double): Listing
     suspend fun markAsSold(id: String): Listing
     suspend fun deleteListing(id: String)
 
     /** Saves every field of the 4-step form; by default only what [updateListing] knows. */
     suspend fun updateListingDetails(id: String, edit: ListingEdit): Listing =
-        updateListing(id, edit.title, edit.description, edit.condition, formatPriceLabel(edit.price.toString()))
+        updateListing(id, edit.title, edit.description, edit.condition, edit.price)
 
     /** Puts a sold listing back on sale with the edits of the 4-step form. */
     suspend fun relistListing(id: String, edit: ListingEdit): Listing =
@@ -52,7 +51,7 @@ class UnavailableListingsService(
         title: String,
         description: String,
         condition: String,
-        priceLabel: String
+        price: Double
     ): Listing = throw IOException(reason)
 
     override suspend fun markAsSold(id: String): Listing = throw IOException(reason)
@@ -101,13 +100,13 @@ class RemoteListingsService(
         title: String,
         description: String,
         condition: String,
-        priceLabel: String
+        price: Double
     ): Listing {
         val body = JSONObject()
             .put("title", title)
             .put("description", description)
             .put("condition", condition)
-            .put("price", priceLabel.removePrefix("$").toDoubleOrNull() ?: 0.0)
+            .put("price", price)
             .toString()
             .toRequestBody(JSON)
 
@@ -246,11 +245,12 @@ class RemoteListingsService(
                 title = json.optString("title"),
                 description = json.optString("description"),
                 condition = conditionLabel ?: json.optString("condition"),
-                priceLabel = "$" + String.format(java.util.Locale.US, "%.2f", json.optDouble("price", 0.0)),
+                price = json.optDouble("price", 0.0).takeUnless { it.isNaN() } ?: 0.0,
                 status = if (json.optString("status") == "sold") ListingStatus.SOLD else ListingStatus.ACTIVE,
                 inquiryCount = json.optInt("inquiry_count", 0),
                 postedAgo = json.optString("posted_ago"),
                 imageUrl = firstImage,
+                createdAt = json.optLong("created_at").takeIf { it > 0 },
                 details = parseDetails(json)
             )
         }

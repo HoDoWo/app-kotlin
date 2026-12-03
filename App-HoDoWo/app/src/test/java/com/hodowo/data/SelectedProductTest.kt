@@ -51,18 +51,21 @@ class SelectedProductTest {
         val detail = usedProduct.toProductDetail() as ProductDetail.SecondHand
         assertEquals("p-used", detail.id)
         assertEquals("Like new", detail.condition)
-        assertEquals("3.5 km away", detail.location)
+        assertEquals(3.5, detail.distanceKm!!, 0.001)
+        assertEquals(listOf("pickup", "shipping"), detail.handoverMethods)
+        assertEquals(150.0, detail.price, 0.001)
         assertEquals("Anna M.", detail.sellerName)
 
         val noDistanceProduct = usedProduct.copy(distanceKm = null, handoverMethods = listOf("pickup"))
         val detailNoDist = noDistanceProduct.toProductDetail() as ProductDetail.SecondHand
-        assertEquals("Local pickup", detailNoDist.location)
+        assertEquals(null, detailNoDist.distanceKm)
+        assertEquals(listOf("pickup"), detailNoDist.handoverMethods)
 
         val shippingOnly = usedProduct.copy(distanceKm = null, handoverMethods = listOf("shipping"))
-        assertEquals("Shipping available", (shippingOnly.toProductDetail() as ProductDetail.SecondHand).location)
+        assertEquals(listOf("shipping"), (shippingOnly.toProductDetail() as ProductDetail.SecondHand).handoverMethods)
 
         val noHandover = usedProduct.copy(distanceKm = null, handoverMethods = emptyList())
-        assertEquals("Ask the seller", (noHandover.toProductDetail() as ProductDetail.SecondHand).location)
+        assertEquals(emptyList<String>(), (noHandover.toProductDetail() as ProductDetail.SecondHand).handoverMethods)
     }
 
     @Test
@@ -169,7 +172,7 @@ class SelectedProductTest {
     fun listingOpensAsASecondHandProduct() {
         val listing = Listing(
             id = "l-1", title = "Used oven", description = "Works fine", condition = "Used, good",
-            priceLabel = "$120.50", status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
+            price = 120.50, status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
             imageUrl = "http://example.com/o.jpg"
         )
         val product = listing.toMarketplaceProduct("Davide")
@@ -185,7 +188,7 @@ class SelectedProductTest {
     fun listingToMarketplaceProductPreservesExplicitSellerName() {
         val listing = Listing(
             id = "l-1", title = "Used oven", description = "Works fine", condition = "Used, good",
-            priceLabel = "$120.50", status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
+            price = 120.50, status = ListingStatus.ACTIVE, inquiryCount = 0, postedAgo = "1d ago",
             imageUrl = "http://example.com/o.jpg"
         )
         val productWithSeller = listing.toMarketplaceProduct("Davide")

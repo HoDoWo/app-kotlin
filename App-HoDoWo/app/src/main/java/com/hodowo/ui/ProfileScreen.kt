@@ -1005,13 +1005,13 @@ private fun ProfileListingCard(
                 }
 
                 Text(
-                    text = "${listing.condition} • ${listing.postedAgo}",
+                    text = "${conditionLabel(listing.condition)} • ${postedText(listing.createdAt, listing.postedAgo)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
-                    text = listing.priceLabel,
+                    text = euroText(listing.price),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
