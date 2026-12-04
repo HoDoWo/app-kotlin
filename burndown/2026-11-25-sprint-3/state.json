@@ -90,8 +90,8 @@
   "title": "Apply theme, font scale and colour filter at the app root"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4gsk": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 213,
   "title": "High-contrast appearance option for light and dark themes"
  },
@@ -138,8 +138,8 @@
   "title": "Protanopia (red/green) colour filter"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4h-s": {
-  "c": 1.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 221,
   "title": "Deuteranopia (green/red) colour filter"
  },
@@ -240,8 +240,8 @@
   "title": "Propagate the selected language to the AI and backend"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4kzs": {
-  "c": 2.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 238,
   "title": "Pseudolocale and RTL validation for text expansion"
  },

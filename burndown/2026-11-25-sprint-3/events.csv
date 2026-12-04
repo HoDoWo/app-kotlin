@@ -74,3 +74,6 @@ timestamp,issue,title,type,delta_hours
 2026-12-02T18:08:45+00:00,3,"Landing page i18n (EN/ES/CA), SEO and social previews",estimation,-2.0
 2026-12-03T14:15:15+00:00,236,"Locale-aware formatting for prices, dates, numbers and plurals",completed,-2.0
 2026-12-03T10:54:38+00:00,237,Propagate the selected language to the AI and backend,completed,-3.0
+2026-12-04T19:02:58+00:00,213,High-contrast appearance option for light and dark themes,completed,-3.0
+2026-12-04T15:51:48+00:00,221,Deuteranopia (green/red) colour filter,completed,-1.5
+2026-12-04T18:56:41+00:00,238,Pseudolocale and RTL validation for text expansion,completed,-2.5
