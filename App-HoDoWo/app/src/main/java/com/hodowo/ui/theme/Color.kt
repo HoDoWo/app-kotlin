@@ -59,11 +59,11 @@ val OutlineVariant: Color @Composable @ReadOnlyComposable get() = MaterialTheme.
  * pale in light, deep in dark.
  */
 val PrimaryFixed: Color
-    @Composable @ReadOnlyComposable get() = if (isDarkScheme) Color(0xFF33296E) else Color(0xFFE5DEFF)
+    @Composable @ReadOnlyComposable get() = extendedPalette(isDarkScheme, LocalHighContrast.current).primaryFixed
 val PrimaryFixedDim: Color
-    @Composable @ReadOnlyComposable get() = if (isDarkScheme) Color(0xFF4126C9) else Color(0xFFC8BFFF)
+    @Composable @ReadOnlyComposable get() = extendedPalette(isDarkScheme, LocalHighContrast.current).primaryFixedDim
 val SecondaryFixed: Color
-    @Composable @ReadOnlyComposable get() = if (isDarkScheme) Color(0xFF2E3549) else Color(0xFFDAE2FD)
+    @Composable @ReadOnlyComposable get() = extendedPalette(isDarkScheme, LocalHighContrast.current).secondaryFixed
 
 /*
  * Amber tags (second-hand, pending): the same in light and dark, always paired with
