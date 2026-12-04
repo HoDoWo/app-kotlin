@@ -228,14 +228,14 @@
   "title": "In-app language selector with per-app locale and persistence"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4kiE": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 236,
   "title": "Locale-aware formatting for prices, dates, numbers and plurals"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4kso": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 237,
   "title": "Propagate the selected language to the AI and backend"
  },

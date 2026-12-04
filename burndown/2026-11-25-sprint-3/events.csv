@@ -72,3 +72,5 @@ timestamp,issue,title,type,delta_hours
 2026-12-02T15:30:23+00:00,7,"Bootstrap Web repository: initial commit, write access and Sprint 3 milestone",completed,-2.0
 2026-12-02T15:29:28+00:00,94,"Partner accounts API: profile, approval status and partner roles",completed,-6.0
 2026-12-02T18:08:45+00:00,3,"Landing page i18n (EN/ES/CA), SEO and social previews",estimation,-2.0
+2026-12-03T14:15:15+00:00,236,"Locale-aware formatting for prices, dates, numbers and plurals",completed,-2.0
+2026-12-03T10:54:38+00:00,237,Propagate the selected language to the AI and backend,completed,-3.0
