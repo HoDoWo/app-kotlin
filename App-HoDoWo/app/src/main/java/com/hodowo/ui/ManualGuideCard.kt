@@ -35,6 +35,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -342,57 +345,60 @@ private fun GuideImage(
 ) {
     var ratio by remember(url) { mutableStateOf<Float?>(null) }
     val pins = remember(steps, ratio) { StepPinLayout.markers(steps, ratio ?: 1f) }
-    BoxWithConstraints(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, SurfaceContainerHigh, RoundedCornerShape(12.dp))
-            .then(ratio?.let { Modifier.aspectRatio(it) } ?: Modifier)
-            .clickable { onImageClick(url) }
-    ) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(imageData(url))
-                .crossfade(true)
-                .build(),
-            contentDescription = stringResource(R.string.guide_diagram),
-            contentScale = if (ratio != null) ContentScale.FillBounds else ContentScale.FillWidth,
-            onSuccess = { state ->
-                val size = state.painter.intrinsicSize
-                if (size.width > 0f && size.height > 0f) ratio = size.width / size.height
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-        // Pins only once the proportions are known, so they land on the right control.
-        if (ratio != null) {
-            PinLines(
-                pins,
-                selectedIndex = steps.indexOfFirst { it.number == selectedStep },
-                modifier = Modifier.matchParentSize()
+    // Pins sit on photo coordinates: the photo never mirrors, so neither do they in right-to-left (#238).
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(
+            modifier = modifier
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, SurfaceContainerHigh, RoundedCornerShape(12.dp))
+                .then(ratio?.let { Modifier.aspectRatio(it) } ?: Modifier)
+                .clickable { onImageClick(url) }
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageData(url))
+                    .crossfade(true)
+                    .build(),
+                contentDescription = stringResource(R.string.guide_diagram),
+                contentScale = if (ratio != null) ContentScale.FillBounds else ContentScale.FillWidth,
+                onSuccess = { state ->
+                    val size = state.painter.intrinsicSize
+                    if (size.width > 0f && size.height > 0f) ratio = size.width / size.height
+                },
+                modifier = Modifier.fillMaxWidth()
             )
-            pins.forEach { pin ->
-                val step = steps[pin.index]
-                val selected = step.number == selectedStep
-                val size = scaledWithText(if (selected) 34.dp else 26.dp)
-                val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
-                Surface(
-                    shape = CircleShape,
-                    color = pinColor(selected, pin.placed),
-                    border = BorderStroke(2.dp, OnOverlay),
-                    shadowElevation = 3.dp,
-                    modifier = Modifier
-                        .offset(x = maxWidth * pin.x - size / 2, y = maxHeight * pin.y - size / 2)
-                        .size(size)
-                        .clickable { onSelectStep(step.number) }
-                        .semantics { contentDescription = pinDescription }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            "${step.number}",
-                            color = OnOverlay,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = cappedFontSize(13.sp),
-                            lineHeight = cappedFontSize(17.sp)
-                        )
+            // Pins only once the proportions are known, so they land on the right control.
+            if (ratio != null) {
+                PinLines(
+                    pins,
+                    selectedIndex = steps.indexOfFirst { it.number == selectedStep },
+                    modifier = Modifier.matchParentSize()
+                )
+                pins.forEach { pin ->
+                    val step = steps[pin.index]
+                    val selected = step.number == selectedStep
+                    val size = scaledWithText(if (selected) 34.dp else 26.dp)
+                    val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
+                    Surface(
+                        shape = CircleShape,
+                        color = pinColor(selected, pin.placed),
+                        border = BorderStroke(2.dp, OnOverlay),
+                        shadowElevation = 3.dp,
+                        modifier = Modifier
+                            .offset(x = maxWidth * pin.x - size / 2, y = maxHeight * pin.y - size / 2)
+                            .size(size)
+                            .clickable { onSelectStep(step.number) }
+                            .semantics { contentDescription = pinDescription }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                "${step.number}",
+                                color = OnOverlay,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = cappedFontSize(13.sp),
+                                lineHeight = cappedFontSize(17.sp)
+                            )
+                        }
                     }
                 }
             }

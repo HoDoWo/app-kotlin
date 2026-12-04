@@ -118,6 +118,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Pseudolocales (#238): en-XA (accented, ~30% longer text) and ar-XB (right-to-left)
+            // show hard-coded strings and layouts that only work left-to-right. See docs/i18n.md.
+            isPseudoLocalesEnabled = true
+        }
         release {
             optimization {
                 enable = true
