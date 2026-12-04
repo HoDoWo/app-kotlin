@@ -44,6 +44,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -288,97 +291,100 @@ private fun ZoomableGuideImage(
     var scale by remember(url) { mutableFloatStateOf(1f) }
     var offset by remember(url) { mutableStateOf(Offset.Zero) }
 
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val areaWidthPx = constraints.maxWidth.toFloat()
-        val areaHeightPx = constraints.maxHeight.toFloat()
-        val imageRatio = ratio
-        // The size the image takes when it fits the area keeping its proportions.
-        val areaIsWider = imageRatio != null && maxWidth / maxHeight > imageRatio
-        val imageWidth = if (imageRatio != null && areaIsWider) maxHeight * imageRatio else maxWidth
-        val imageHeight = if (imageRatio != null && !areaIsWider) maxWidth / imageRatio else maxHeight
+    // Pins sit on photo coordinates: the photo never mirrors, so neither do they in right-to-left (#238).
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+            val areaWidthPx = constraints.maxWidth.toFloat()
+            val areaHeightPx = constraints.maxHeight.toFloat()
+            val imageRatio = ratio
+            // The size the image takes when it fits the area keeping its proportions.
+            val areaIsWider = imageRatio != null && maxWidth / maxHeight > imageRatio
+            val imageWidth = if (imageRatio != null && areaIsWider) maxHeight * imageRatio else maxWidth
+            val imageHeight = if (imageRatio != null && !areaIsWider) maxWidth / imageRatio else maxHeight
 
-        Box(
-            modifier = Modifier
-                .size(imageWidth, imageHeight)
-                .pointerInput(url) {
-                    detectTapGestures(
-                        onDoubleTap = {
-                            if (scale > 1f) {
-                                scale = 1f
-                                offset = Offset.Zero
-                            } else {
-                                scale = VIEWER_DOUBLE_TAP_ZOOM
+            Box(
+                modifier = Modifier
+                    .size(imageWidth, imageHeight)
+                    .pointerInput(url) {
+                        detectTapGestures(
+                            onDoubleTap = {
+                                if (scale > 1f) {
+                                    scale = 1f
+                                    offset = Offset.Zero
+                                } else {
+                                    scale = VIEWER_DOUBLE_TAP_ZOOM
+                                }
                             }
-                        }
-                    )
-                }
-                .pointerInput(url, areaWidthPx, areaHeightPx) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        scale = (scale * zoom).coerceIn(1f, VIEWER_MAX_ZOOM)
-                        // Keeps the zoomed image inside its area.
-                        val maxX = areaWidthPx * (scale - 1f) / 2f
-                        val maxY = areaHeightPx * (scale - 1f) / 2f
-                        val moved = offset + pan
-                        offset = if (scale == 1f) {
-                            Offset.Zero
-                        } else {
-                            Offset(moved.x.coerceIn(-maxX, maxX), moved.y.coerceIn(-maxY, maxY))
+                        )
+                    }
+                    .pointerInput(url, areaWidthPx, areaHeightPx) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            scale = (scale * zoom).coerceIn(1f, VIEWER_MAX_ZOOM)
+                            // Keeps the zoomed image inside its area.
+                            val maxX = areaWidthPx * (scale - 1f) / 2f
+                            val maxY = areaHeightPx * (scale - 1f) / 2f
+                            val moved = offset + pan
+                            offset = if (scale == 1f) {
+                                Offset.Zero
+                            } else {
+                                Offset(moved.x.coerceIn(-maxX, maxX), moved.y.coerceIn(-maxY, maxY))
+                            }
                         }
                     }
-                }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                }
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(imageData(url))
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(R.string.guide_diagram),
-                contentScale = if (imageRatio != null) ContentScale.FillBounds else ContentScale.Fit,
-                onSuccess = { state ->
-                    val size = state.painter.intrinsicSize
-                    if (size.width > 0f && size.height > 0f) ratio = size.width / size.height
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-            // Pins only once the proportions are known, so they land on the right control.
-            if (imageRatio != null) {
-                PinLines(pinMarkers, selectedIndex = selected, modifier = Modifier.fillMaxSize(), zoom = scale)
-                pinMarkers.forEach { pin ->
-                    val index = pin.index
-                    val step = steps[index]
-                    val isSelected = index == selected
-                    val pinSize = scaledWithText(if (isSelected) 38.dp else 30.dp)
-                    val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
-                    Surface(
-                        shape = CircleShape,
-                        color = pinColor(isSelected, pin.placed),
-                        border = BorderStroke(2.dp, OnOverlay),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier
-                            .offset(x = imageWidth * pin.x - pinSize / 2, y = imageHeight * pin.y - pinSize / 2)
-                            .size(pinSize)
-                            .graphicsLayer {
-                                scaleX = 1f / scale
-                                scaleY = 1f / scale
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(imageData(url))
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = stringResource(R.string.guide_diagram),
+                    contentScale = if (imageRatio != null) ContentScale.FillBounds else ContentScale.Fit,
+                    onSuccess = { state ->
+                        val size = state.painter.intrinsicSize
+                        if (size.width > 0f && size.height > 0f) ratio = size.width / size.height
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Pins only once the proportions are known, so they land on the right control.
+                if (imageRatio != null) {
+                    PinLines(pinMarkers, selectedIndex = selected, modifier = Modifier.fillMaxSize(), zoom = scale)
+                    pinMarkers.forEach { pin ->
+                        val index = pin.index
+                        val step = steps[index]
+                        val isSelected = index == selected
+                        val pinSize = scaledWithText(if (isSelected) 38.dp else 30.dp)
+                        val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
+                        Surface(
+                            shape = CircleShape,
+                            color = pinColor(isSelected, pin.placed),
+                            border = BorderStroke(2.dp, OnOverlay),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .offset(x = imageWidth * pin.x - pinSize / 2, y = imageHeight * pin.y - pinSize / 2)
+                                .size(pinSize)
+                                .graphicsLayer {
+                                    scaleX = 1f / scale
+                                    scaleY = 1f / scale
+                                }
+                                .clip(CircleShape)
+                                .clickable { onSelect(index) }
+                                .semantics { contentDescription = pinDescription }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    "${step.number}",
+                                    color = OnOverlay,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = cappedFontSize(14.sp),
+                                    lineHeight = cappedFontSize(18.sp)
+                                )
                             }
-                            .clip(CircleShape)
-                            .clickable { onSelect(index) }
-                            .semantics { contentDescription = pinDescription }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                "${step.number}",
-                                color = OnOverlay,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = cappedFontSize(14.sp),
-                                lineHeight = cappedFontSize(18.sp)
-                            )
                         }
                     }
                 }
