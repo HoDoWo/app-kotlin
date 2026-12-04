@@ -32,6 +32,7 @@
     <string name="settings_colour_filter_protanopia">Protanopía (rojo/verde)</string>
     <string name="settings_colour_filter_protanopia_summary">Para una visión débil del rojo: lleva las diferencias entre rojo y verde al azul, para que los errores y las confirmaciones se distingan.</string>
     <string name="settings_colour_filter_deuteranopia">Deuteranopía (verde/rojo)</string>
+    <string name="settings_colour_filter_deuteranopia_summary">Para una visión débil del verde: lleva las diferencias entre rojo y verde al brillo y al azul, para que los errores, los avisos y las confirmaciones se distingan.</string>
     <string name="settings_colour_filter_tritanopia">Tritanopía (azul/amarillo)</string>
     <string name="settings_colour_filter_grayscale">Escala de grises</string>
     <string name="settings_colour_filter_tint">Tinte de color</string>
