@@ -9,7 +9,7 @@ at once, without a restart.
 |---|---|---|
 | Off | No filter, no extra layer (zero cost) | – |
 | Protanopia (red/green) | Daltonisation: the red/green difference a protanope loses is moved to green and blue | #220 |
-| Deuteranopia (green/red) | Same, from the deuteranopia simulation | #221 |
+| Deuteranopia (green/red) | Tuned matrix: the red/green difference a deuteranope loses is moved into brightness and blue | #221 |
 | Tritanopia (blue/yellow) | The blue/yellow difference is moved to red and green | #222 |
 | Grayscale | Rec. 709 luminance in every channel, so lightness and contrast are kept | #223 |
 | Colour tint | Blend towards a monochrome image in the chosen colour, 0–100 % | #224 |
@@ -20,8 +20,9 @@ own *Colour correction* (Settings › Accessibility), which filters the whole ph
 ## How it works
 
 - `ColourVisionMatrix` (pure Kotlin, unit tested) builds one 4×5 colour matrix per
-  mode. The three correction modes start from the Machado et al. (2009) simulation
-  matrices at full severity: `M = I + shift · (I − simulation)`.
+  mode. Protanopia and deuteranopia use matrices tuned for the app's palette (below);
+  tritanopia still uses classic daltonisation from the Machado et al. (2009)
+  simulation at full severity: `M = I + shift · (I − simulation)`.
 - `ColourVisionFilter` wraps `HoDoWoApp` in `MainActivity` and draws it through one
   offscreen layer (`saveLayer` with a `ColorMatrix` colour filter). This works the
   same from minSdk 24 to the latest Android; `RenderEffect` (API 31+) is not needed.
@@ -32,7 +33,7 @@ own *Colour correction* (Settings › Accessibility), which filters the whole ph
 ## Protanopia (#220)
 
 `PROTANOPIA_CORRECTION` is tuned for the app's palette with
-`scripts/colour-vision/tune_protanopia.py` (numpy). It simulates what a protanope
+`python3 scripts/colour-vision/tune_correction.py protanopia` (numpy). It simulates what a protanope
 sees (Machado 2009, linear RGB) through the filter as the GPU applies it, and
 searches 3×3 matrices whose rows sum to 1 (white and greys unchanged) under these
 limits: WCAG AA kept for error and success text, no app pair harder to tell apart
@@ -54,13 +55,60 @@ How different the pairs look to a protanope (CIEDE2000; about 2 is just noticeab
 
 `ProtanopiaFilterTest` keeps these properties (AA, separation of every pair) so a
 later change of the matrix or the palette cannot silently break them.
-`scripts/colour-vision/protanopia_preview.py` renders an Ishihara-style plate and
-a real screenshot as a protanope sees them, without and with the filter.
+`python3 scripts/colour-vision/colour_vision_preview.py protanopia OUT_DIR` renders an
+Ishihara-style plate and a real screenshot as a protanope sees them, without and
+with the filter.
 
 **Limit found on real screens:** in the light theme an error is only a little
 more distinct from neutral grey text than without the filter (29 vs 24). Pushing
 it further would distort photos. Errors must therefore never rely on colour
 alone: text plus an icon (#229).
+
+## Deuteranopia (#221)
+
+`DEUTERANOPIA_CORRECTION` is tuned with
+`python3 scripts/colour-vision/tune_correction.py deuteranopia`: same pipeline,
+pairs and limits as protanopia, with the deuteranopia simulation, plus the orange
+warning (theme `tertiary`: `#825100` light, `#FFB95F` dark) against error and
+success, and WCAG AA for warning text. The warning pairs are maximised with the
+others, except warning/error in the light theme, which is nearly one colour for
+everyone (dE 3.7 for a deuteranope without the filter) and is only kept at
+least as distinct as without the filter: maximising it pulled error/success down
+from 46 to 20.
+
+How different the pairs look to a deuteranope (CIEDE2000; about 2 is just noticeable):
+
+| Pair | No filter | Classic daltonisation (#219) | Tuned |
+|---|---|---|---|
+| Error / success, light | 7.5 | 16.1 | **45.9** |
+| Error / success, dark | 3.6 | 20.2 | **35.7** |
+| Panel dial / display, light | 17.8 | 24.3 | **48.1** |
+| Panel dial / display, dark | 16.7 | 11.2 | **30.7** |
+| Panel button / switch, dark | 6.5 | 5.7 | **20.8** |
+| Error / secondary text, dark | 20.1 | 11.1 | **28.0** |
+| Warning / success, light | 9.9 | 1.7 | **39.9** |
+| Warning / success, dark | 11.5 | 8.1 | **40.5** |
+| Warning / error, light | 3.7 | 16.8 | **10.6** |
+| Warning / error, dark | 14.0 | 19.9 | **8.6** |
+| Ishihara-like confusion pairs (median) | 0.0 | 9.6 | **25.9** |
+| Error text on white, contrast | 6.46 | 5.59 | 4.56 |
+| Warning text on light surface, contrast | 6.39 | – | 6.09 |
+
+Photos stay natural: mean ColorChecker drift 7.0 dE2000, brand purples at most 7.9.
+
+`DeuteranopiaFilterTest` keeps these properties: AA for error, success, warning
+and brand text, every app pair at least as far apart as without the filter,
+warning clearly apart from error and success, and output visibly different from
+protanopia and from no filter on the status colours.
+`python3 scripts/colour-vision/colour_vision_preview.py deuteranopia OUT_DIR` renders
+the Ishihara-style plate: the digit is invisible to a deuteranope without the filter
+and readable with it.
+
+**Limits:** warning/error in the dark theme is less distinct than without the
+filter (8.6 vs 14.0, still clearly visible); classic daltonisation kept it higher
+but made warning and success almost identical in the light theme (1.7). Error text
+on white keeps AA with little margin (4.56). As with protanopia, warnings and
+errors must not rely on colour alone: text plus an icon (#229).
 
 ## Known limitations and fallback
 
@@ -86,5 +134,7 @@ measurement (`adb shell dumpsys gfxinfo com.hodowo`).
 
 - `ColourVisionMatrixTest` (JVM): sizes, alpha kept, white/black kept, grayscale
   luminance, red/green separation improved, tint blend and clamping.
+- `ProtanopiaFilterTest`, `DeuteranopiaFilterTest` (JVM): the tuned matrices on the
+  app's palette (shared colour maths in `ColourScience`).
 - `ColourVisionFilterTest` (device): every mode is drawn by the GPU as its matrix
   says. Run with `./gradlew connectedDebugAndroidTest`.

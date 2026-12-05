@@ -95,7 +95,11 @@ class HardcodedStringsTest {
             "ui/MyListingsScreen.kt",
             "ui/MessagesScreen.kt",
             "ui/PublicProfileScreen.kt",
-            "ui/Formats.kt"
+            "ui/Formats.kt",
+            // Vinted-like test shipping, sales and payouts
+            "ui/ShippingUi.kt",
+            "ui/SalesScreen.kt",
+            "ui/PayoutsScreen.kt"
         )
 
         /** A literal with at least two letters in a row: a word, not a symbol or a template. */

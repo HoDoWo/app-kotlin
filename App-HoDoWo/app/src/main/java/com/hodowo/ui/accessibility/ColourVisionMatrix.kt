@@ -10,9 +10,10 @@ import com.hodowo.data.ColourVisionMode
  *
  * Protanopia, deuteranopia and tritanopia are *correction* filters (daltonisation):
  * the information a person with that deficiency cannot see is moved into channels
- * they can, so red/green (or blue/yellow) states stay apart. Protanopia is tuned for
- * the app's palette ([PROTANOPIA_CORRECTION], #220); deuteranopia and tritanopia are
- * tuned in #221 and #222, grayscale in #223 and the tint in #224.
+ * they can, so red/green (or blue/yellow) states stay apart. Protanopia and
+ * deuteranopia are tuned for the app's palette ([PROTANOPIA_CORRECTION], #220;
+ * [DEUTERANOPIA_CORRECTION], #221); tritanopia is tuned in #222, grayscale in #223
+ * and the tint in #224.
  */
 object ColourVisionMatrix {
 
@@ -47,7 +48,7 @@ object ColourVisionMatrix {
      * GPU applies it. Red and green are kept almost as they are and the red/green
      * difference a protanope cannot see is moved into blue, which they can.
      *
-     * Found by scripts/colour-vision/tune_protanopia.py: it maximises how different
+     * Found by `scripts/colour-vision/tune_correction.py protanopia`: it maximises how different
      * the app's confusable pairs (error against success and against neutral text and
      * outlines, the panel legend) and generic red/green
      * confusion pairs (Ishihara-like) look through the Machado simulation, with every
@@ -62,14 +63,26 @@ object ColourVisionMatrix {
     )
 
     /**
-     * Where the lost difference is added back (Fidaner et al. daltonisation).
-     * Red/green loss goes to green and blue; blue/yellow loss goes to red and green.
+     * Deuteranopia correction tuned for the app's palette (#221), on sRGB values as the
+     * GPU applies it. Red is kept, green is rebuilt from red and green, and part of the
+     * red/green difference a deuteranope cannot see goes into blue.
+     *
+     * Found by `scripts/colour-vision/tune_correction.py deuteranopia`, with the same
+     * pairs and limits as [PROTANOPIA_CORRECTION] plus the orange warning (tertiary)
+     * against error and success: those are maximised too, except warning/error in the
+     * light theme, which is only kept at least as distinct as without the filter.
+     * Warning text keeps WCAG AA as well. See docs/colour-vision.md for results.
      */
-    private val RED_GREEN_SHIFT = floatArrayOf(
-        0f, 0f, 0f,
-        0.7f, 1f, 0f,
-        0.7f, 0f, 1f
+    internal val DEUTERANOPIA_CORRECTION = floatArrayOf(
+        0.8967f, 0.0074f, 0.0959f,
+        0.4764f, 0.3733f, 0.1503f,
+        -0.2283f, 0.3440f, 0.8843f
     )
+
+    /**
+     * Where the lost difference is added back (Fidaner et al. daltonisation):
+     * blue/yellow loss goes to red and green.
+     */
     private val BLUE_YELLOW_SHIFT = floatArrayOf(
         1f, 0f, 0.7f,
         0f, 1f, 0.7f,
@@ -91,7 +104,7 @@ object ColourVisionMatrix {
         when (mode) {
             ColourVisionMode.NONE -> null
             ColourVisionMode.PROTANOPIA -> toColorMatrix(PROTANOPIA_CORRECTION)
-            ColourVisionMode.DEUTERANOPIA -> toColorMatrix(daltonise(DEUTERANOPIA_SIMULATION, RED_GREEN_SHIFT))
+            ColourVisionMode.DEUTERANOPIA -> toColorMatrix(DEUTERANOPIA_CORRECTION)
             ColourVisionMode.TRITANOPIA -> toColorMatrix(daltonise(TRITANOPIA_SIMULATION, BLUE_YELLOW_SHIFT))
             ColourVisionMode.GRAYSCALE -> toColorMatrix(grayscale())
             ColourVisionMode.TINT -> tint(tintArgb, tintStrength)?.let(::toColorMatrix)

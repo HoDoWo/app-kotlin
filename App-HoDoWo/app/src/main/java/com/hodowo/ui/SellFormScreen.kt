@@ -122,7 +122,6 @@ import com.hodowo.viewmodel.parsePriceInput
 import com.hodowo.data.formatPriceInput
 import kotlinx.coroutines.delay
 import java.io.File
-import kotlin.math.roundToInt
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
@@ -220,9 +219,8 @@ fun PostProductScreen(
     var pickup by rememberSaveable(editKey) { mutableStateOf(startMethods.isEmpty() || "pickup" in startMethods) }
     var shipping by rememberSaveable(editKey) { mutableStateOf(startMethods.isEmpty() || "shipping" in startMethods) }
     var pickupZip by rememberSaveable(editKey) { mutableStateOf(start?.pickupZip.orEmpty()) }
-    var shippingInput by rememberSaveable(editKey) {
-        mutableStateOf(formatPriceInput((start?.shippingPriceCents ?: DEFAULT_SHIPPING_CENTS) / 100.0, locale))
-    }
+    // Like Vinted: the seller gives the parcel size, the buyer chooses and pays the carrier.
+    var parcelSize by rememberSaveable(editKey) { mutableStateOf(start?.parcelSize) }
     var images by remember(editKey) {
         mutableStateOf<List<Uri>>(start?.imageUrls.orEmpty().map(Uri::parse))
     }
@@ -292,8 +290,8 @@ fun PostProductScreen(
     }
 
     val priceValue = parsePriceInput(priceInput)
-    val shippingValue = if (shipping) parsePriceInput(shippingInput) ?: 0.0 else 0.0
-    val totalValue = (priceValue ?: 0.0) + shippingValue
+    val totalValue = priceValue ?: 0.0
+    val parcelSizeError = attempted && shipping && parcelSize == null
     val titleError = (attempted || stepAttempted) && title.trim().length < MIN_TITLE_LENGTH
     val descriptionError = (attempted || stepAttempted) && description.trim().length < MIN_DESCRIPTION_LENGTH
     val priceError = attempted && (priceValue == null || priceValue <= 0)
@@ -351,11 +349,10 @@ fun PostProductScreen(
 
     fun publish() {
         attempted = true
-        val shippingCents = if (shipping) {
-            ((parsePriceInput(shippingInput) ?: 0.0) * 100).roundToInt()
-        } else {
-            null
-        }
+        if (shipping && parcelSize == null) return
+        // The buyer pays the carrier: the listing has no shipping price of its own any more.
+        val shippingCents: Int? = null
+        val size = parcelSize.takeIf { shipping }
         if (editing != null) {
             viewModel.saveEdit(
                 listingId = editing.id,
@@ -374,7 +371,8 @@ fun PostProductScreen(
                         if (shipping) add("shipping")
                     },
                     pickupZip = pickupZip,
-                    shippingPriceCents = shippingCents
+                    shippingPriceCents = shippingCents,
+                    parcelSize = size
                 ),
                 photos = images,
                 onSuccess = { publishedSuccess = true },
@@ -401,7 +399,8 @@ fun PostProductScreen(
             },
             pickupZip = pickupZip,
             shippingPriceCents = shippingCents,
-            onSuccess = { publishedSuccess = true }
+            onSuccess = { publishedSuccess = true },
+            parcelSize = size
         )
     }
 
@@ -519,8 +518,9 @@ fun PostProductScreen(
                             onShippingChange = { shipping = it },
                             pickupZip = pickupZip,
                             onPickupZipChange = { pickupZip = it.take(20) },
-                            shippingInput = shippingInput,
-                            onShippingInputChange = { shippingInput = sanitizeMoney(it) },
+                            parcelSize = parcelSize,
+                            onParcelSizeChange = { parcelSize = it },
+                            parcelSizeError = parcelSizeError,
                             handoverError = handoverError
                         )
                     }
@@ -531,11 +531,7 @@ fun PostProductScreen(
                 StepNavigationBar(step = step, onBack = ::previous, onNext = ::next)
             } else PublishBar(
                 priceLabel = euroText(totalValue),
-                breakdown = if (shipping && shippingValue > 0 && priceValue != null) {
-                    stringResource(R.string.sell_breakdown, euroText(priceValue), euroText(shippingValue))
-                } else {
-                    null
-                },
+                breakdown = if (shipping) stringResource(R.string.ship_buyer_pays) else null,
                 submitting = submitting,
                 published = publishedSuccess,
                 onPublish = ::publish,
@@ -1183,8 +1179,9 @@ private fun PricingSection(
     onShippingChange: (Boolean) -> Unit,
     pickupZip: String,
     onPickupZipChange: (String) -> Unit,
-    shippingInput: String,
-    onShippingInputChange: (String) -> Unit,
+    parcelSize: String?,
+    onParcelSizeChange: (String) -> Unit,
+    parcelSizeError: Boolean,
     handoverError: Boolean
 ) {
     SectionCard {
@@ -1262,24 +1259,7 @@ private fun PricingSection(
             title = stringResource(R.string.sell_shipping_title),
             description = stringResource(R.string.sell_shipping_desc)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = shippingInput,
-                    onValueChange = onShippingInputChange,
-                    modifier = Modifier.width(180.dp),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.sell_shipping_price)) },
-                    leadingIcon = { Text(euroSign(), color = OnSurfaceVariant) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.sell_shipping_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant
-                )
-            }
+            ParcelSizePicker(selected = parcelSize, onSelect = onParcelSizeChange, showError = parcelSizeError)
         }
 
         if (handoverError) {
@@ -1625,8 +1605,6 @@ private fun sanitizeMoney(raw: String): String {
     val decimals = kept.substring(separator + 1).filter { it.isDigit() }.take(2)
     return whole + kept[separator] + decimals
 }
-
-private const val DEFAULT_SHIPPING_CENTS = 680
 
 // ---------- steps ----------
 

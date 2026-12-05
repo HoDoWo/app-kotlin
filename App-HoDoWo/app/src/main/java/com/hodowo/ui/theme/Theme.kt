@@ -2,7 +2,11 @@ package com.hodowo.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -51,11 +55,32 @@ fun HoDoWoTheme(
 
     val density = LocalDensity.current
     val scaled = Density(density.density, appFontScale(density.fontScale, fontScale))
-    CompositionLocalProvider(LocalDensity provides scaled) {
+    CompositionLocalProvider(LocalDensity provides scaled, LocalHighContrast provides highContrast) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
-            content = content
-        )
+            typography = Typography
+        ) {
+            if (highContrast) StrongStates(content) else content()
+        }
     }
 }
+
+/**
+ * High contrast (#213): pressed, focused and dragged states twice as strong as Material's,
+ * so every tappable element shows clearly that it is pressed or has the keyboard focus.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StrongStates(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = HighContrastStates)) {
+        content()
+    }
+}
+
+/** State-layer opacities in high contrast (Material: pressed 0.10, focused 0.10, dragged 0.16, hovered 0.08). */
+internal val HighContrastStates = RippleAlpha(
+    draggedAlpha = 0.32f,
+    focusedAlpha = 0.24f,
+    hoveredAlpha = 0.16f,
+    pressedAlpha = 0.24f
+)

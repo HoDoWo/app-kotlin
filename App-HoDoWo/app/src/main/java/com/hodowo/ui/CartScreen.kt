@@ -81,6 +81,11 @@ import com.hodowo.data.CartSummary
 import com.hodowo.data.CheckoutSession
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.data.DeliveryOption
+import com.hodowo.data.PickupPoint
+import com.hodowo.data.ShippingAddress
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import com.hodowo.data.PAYMENT_CARD
 import com.hodowo.data.PAYMENT_GOOGLE_PAY
 import com.hodowo.data.PAYMENT_KLARNA
@@ -107,6 +112,7 @@ import com.hodowo.viewmodel.CartUiState
 import com.hodowo.viewmodel.CartViewModel
 import com.hodowo.viewmodel.CheckoutViewModel
 import com.hodowo.viewmodel.PaymentOutcome
+import com.hodowo.viewmodel.ShippingProblem
 import com.stripe.android.PaymentConfiguration
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetResult
@@ -230,9 +236,23 @@ fun CartScreen(
                 currency = state.cart.currency,
                 isQuoting = state.isQuoting,
                 isPreparing = checkout.isPreparing,
+                shippingProblem = state.shippingProblem,
                 onCheckout = { checkoutViewModel.placeOrder(viewModel.selection()) }
             )
         }
+    }
+
+    state.pointPicker?.let { picker ->
+        PickupPointSheet(
+            service = picker.service,
+            startZip = state.address.zip,
+            points = picker.points,
+            isLoading = picker.isLoading,
+            failed = picker.failed,
+            onSearch = viewModel::searchPoints,
+            onPick = viewModel::pickPoint,
+            onDismiss = viewModel::closePointPicker
+        )
     }
 }
 
@@ -272,7 +292,9 @@ private fun CartContent(state: CartUiState, viewModel: CartViewModel, onOpenProd
                     group = group,
                     currency = cart.currency,
                     enabled = !state.isQuoting,
-                    onChoose = { method -> viewModel.chooseDelivery(group.sellerId, method) }
+                    point = state.pickupPoints[group.sellerId],
+                    onChoose = { method -> viewModel.chooseDelivery(group.sellerId, method) },
+                    onChoosePoint = { viewModel.openPointPicker(group) }
                 )
             }
         }
@@ -304,6 +326,15 @@ private fun CartContent(state: CartUiState, viewModel: CartViewModel, onOpenProd
                     onDecrease = { viewModel.decrease(line) },
                     onRemove = { viewModel.remove(line) },
                     onOpen = { onOpenProduct(line) }
+                )
+            }
+        }
+        if (state.shippedGroups.isNotEmpty()) {
+            item(key = "address") {
+                ShippingAddressCard(
+                    address = state.address,
+                    needsStreet = state.needsHomeAddress,
+                    onChange = viewModel::updateAddress
                 )
             }
         }
@@ -652,7 +683,14 @@ private fun StepperButton(icon: ImageVector, description: String, enabled: Boole
 
 /** The delivery options of one seller, as radio rows with price and dates. */
 @Composable
-private fun DeliveryCard(group: CartGroup, currency: String, enabled: Boolean, onChoose: (String) -> Unit) {
+private fun DeliveryCard(
+    group: CartGroup,
+    currency: String,
+    enabled: Boolean,
+    point: PickupPoint?,
+    onChoose: (String) -> Unit,
+    onChoosePoint: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -666,18 +704,69 @@ private fun DeliveryCard(group: CartGroup, currency: String, enabled: Boolean, o
             )
             return@Column
         }
+        if (group.options.any { it.carrier != null }) ParcelLine(group.parcelSize)
         group.options.forEach { option ->
+            val selected = option.method == group.method
             DeliveryRow(
                 option = option,
-                selected = option.method == group.method,
+                selected = selected,
                 pickupArea = group.pickupArea,
                 currency = currency,
                 enabled = enabled,
                 onClick = { onChoose(option.method) }
             )
+            if (selected && option.needsPoint) {
+                ChosenPointRow(service = option.service, point = point, onChoose = onChoosePoint)
+            }
         }
     }
 }
+
+/** Who receives the parcels sent with a carrier: the name, and the street for home delivery. */
+@Composable
+private fun ShippingAddressCard(address: ShippingAddress, needsStreet: Boolean, onChange: (ShippingAddress) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(stringResource(R.string.ship_address_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        AddressField(address.name, R.string.ship_address_name, KeyboardType.Text) { onChange(address.copy(name = it)) }
+        if (needsStreet) {
+            AddressField(address.street, R.string.ship_address_street, KeyboardType.Text) { onChange(address.copy(street = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AddressField(address.zip, R.string.ship_address_zip, KeyboardType.Number, Modifier.weight(1f)) {
+                    onChange(address.copy(zip = it))
+                }
+                AddressField(address.city, R.string.ship_address_city, KeyboardType.Text, Modifier.weight(1f)) {
+                    onChange(address.copy(city = it))
+                }
+            }
+        }
+        AddressField(address.phone, R.string.ship_address_phone, KeyboardType.Phone) {
+            onChange(address.copy(phone = it.filter { char -> char.isDigit() || char == '+' || char == ' ' }))
+        }
+    }
+}
+
+@Composable
+private fun AddressField(
+    value: String,
+    @StringRes label: Int,
+    keyboard: KeyboardType,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    onChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onChange(it.take(MAX_ADDRESS_FIELD)) },
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        modifier = modifier
+    )
+}
+
+private const val MAX_ADDRESS_FIELD = 80
 
 @Composable
 private fun DeliveryRow(
@@ -688,12 +777,14 @@ private fun DeliveryRow(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val icon = when (option.method) {
-        "express" -> Icons.Default.Bolt
-        "pickup" -> Icons.Default.PinDrop
+    val icon = when {
+        option.carrier != null -> serviceIcon(option.service)
+        option.method == "express" -> Icons.Default.Bolt
+        option.method == "pickup" -> Icons.Default.PinDrop
         else -> Icons.Default.LocalShipping
     }
-    val detail = option.delivery?.let { stringResource(R.string.cart_estimated_delivery, deliveryWindowText(it)) }
+    val window = option.delivery?.let { stringResource(R.string.cart_estimated_delivery, deliveryWindowText(it)) }
+    val detail = (if (option.carrier != null) listOfNotNull(serviceText(option.service), window).joinToString(" · ") else window)
         ?: if (pickupArea != null && selected) {
             stringResource(R.string.cart_pickup_area, pickupArea)
         } else {
@@ -835,6 +926,7 @@ private fun CheckoutBar(
     currency: String,
     isQuoting: Boolean,
     isPreparing: Boolean,
+    shippingProblem: ShippingProblem?,
     onCheckout: () -> Unit
 ) {
     Surface(color = SurfaceColor.copy(alpha = 0.95f), shadowElevation = 8.dp) {
@@ -853,9 +945,20 @@ private fun CheckoutBar(
                 )
                 Text(text = stringResource(R.string.cart_test_mode), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Primary)
             }
+            shippingProblem?.let { problem ->
+                Text(
+                    text = when (problem) {
+                        ShippingProblem.Name -> stringResource(R.string.ship_missing_name)
+                        ShippingProblem.HomeAddress -> stringResource(R.string.ship_missing_address)
+                        is ShippingProblem.Point -> stringResource(R.string.ship_missing_point, problem.sellerName)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Button(
                 onClick = onCheckout,
-                enabled = summary.canCheckout && !isQuoting && !isPreparing,
+                enabled = summary.canCheckout && !isQuoting && !isPreparing && shippingProblem == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryContainer, contentColor = OnPrimary)

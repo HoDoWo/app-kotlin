@@ -148,12 +148,13 @@ private fun TopBarLayout(
         val height = (if (stacked) leadHeight + actionsHeight else maxOf(leadHeight, actionsHeight))
             .coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
+            // placeRelative: in right-to-left the title goes right and the actions left (#238).
             if (stacked) {
-                leadPlaceable?.place(0, 0)
-                actionPlaceables.forEach { it.place(width - it.width, leadHeight) }
+                leadPlaceable?.placeRelative(0, 0)
+                actionPlaceables.forEach { it.placeRelative(width - it.width, leadHeight) }
             } else {
-                leadPlaceable?.place(0, (height - leadHeight) / 2)
-                actionPlaceables.forEach { it.place(width - it.width, (height - it.height) / 2) }
+                leadPlaceable?.placeRelative(0, (height - leadHeight) / 2)
+                actionPlaceables.forEach { it.placeRelative(width - it.width, (height - it.height) / 2) }
             }
         }
     }

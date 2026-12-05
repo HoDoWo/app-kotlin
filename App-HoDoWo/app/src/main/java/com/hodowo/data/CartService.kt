@@ -56,11 +56,39 @@ data class DeliveryWindow(val from: String, val to: String)
 
 /** One way to receive a seller's items, priced by the backend. */
 data class DeliveryOption(
-    /** "standard", "express" or "pickup". */
+    /** "standard", "express", "pickup" or a test carrier "ship:hodo_point" (see [carrier]). */
     val method: String,
     val label: String,
     val priceCents: Int,
-    val delivery: DeliveryWindow?
+    val delivery: DeliveryWindow?,
+    /** Test carrier of a second-hand item ("hodo_home"); null for the other methods. */
+    val carrier: String? = null,
+    /** [SERVICE_HOME], [SERVICE_PICKUP_POINT] or [SERVICE_LOCKER] for a carrier. */
+    val service: String? = null
+) {
+    /** The buyer chooses a pickup point or a locker for this option. */
+    val needsPoint: Boolean get() = service == SERVICE_PICKUP_POINT || service == SERVICE_LOCKER
+}
+
+/** A pickup point or locker of a test carrier, near the buyer's postcode. */
+data class PickupPoint(
+    val id: String,
+    val carrier: String,
+    val name: String,
+    val address: String,
+    val zip: String,
+    val distanceMeters: Int,
+    /** "09:00-20:00" or "24/7". */
+    val hours: String
+)
+
+/** Who receives a shipped order: the name always, the street for home delivery. */
+data class ShippingAddress(
+    val name: String = "",
+    val street: String = "",
+    val zip: String = "",
+    val city: String = "",
+    val phone: String = ""
 )
 
 /** The items of one seller: they become one order, delivered with [method]. */
@@ -77,8 +105,13 @@ data class CartGroup(
     val pickupArea: String?,
     val subtotalCents: Int,
     val shippingCents: Int,
-    val totalCents: Int
-)
+    val totalCents: Int,
+    /** "small", "medium" or "large": the parcel of a second-hand seller (prices of the carriers). */
+    val parcelSize: String? = null
+) {
+    /** The option chosen for this group. */
+    val chosenOption: DeliveryOption? get() = options.firstOrNull { it.method == method }
+}
 
 /** Totals of the selection, as the checkout will charge them (VAT included). */
 data class CartSummary(
@@ -114,9 +147,13 @@ data class Cart(
 data class CartSelection(
     /** Lines to buy now; null means all of them. */
     val cartItemIds: List<String>? = null,
-    /** sellerId -> "standard" / "express" / "pickup". */
+    /** sellerId -> "standard" / "express" / "pickup" / "ship:<carrier>". */
     val delivery: Map<String, String> = emptyMap(),
-    val paymentMethod: String? = null
+    val paymentMethod: String? = null,
+    /** sellerId -> pickup point or locker id, for a carrier that delivers to a point. */
+    val pickupPoints: Map<String, String> = emptyMap(),
+    /** Sent when a carrier is chosen (checkout). */
+    val shippingAddress: ShippingAddress? = null
 )
 
 const val SELLER_PARTNER = "partner"
@@ -124,6 +161,9 @@ const val SELLER_COMMUNITY = "community"
 const val PAYMENT_CARD = "card"
 const val PAYMENT_GOOGLE_PAY = "google_pay"
 const val PAYMENT_KLARNA = "klarna"
+const val SERVICE_HOME = "home"
+const val SERVICE_PICKUP_POINT = "pickup_point"
+const val SERVICE_LOCKER = "locker"
 
 /** The backend refused a cart change; the message can be shown as it is ("already sold"). */
 class CartException(message: String) : IOException(message)
@@ -300,7 +340,9 @@ class RemoteCartService(
                     method = option.optString("method"),
                     label = option.optString("label"),
                     priceCents = option.optInt("price_cents", 0),
-                    delivery = parseWindow(option.optJSONObject("delivery"))
+                    delivery = parseWindow(option.optJSONObject("delivery")),
+                    carrier = option.textOrNull("carrier"),
+                    service = option.textOrNull("service")
                 )
             },
             method = json.textOrNull("method"),
@@ -308,7 +350,8 @@ class RemoteCartService(
             pickupArea = json.textOrNull("pickup_area"),
             subtotalCents = json.optInt("subtotal_cents", 0),
             shippingCents = json.optInt("shipping_cents", 0),
-            totalCents = json.optInt("total_cents", 0)
+            totalCents = json.optInt("total_cents", 0),
+            parcelSize = json.textOrNull("parcel_size")
         )
 
         private fun parseSummary(json: JSONObject) = CartSummary(
@@ -351,6 +394,14 @@ fun CartSelection.toJson(): JSONObject {
     cartItemIds?.let { json.put("cart_item_ids", org.json.JSONArray(it)) }
     json.put("delivery", JSONObject(delivery))
     paymentMethod?.let { json.put("payment_method", it) }
+    if (pickupPoints.isNotEmpty()) json.put("pickup_points", JSONObject(pickupPoints))
+    shippingAddress?.let { address ->
+        val body = JSONObject().put("name", address.name.trim())
+        listOf("street" to address.street, "zip" to address.zip, "city" to address.city, "phone" to address.phone)
+            .filter { (_, value) -> value.isNotBlank() }
+            .forEach { (key, value) -> body.put(key, value.trim()) }
+        json.put("shipping_address", body)
+    }
     return json
 }
 
