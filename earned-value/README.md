@@ -1,10 +1,10 @@
 # Earned Value – HoDoWo
 
-Status on **2026-12-05** (generated 2026-12-05 14:24 UTC).
+Status on **2026-12-06** (generated 2026-12-06 14:27 UTC).
 
 | KPI | Name | Formula | Sprint 3 | Cumulative | Hours (cumulative) |
 |---|---|---|---:|---:|---:|
-| **PV** | Planned Value | % planned × BAC | 612 € | 7,797 € | 347.3 h |
+| **PV** | Planned Value | % planned × BAC | 735 € | 7,920 € | 352.7 h |
 | **EV** | Earned Value | % completed × BAC | 1,763 € | 9,127 € | 406.5 h |
 | **AC** | Actual Cost | hours spent × rate + services | 168 € | 6,875 € | 334.7 h |
 | **BAC** | Budget at Completion | Sprint 0 estimate (Sprint: its planned share) | 2,694 € | 9,879 € | 440.0 h |
@@ -12,19 +12,19 @@ Status on **2026-12-05** (generated 2026-12-05 14:24 UTC).
 | **ETC** | Estimate to Complete | EAC − AC | 89 € | 567 € | −3.3 h |
 | **VAC** | Variance at Completion | BAC − EAC | 2,437 € | 2,437 € | 108.6 h |
 | **CPI** | Cost Performance Index | EV / AC | 10.49 | 1.33 | – |
-| **SPI** | Schedule Performance Index | EV / PV | 2.88 | 1.17 | – |
+| **SPI** | Schedule Performance Index | EV / PV | 2.40 | 1.15 | – |
 
 ## Reading
 
 - CPI 1.33: under budget (the completed work cost less than planned)
-- SPI 1.17: ahead of or on schedule
+- SPI 1.15: ahead of or on schedule
 - VAC 2,437 €: saving money
 - Sprint 3: budget 2,694 € (its share of the BAC), EAC 257 € with the current CPI, so VAC 2,437 € (saving money).
 
 ## Inputs
 
 - BAC: 9,879 € (total cost estimated in Sprint 0), 440 h planned for the whole project.
-- % planned: 347.3 h of the Sprint 0 baseline by 2026-12-05 → 78.9%.
+- % planned: 352.7 h of the Sprint 0 baseline by 2026-12-06 → 80.2%.
 - % completed: 406.5 h estimated on the items in Done → 92.4%.
 - AC: 334.7 h spent × 20 €/h + 181 € of services.
 - Hypothetical costs: the team uses free tiers and pays nothing. Each service counts with the price planned in Sprint 0 from the date it is used.
