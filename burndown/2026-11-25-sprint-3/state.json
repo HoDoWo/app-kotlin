@@ -1,4 +1,22 @@
 {
+ "PVTI_lADOFCkyKM4Bl88jzg-7q-E": {
+  "c": 3.0,
+  "done": false,
+  "issue": 16,
+  "title": "Off-peak electricity tips"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhGCk4I": {
+  "c": 0.0,
+  "done": true,
+  "issue": 169,
+  "title": "Multi-language support (i18n)"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4hXs": {
+  "c": 0.0,
+  "done": true,
+  "issue": 217,
+  "title": "Font scaling audit and fixes: Home, Chat, Camera and Guides"
+ },
  "PVTI_lADOFCkyKM4Bl88jzhJ4lvY": {
   "c": 5.0,
   "done": false,
@@ -29,12 +47,6 @@
   "issue": 14,
   "title": "Create Project Documentation - Sprint 3"
  },
- "PVTI_lADOFCkyKM4Bl88jzg-7q-E": {
-  "c": 3.0,
-  "done": false,
-  "issue": 16,
-  "title": "Off-peak electricity tips"
- },
  "PVTI_lADOFCkyKM4Bl88jzg-7q-0": {
   "c": 0.0,
   "done": true,
@@ -58,12 +70,6 @@
   "done": false,
   "issue": 168,
   "title": "Dark mode (follow system + manual toggle)"
- },
- "PVTI_lADOFCkyKM4Bl88jzhGCk4I": {
-  "c": 10.0,
-  "done": false,
-  "issue": 169,
-  "title": "Multi-language support (i18n)"
  },
  "PVTI_lADOFCkyKM4Bl88jzhGCk8E": {
   "c": 4.0,
@@ -112,12 +118,6 @@
   "done": true,
   "issue": 216,
   "title": "Font size control: slider, presets, live preview and reset"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4hXs": {
-  "c": 3.0,
-  "done": false,
-  "issue": 217,
-  "title": "Font scaling audit and fixes: Home, Chat, Camera and Guides"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4hjI": {
   "c": 3.0,

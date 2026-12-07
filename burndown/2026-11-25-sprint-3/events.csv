@@ -77,3 +77,5 @@ timestamp,issue,title,type,delta_hours
 2026-12-04T19:02:58+00:00,213,High-contrast appearance option for light and dark themes,completed,-3.0
 2026-12-04T15:51:48+00:00,221,Deuteranopia (green/red) colour filter,completed,-1.5
 2026-12-04T18:56:41+00:00,238,Pseudolocale and RTL validation for text expansion,completed,-2.5
+2026-12-07T15:29:23+00:00,169,Multi-language support (i18n),completed,-10.0
+2026-12-07T15:29:04+00:00,217,"Font scaling audit and fixes: Home, Chat, Camera and Guides",completed,-3.0
