@@ -67,6 +67,7 @@ class TranslationsCompleteTest {
             "strings.xml",
             "strings_ar.xml",
             "strings_core.xml",
+            "strings_energy.xml",
             "strings_market.xml",
             "strings_settings.xml",
             "strings_shipping.xml",

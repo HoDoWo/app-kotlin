@@ -198,6 +198,7 @@ fun HomeScreen(
                 }
                 item { SponsoredPartnersCard(onClick = onOpenSponsored) }
                 item { HelpfulTipCard(state.tip) }
+                state.offPeak?.let { offPeak -> item { OffPeakCard(offPeak, state.now) } }
                 item {
                     SectionHeader(section = state.section, onSelect = viewModel::selectSection)
                 }

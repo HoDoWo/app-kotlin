@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Off-peak electricity card on Home (#16). -->
+<resources>
+    <string name="energy_title">Elettricità adesso</string>
+    <string name="energy_level_cheap">Economica</string>
+    <string name="energy_level_mid">Normale</string>
+    <string name="energy_level_peak">Cara</string>
+    <string name="energy_band_until">%1$s fino alle %2$s</string>
+    <string name="energy_band_valle">Fuori punta (valle)</string>
+    <string name="energy_band_llano">Intermedia (llano)</string>
+    <string name="energy_band_punta">Punta</string>
+    <string name="energy_band_f1">Fascia F1 (punta)</string>
+    <string name="energy_band_f2">Fascia F2 (intermedia)</string>
+    <string name="energy_band_f3">Fascia F3 (fuori punta)</string>
+    <string name="energy_cheap_now">Ora l\'elettricità costa poco: è un buon momento per gli elettrodomestici grandi.</string>
+    <string name="energy_next_cheap">Economica dalle %1$s</string>
+    <string name="energy_cheapest">Ore più economiche: %1$s – %2$s</string>
+    <string name="energy_cheapest_price">Ore più economiche: %1$s – %2$s · %3$s/kWh</string>
+    <string name="energy_start_at">%1$s: avvia alle %2$s</string>
+    <string name="energy_start_now">%1$s: puoi avviarli adesso</string>
+    <string name="energy_tomorrow">domani %1$s</string>
+    <string name="energy_washer">lavatrice</string>
+    <string name="energy_dishwasher">lavastoviglie</string>
+    <string name="energy_dryer">asciugatrice</string>
+    <string name="energy_oven">forno</string>
+    <string name="energy_source_ree">Tariffa %1$s · prezzi orari: Red Eléctrica</string>
+    <string name="energy_source_schedule">Tariffa %1$s · fasce orarie</string>
+    <string name="energy_chart">Prossime 24 ore: verde economica, ambra normale, rosso cara</string>
+</resources>
