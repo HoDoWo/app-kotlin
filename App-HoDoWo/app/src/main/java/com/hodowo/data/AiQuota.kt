@@ -117,7 +117,15 @@ class RemoteAiQuotaService(
 ) {
 
     suspend fun refresh() {
-        val token = tokenProvider()
+        // Offline, Firebase cannot give a token and the provider throws IOException:
+        // the notice is optional, so the chat must open anyway instead of crashing.
+        val token = try {
+            tokenProvider()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
         val request = Request.Builder()
             .url("${backendUrl.trimEnd('/')}$PATH")
             .get()

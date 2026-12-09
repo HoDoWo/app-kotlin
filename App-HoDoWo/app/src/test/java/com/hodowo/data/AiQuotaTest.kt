@@ -171,6 +171,19 @@ class AiQuotaTest {
     }
 
     @Test
+    fun limitsRefreshOfflineDoesNotThrowWhenTheTokenFails() = runTest {
+        val service = RemoteAiQuotaService(
+            baseUrl,
+            tokenProvider = { throw java.io.IOException("No connection to the server, check your connection") }
+        )
+
+        service.refresh()
+
+        assertEquals(0, server.requestCount)
+        assertTrue(AiQuotaStore.quotas.value.isEmpty())
+    }
+
+    @Test
     fun aiQuotaExceededExceptionCalculatesRetryAtMillisWhenQuotaIsNull() {
         val exception = AiQuotaExceededException(quota = null, retryAfterSeconds = 120)
         assertTrue(exception.retryAtMillis > System.currentTimeMillis())
