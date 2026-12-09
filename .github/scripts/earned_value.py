@@ -232,8 +232,9 @@ def calculate(items, cfg, day):
             pct_planned=pct_planned, pct_done=pct_done, services=s_services,
             # Done but no time spent: AC misses their cost, so CPI is too high.
             missing_spent=[i for i in in_sprint if i["done"] and i["estimate"] and not i["spent"]],
-            # Done but no estimate: they earn nothing.
-            missing_estimate=[i for i in in_sprint if i["done"] and not i["estimate"]])
+            # Done with time spent but no estimate: their work earns nothing. Items with
+            # neither (parent issues whose hours are on their sub-issues) are not data errors.
+            missing_estimate=[i for i in in_sprint if i["done"] and not i["estimate"] and i["spent"]])
         sprints.append(values)
 
     def total_of(key):
@@ -256,7 +257,7 @@ def eur(x):
     if x is None:
         return "–"
     s = "{:,.0f} €".format(abs(x))
-    return ("−" + s) if x < 0 else s
+    return ("−" + s) if x < 0 and s != "0 €" else s
 
 
 def num(x):
