@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Off-peak electricity card on Home (#16). -->
+<resources>
+    <string name="energy_title">Electricity now</string>
+    <string name="energy_level_cheap">Cheap</string>
+    <string name="energy_level_mid">Normal</string>
+    <string name="energy_level_peak">Expensive</string>
+    <string name="energy_band_until">%1$s until %2$s</string>
+    <string name="energy_band_valle">Off-peak (valle)</string>
+    <string name="energy_band_llano">Mid-peak (llano)</string>
+    <string name="energy_band_punta">Peak (punta)</string>
+    <string name="energy_band_f1">Band F1 (peak)</string>
+    <string name="energy_band_f2">Band F2 (mid)</string>
+    <string name="energy_band_f3">Band F3 (off-peak)</string>
+    <string name="energy_cheap_now">Electricity is cheap now: a good moment for the big appliances.</string>
+    <string name="energy_next_cheap">Cheap from %1$s</string>
+    <string name="energy_cheapest">Cheapest hours: %1$s – %2$s</string>
+    <string name="energy_cheapest_price">Cheapest hours: %1$s – %2$s · %3$s/kWh</string>
+    <string name="energy_start_at">%1$s: start at %2$s</string>
+    <string name="energy_start_now">%1$s: you can start them now</string>
+    <string name="energy_tomorrow">tomorrow %1$s</string>
+    <string name="energy_washer">washing machine</string>
+    <string name="energy_dishwasher">dishwasher</string>
+    <string name="energy_dryer">dryer</string>
+    <string name="energy_oven">oven</string>
+    <string name="energy_source_ree">Tariff %1$s · hourly prices: Red Eléctrica</string>
+    <string name="energy_source_schedule">Tariff %1$s · time bands</string>
+    <string name="energy_chart">Next 24 hours: green cheap, amber normal, red expensive</string>
+</resources>

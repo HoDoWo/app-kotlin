@@ -1,5 +1,8 @@
 package com.hodowo.viewmodel
 
+import com.hodowo.data.EnergyService
+import com.hodowo.data.OffPeak
+import com.hodowo.data.UnavailableEnergyService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -59,7 +62,9 @@ data class HomeUiState(
     val isLoadingPopular: Boolean = false,
     /** True when the popular manuals could not be loaded (the list may be the saved copy). */
     val popularFailed: Boolean = false,
-    val now: Long = System.currentTimeMillis()
+    val now: Long = System.currentTimeMillis(),
+    /** When electricity is cheap (#16); null until loaded or when the backend cannot say. */
+    val offPeak: OffPeak? = null
 ) {
     /** The list of the selected [section]. */
     val shownManuals: List<RecentManual>
@@ -92,7 +97,9 @@ class HomeViewModel(
     private val userName: () -> String = { DEFAULT_USER_NAME },
     private val clock: () -> Long = System::currentTimeMillis,
     private val cache: ManualsCache = ManualsCache.None,
-    private val userId: () -> String? = { null }
+    private val userId: () -> String? = { null },
+    private val energy: EnergyService = UnavailableEnergyService,
+    private val country: () -> String = { "ES" }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -113,6 +120,19 @@ class HomeViewModel(
         }
         viewModelScope.launch { loadManuals() }
         viewModelScope.launch { loadPopular() }
+        viewModelScope.launch { loadOffPeak() }
+    }
+
+    /** The band changes during the day, so it is asked again on every refresh; a failure keeps the last answer. */
+    private suspend fun loadOffPeak() {
+        val offPeak = try {
+            energy.offPeak(country())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        _uiState.value = _uiState.value.copy(offPeak = offPeak)
     }
 
     /** Shows "Recent Manuals" or "Most popular". */

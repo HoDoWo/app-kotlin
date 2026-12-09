@@ -86,6 +86,13 @@ object AiServiceProvider {
         }
     }
 
+    /** Off-peak electricity for the Home card (#16). */
+    val energyService: EnergyService by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) UnavailableEnergyService
+        else RemoteEnergyService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
     /** Test shipping: pickup points for the buyer, sales and labels for the seller. */
     val salesService: SalesService by lazy {
         val backendUrl = BuildConfig.BACKEND_URL
@@ -215,7 +222,9 @@ object AiServiceProvider {
                         greetingName(user?.displayName, user?.email)
                     },
                     cache = FileManualsCache(File(context.filesDir, "home_cache")),
-                    userId = { authManager.currentUserId }
+                    userId = { authManager.currentUserId },
+                    energy = energyService,
+                    country = { offPeakCountry() }
                 )
             }
 

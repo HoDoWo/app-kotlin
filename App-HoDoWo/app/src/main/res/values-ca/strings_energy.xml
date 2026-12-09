@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Off-peak electricity card on Home (#16). -->
+<resources>
+    <string name="energy_title">La llum ara</string>
+    <string name="energy_level_cheap">Barata</string>
+    <string name="energy_level_mid">Normal</string>
+    <string name="energy_level_peak">Cara</string>
+    <string name="energy_band_until">%1$s fins a les %2$s</string>
+    <string name="energy_band_valle">Vall</string>
+    <string name="energy_band_llano">Pla</string>
+    <string name="energy_band_punta">Punta</string>
+    <string name="energy_band_f1">Franja F1 (punta)</string>
+    <string name="energy_band_f2">Franja F2 (intermèdia)</string>
+    <string name="energy_band_f3">Franja F3 (vall)</string>
+    <string name="energy_cheap_now">Ara la llum és barata: bon moment per als electrodomèstics grans.</string>
+    <string name="energy_next_cheap">Barata des de les %1$s</string>
+    <string name="energy_cheapest">Hores més barates: %1$s – %2$s</string>
+    <string name="energy_cheapest_price">Hores més barates: %1$s – %2$s · %3$s/kWh</string>
+    <string name="energy_start_at">%1$s: posa\'ls a les %2$s</string>
+    <string name="energy_start_now">%1$s: els pots posar ara</string>
+    <string name="energy_tomorrow">demà %1$s</string>
+    <string name="energy_washer">rentadora</string>
+    <string name="energy_dishwasher">rentaplats</string>
+    <string name="energy_dryer">assecadora</string>
+    <string name="energy_oven">forn</string>
+    <string name="energy_source_ree">Tarifa %1$s · preus per hores: Red Eléctrica</string>
+    <string name="energy_source_schedule">Tarifa %1$s · trams horaris</string>
+    <string name="energy_chart">Properes 24 hores: verd barata, ambre normal, vermell cara</string>
+</resources>

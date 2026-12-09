@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Off-peak electricity card on Home (#16). -->
+<resources>
+    <string name="energy_title">La luz ahora</string>
+    <string name="energy_level_cheap">Barata</string>
+    <string name="energy_level_mid">Normal</string>
+    <string name="energy_level_peak">Cara</string>
+    <string name="energy_band_until">%1$s hasta las %2$s</string>
+    <string name="energy_band_valle">Valle</string>
+    <string name="energy_band_llano">Llano</string>
+    <string name="energy_band_punta">Punta</string>
+    <string name="energy_band_f1">Franja F1 (punta)</string>
+    <string name="energy_band_f2">Franja F2 (intermedia)</string>
+    <string name="energy_band_f3">Franja F3 (valle)</string>
+    <string name="energy_cheap_now">Ahora la luz es barata: buen momento para los electrodomésticos grandes.</string>
+    <string name="energy_next_cheap">Barata desde las %1$s</string>
+    <string name="energy_cheapest">Horas más baratas: %1$s – %2$s</string>
+    <string name="energy_cheapest_price">Horas más baratas: %1$s – %2$s · %3$s/kWh</string>
+    <string name="energy_start_at">%1$s: ponlos a las %2$s</string>
+    <string name="energy_start_now">%1$s: puedes ponerlos ahora</string>
+    <string name="energy_tomorrow">mañana %1$s</string>
+    <string name="energy_washer">lavadora</string>
+    <string name="energy_dishwasher">lavavajillas</string>
+    <string name="energy_dryer">secadora</string>
+    <string name="energy_oven">horno</string>
+    <string name="energy_source_ree">Tarifa %1$s · precios por horas: Red Eléctrica</string>
+    <string name="energy_source_schedule">Tarifa %1$s · tramos horarios</string>
+    <string name="energy_chart">Próximas 24 horas: verde barata, ámbar normal, rojo cara</string>
+</resources>
