@@ -117,9 +117,11 @@ without prices.
 6. **Shipping**: with a second account, sell an item choosing the parcel size. With the first account
    buy it choosing a locker or a pickup point and pay with the Stripe test card `4242 4242 4242 4242`.
    The seller opens **My sales**, downloads the label and taps **I dropped it off**; the buyer follows the
-   tracking in **Orders** (one step every 2 minutes).
-7. **Payouts**: the seller adds a test IBAN (`ES91 2100 0418 4502 0005 1332`) in **Payouts**. When the
-   parcel is delivered the amount moves from pending to available and can be withdrawn (simulated).
+   tracking in **Orders** (one step every 2 minutes). When the parcel is ready to collect, the order shows
+   the QR and the collection code; **Simulate the scan at the point (test)** delivers it.
+7. **Payouts**: the seller adds a test IBAN (`ES91 2100 0418 4502 0005 1332`) in **Payouts**, with the
+   account's own name as holder (another name is refused). When the parcel is collected the amount moves
+   from pending to available and can be withdrawn (simulated).
 8. **Off-peak**: on Home, under the daily tip, the card shows if electricity is cheap now and when the
    next cheap window starts.
 

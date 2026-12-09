@@ -100,6 +100,7 @@ class HardcodedStringsTest {
             "ui/ShippingUi.kt",
             "ui/SalesScreen.kt",
             "ui/PayoutsScreen.kt",
+            "ui/PickupCodeUi.kt",
             "ui/OffPeakCard.kt"
         )
 

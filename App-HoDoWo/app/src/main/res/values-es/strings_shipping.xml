@@ -95,4 +95,26 @@
     <string name="payouts_test_note">Modo de prueba: no se mueve dinero. Vale cualquier IBAN con dígitos de control correctos.</string>
     <string name="profile_sales_body">Etiquetas y paquetes por enviar</string>
     <string name="profile_payouts_body">Tu cuenta y el dinero de tus ventas</string>
+
+    <!-- Collection code and QR (pickup point, locker, local pickup); IBAN holder = account name. -->
+    <string name="pickup_code_title">Tu código de recogida</string>
+    <string name="pickup_code_point_hint">Muestra este QR o el código en el punto de recogida: solo entregan el paquete a quien lo tiene.</string>
+    <string name="pickup_code_locker_hint">Escanea este QR o escribe el código en la taquilla para abrir tu casillero.</string>
+    <string name="pickup_code_local_hint">Da este código al vendedor cuando recojas el artículo. Solo con él el vendedor cobra, así que compártelo solo cuando tengas el artículo.</string>
+    <string name="pickup_code_waiting">Tu código de recogida aparecerá aquí cuando el paquete llegue al punto.</string>
+    <string name="pickup_code_collected">Recogido</string>
+    <string name="pickup_code_simulate">Simular el escaneo en el punto (prueba)</string>
+    <string name="pickup_code_qr_description">Código QR para recoger el paquete</string>
+    <string name="pickup_code_wrong">Código incorrecto. Intentos restantes: %1$d</string>
+    <string name="pickup_code_locked">Demasiados códigos incorrectos: inténtalo de nuevo en 15 minutos</string>
+    <string name="sales_handover_title">Código de recogida del comprador</string>
+    <string name="sales_handover_body">Pide al comprador el código de 6 cifras de su pedido. Con él la venta se completa y tu dinero pasa a estar disponible.</string>
+    <string name="sales_handover_code">Código de 6 cifras</string>
+    <string name="sales_handover_confirm">Confirmar</string>
+    <string name="payouts_holder_hint">Debe ser tu nombre, como en tu cuenta de HoDoWo</string>
+    <string name="payouts_error_name_mismatch">La cuenta debe estar a tu nombre: el titular no coincide con tu cuenta de HoDoWo</string>
+    <string name="payouts_error_close_match">Casi: el titular debe ser exactamente el nombre de tu cuenta, %1$s</string>
+    <string name="payouts_use_account_name">Usar %1$s</string>
+    <string name="payouts_error_name_missing">Añade primero tu nombre y apellidos en el Perfil</string>
+    <string name="payouts_error_name_changed">El nombre de tu cuenta ha cambiado: añade de nuevo tu cuenta bancaria para retirar</string>
 </resources>

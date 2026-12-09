@@ -196,4 +196,70 @@ class PayoutsViewModelTest {
         assertEquals(PayoutsViewModel.MESSAGE_FAILED, vm.uiState.value.message)
         assertFalse(vm.uiState.value.isWithdrawing)
     }
+
+    @Test
+    fun aCloseNameOffersTheAccountName() = runTest(dispatcher) {
+        coEvery { service.saveMethod("Marc Ribes", any()) } throws
+            PayoutMethodException("holder", "close_match", accountName = "Marc Ribas")
+        val vm = PayoutsViewModel(service)
+        vm.onHolderChange("Marc Ribes")
+        vm.onIbanChange("ES91 2100 0418 4502 0005 1332")
+
+        vm.save()
+        advanceUntilIdle()
+        assertEquals("close_match", vm.uiState.value.holderError)
+        assertEquals("Marc Ribas", vm.uiState.value.suggestedHolder)
+
+        vm.useSuggestedHolder()
+        assertEquals("Marc Ribas", vm.uiState.value.holder)
+        assertNull(vm.uiState.value.holderError)
+        assertNull(vm.uiState.value.suggestedHolder)
+        vm.useSuggestedHolder()
+        assertEquals("Marc Ribas", vm.uiState.value.holder)
+    }
+
+    @Test
+    fun someoneElsesNameIsRefusedWithoutSuggestion() = runTest(dispatcher) {
+        coEvery { service.saveMethod("Laia Puig", any()) } throws PayoutMethodException("holder", "name_mismatch")
+        val vm = PayoutsViewModel(service)
+        vm.onHolderChange("Laia Puig")
+        vm.onIbanChange("ES91 2100 0418 4502 0005 1332")
+
+        vm.save()
+        advanceUntilIdle()
+
+        assertEquals("name_mismatch", vm.uiState.value.holderError)
+        assertNull(vm.uiState.value.suggestedHolder)
+    }
+
+    @Test
+    fun aRenamedAccountMustAddTheIbanAgain() = runTest(dispatcher) {
+        coEvery { service.balance() } returns PayoutBalance(availableCents = 12000, method = method)
+        coEvery { service.withdraw() } throws PayoutMethodException("holder", "name_changed")
+        val vm = PayoutsViewModel(service)
+        vm.load()
+        advanceUntilIdle()
+
+        vm.withdraw()
+        advanceUntilIdle()
+
+        assertEquals(PayoutsViewModel.MESSAGE_NAME_CHANGED, vm.uiState.value.message)
+        assertTrue(vm.uiState.value.editing)
+        assertEquals("", vm.uiState.value.holder)
+    }
+
+    @Test
+    fun anotherRefusalWhenWithdrawingIsAFailure() = runTest(dispatcher) {
+        coEvery { service.balance() } returns PayoutBalance(availableCents = 12000, method = method)
+        coEvery { service.withdraw() } throws PayoutMethodException("iban", "format")
+        val vm = PayoutsViewModel(service)
+        vm.load()
+        advanceUntilIdle()
+
+        vm.withdraw()
+        advanceUntilIdle()
+
+        assertEquals(PayoutsViewModel.MESSAGE_FAILED, vm.uiState.value.message)
+        assertFalse(vm.uiState.value.editing)
+    }
 }

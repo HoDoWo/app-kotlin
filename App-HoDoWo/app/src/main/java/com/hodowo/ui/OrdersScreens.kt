@@ -100,6 +100,7 @@ import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.viewmodel.OrderConfirmationState
 import com.hodowo.viewmodel.OrderFilter
 import com.hodowo.viewmodel.OrdersViewModel
+import com.hodowo.viewmodel.PickupScanState
 import com.hodowo.viewmodel.Purchase
 import com.hodowo.viewmodel.PurchaseHistoryState
 import java.text.SimpleDateFormat
@@ -163,6 +164,7 @@ private fun ColumnScope.ConfirmationBody(
     onBackToMarket: () -> Unit,
     onOpenItem: (OrderItem, Order) -> Unit
 ) {
+    val scan by viewModel.pickupScan.collectAsState()
     val session = state.session ?: return
     Column(
             modifier = Modifier
@@ -194,7 +196,12 @@ private fun ColumnScope.ConfirmationBody(
                     }
                 )
                 state.orders.forEach { order ->
-                    SellerOrderCard(order = order, onOpenItem = { onOpenItem(it, order) })
+                    SellerOrderCard(
+                        order = order,
+                        onOpenItem = { onOpenItem(it, order) },
+                        scan = scan,
+                        onSimulateScan = viewModel::collectAtPoint
+                    )
                 }
             }
 
@@ -424,7 +431,12 @@ private fun ProgressCard(status: OrderStatus) {
 
 /** One seller's part of the purchase: how it arrives and what is in it. */
 @Composable
-private fun SellerOrderCard(order: Order, onOpenItem: (OrderItem) -> Unit) {
+private fun SellerOrderCard(
+    order: Order,
+    onOpenItem: (OrderItem) -> Unit,
+    scan: PickupScanState,
+    onSimulateScan: (String, String) -> Unit
+) {
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -470,6 +482,15 @@ private fun SellerOrderCard(order: Order, onOpenItem: (OrderItem) -> Unit) {
                         ?: stringResource(R.string.orders_arrange_pickup, order.sellerName),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnSurfaceVariant
+                )
+            }
+            order.pickup?.let { pickup ->
+                PickupCodeSection(
+                    pickup = pickup,
+                    service = order.shipment?.service,
+                    scan = scan,
+                    orderId = order.orderId,
+                    onSimulateScan = { code -> onSimulateScan(order.orderId, code) }
                 )
             }
         }
@@ -584,6 +605,7 @@ fun PurchaseHistoryScreen(
     onOpenItem: (OrderItem, Order) -> Unit
 ) {
     val state by viewModel.history.collectAsState()
+    val scan by viewModel.pickupScan.collectAsState()
     LaunchedEffect(Unit) { viewModel.loadHistory(refresh = state.loaded) }
 
     Column(modifier = Modifier.fillMaxSize().background(Background)) {
@@ -654,7 +676,12 @@ fun PurchaseHistoryScreen(
                         item { InlineError(text = marketText(error), onRetry = { viewModel.loadHistory(refresh = true) }) }
                     }
                     items(state.visible, key = { it.checkoutId }) { purchase ->
-                        PurchaseCard(purchase = purchase, onOpenItem = onOpenItem)
+                        PurchaseCard(
+                            purchase = purchase,
+                            onOpenItem = onOpenItem,
+                            scan = scan,
+                            onSimulateScan = viewModel::collectAtPoint
+                        )
                     }
                 }
             }
@@ -695,7 +722,12 @@ private fun StatusChips(state: PurchaseHistoryState, onSelect: (OrderFilter) -> 
 }
 
 @Composable
-private fun PurchaseCard(purchase: Purchase, onOpenItem: (OrderItem, Order) -> Unit) {
+private fun PurchaseCard(
+    purchase: Purchase,
+    onOpenItem: (OrderItem, Order) -> Unit,
+    scan: PickupScanState,
+    onSimulateScan: (String, String) -> Unit
+) {
     Surface(shape = RoundedCornerShape(20.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column {
             Row(
@@ -767,6 +799,15 @@ private fun PurchaseCard(purchase: Purchase, onOpenItem: (OrderItem, Order) -> U
                         OrderItemRow(item = item, currency = order.currency, onClick = { onOpenItem(item, order) })
                     }
                     order.shipment?.let { TrackingSection(it) }
+                    order.pickup?.let { pickup ->
+                        PickupCodeSection(
+                            pickup = pickup,
+                            service = order.shipment?.service,
+                            scan = scan,
+                            orderId = order.orderId,
+                            onSimulateScan = { code -> onSimulateScan(order.orderId, code) }
+                        )
+                    }
                 }
             }
         }

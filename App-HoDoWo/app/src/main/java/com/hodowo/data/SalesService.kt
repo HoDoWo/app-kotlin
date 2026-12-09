@@ -28,8 +28,11 @@ interface SalesService {
     /** The seller dropped the parcel off: the tracking starts. */
     suspend fun markShipped(orderId: String): Order
 
-    /** Local pickup: the buyer collected the item. */
-    suspend fun markHandedOver(orderId: String): Order
+    /**
+     * Local pickup: the buyer collected the item. [code] is the buyer's collection code (or
+     * its QR); a wrong one throws [PickupCodeException].
+     */
+    suspend fun markHandedOver(orderId: String, code: String): Order
 
     /** The shipping label: a PNG to show, or a PDF to print. */
     suspend fun label(orderId: String, pdf: Boolean): ByteArray
@@ -42,7 +45,7 @@ object UnavailableSalesService : SalesService {
     override suspend fun pickupPoints(carrier: String, zip: String): List<PickupPoint> = throw IOException(MESSAGE)
     override suspend fun listSales(): List<Order> = emptyList()
     override suspend fun markShipped(orderId: String): Order = throw IOException(MESSAGE)
-    override suspend fun markHandedOver(orderId: String): Order = throw IOException(MESSAGE)
+    override suspend fun markHandedOver(orderId: String, code: String): Order = throw IOException(MESSAGE)
     override suspend fun label(orderId: String, pdf: Boolean): ByteArray = throw IOException(MESSAGE)
 }
 
@@ -70,13 +73,16 @@ class RemoteSalesService(
 
     override suspend fun markShipped(orderId: String): Order = post("$SALES_PATH/${orderId.encode()}/ship")
 
-    override suspend fun markHandedOver(orderId: String): Order = post("$SALES_PATH/${orderId.encode()}/handed-over")
+    override suspend fun markHandedOver(orderId: String, code: String): Order =
+        post("$SALES_PATH/${orderId.encode()}/handed-over", JSONObject().put("code", code.trim()))
 
     override suspend fun label(orderId: String, pdf: Boolean): ByteArray =
         call(request("$SALES_PATH/${orderId.encode()}/label.${if (pdf) "pdf" else "png"}").get())
 
-    private suspend fun post(path: String): Order =
-        RemoteOrdersService.parseOrder(json(call(request(path).post(ByteArray(0).toRequestBody(JSON)))))
+    private suspend fun post(path: String, body: JSONObject? = null): Order {
+        val content = body?.toString()?.toByteArray() ?: ByteArray(0)
+        return RemoteOrdersService.parseOrder(json(call(request(path).post(content.toRequestBody(JSON)))))
+    }
 
     private fun request(path: String) = Request.Builder().url("${backendUrl.trimEnd('/')}$path")
 
@@ -89,7 +95,8 @@ class RemoteSalesService(
                 when {
                     response.isSuccessful -> body
                     response.code == HTTP_UNAUTHORIZED -> throw IOException("Not authorized: please sign in again")
-                    response.code in 400..499 -> throw IOException(detailOf(body.decodeToString()) ?: "Request refused")
+                    response.code in 400..499 -> throw pickupCodeRefusal(body.decodeToString())
+                        ?: IOException(detailOf(body.decodeToString()) ?: "Request refused")
                     else -> throw IOException("Server error ${response.code}")
                 }
             }

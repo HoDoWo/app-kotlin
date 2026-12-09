@@ -95,4 +95,26 @@
     <string name="payouts_test_note">Test mode: no money moves. Any IBAN with correct check digits is accepted.</string>
     <string name="profile_sales_body">Shipping labels and parcels to send</string>
     <string name="profile_payouts_body">Your bank account and the money of your sales</string>
+
+    <!-- Collection code and QR (pickup point, locker, local pickup); IBAN holder = account name. -->
+    <string name="pickup_code_title">Your collection code</string>
+    <string name="pickup_code_point_hint">Show this QR or the code at the pickup point: they give the parcel only to whoever has it.</string>
+    <string name="pickup_code_locker_hint">Scan this QR or type the code on the locker to open your box.</string>
+    <string name="pickup_code_local_hint">Give this code to the seller when you collect the item. Only with it the seller is paid, so share it only once you have the item.</string>
+    <string name="pickup_code_waiting">Your collection code appears here when the parcel reaches the point.</string>
+    <string name="pickup_code_collected">Collected</string>
+    <string name="pickup_code_simulate">Simulate the scan at the point (test)</string>
+    <string name="pickup_code_qr_description">QR code to collect the parcel</string>
+    <string name="pickup_code_wrong">Wrong code. Attempts left: %1$d</string>
+    <string name="pickup_code_locked">Too many wrong codes: try again in 15 minutes</string>
+    <string name="sales_handover_title">Buyer\'s collection code</string>
+    <string name="sales_handover_body">Ask the buyer for the 6-digit code in their order. With it the sale is completed and your money becomes available.</string>
+    <string name="sales_handover_code">6-digit code</string>
+    <string name="sales_handover_confirm">Confirm</string>
+    <string name="payouts_holder_hint">Must be your name, as in your HoDoWo account</string>
+    <string name="payouts_error_name_mismatch">The account must be in your name: the holder does not match your HoDoWo account</string>
+    <string name="payouts_error_close_match">Almost: the holder must be exactly your account name, %1$s</string>
+    <string name="payouts_use_account_name">Use %1$s</string>
+    <string name="payouts_error_name_missing">Add your name and surname in Profile first</string>
+    <string name="payouts_error_name_changed">Your account name changed: add your bank account again to withdraw</string>
 </resources>
