@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,8 +58,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.hodowo.R
 import com.hodowo.data.Order
@@ -65,6 +71,7 @@ import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerLowest
+import com.hodowo.viewmodel.HandoverState
 import com.hodowo.viewmodel.LabelState
 import com.hodowo.viewmodel.SalesViewModel
 import java.io.File
@@ -137,13 +144,22 @@ fun SalesScreen(viewModel: SalesViewModel, onBack: () -> Unit, onOpenPayouts: ()
                                 isUpdating = state.updatingId == sale.orderId,
                                 onShowLabel = { viewModel.showLabel(sale.orderId) },
                                 onShipped = { viewModel.markShipped(sale.orderId) },
-                                onHandedOver = { viewModel.markHandedOver(sale.orderId) }
+                                onHandedOver = { viewModel.startHandover(sale.orderId) }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    state.handover?.let { handover ->
+        HandoverDialog(
+            handover = handover,
+            onCodeChange = viewModel::onHandoverCode,
+            onConfirm = viewModel::confirmHandover,
+            onDismiss = viewModel::cancelHandover
+        )
     }
 
     state.label?.let { label ->
@@ -226,6 +242,62 @@ private fun SaleCard(
     }
 }
 
+/**
+ * Local pickup: the seller types the 6-digit code the buyer shows in their order. Only with it
+ * the sale is completed and the money becomes available, so it cannot be released without
+ * meeting the buyer.
+ */
+@Composable
+private fun HandoverDialog(
+    handover: HandoverState,
+    onCodeChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val error = when {
+        handover.locked -> stringResource(R.string.pickup_code_locked)
+        handover.attemptsLeft != null -> stringResource(R.string.pickup_code_wrong, handover.attemptsLeft)
+        handover.failed -> stringResource(R.string.payouts_failed)
+        else -> null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sales_handover_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.sales_handover_body), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = handover.code,
+                    onValueChange = onCodeChange,
+                    label = { Text(stringResource(R.string.sales_handover_code)) },
+                    singleLine = true,
+                    enabled = !handover.locked,
+                    isError = error != null,
+                    supportingText = if (error != null) {
+                        { Text(error) }
+                    } else {
+                        null
+                    },
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(letterSpacing = CODE_SPACING),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm, enabled = handover.canConfirm) {
+                if (handover.isChecking) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(R.string.sales_handover_confirm))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
 /** The label as the carrier prints it (PNG), with "Share PDF" to print or send it. */
 @Composable
 private fun LabelDialog(label: LabelState, onShare: () -> Unit, onDismiss: () -> Unit) {
@@ -289,6 +361,7 @@ private fun sharePdf(context: Context, orderId: String, pdf: ByteArray, title: S
 }
 
 private const val LABELS_FOLDER = "labels"
+private val CODE_SPACING = 4.sp
 private const val ID_CHARS = 12
 private const val PDF = "application/pdf"
 private const val LABEL_RATIO = 600f / 900f

@@ -95,4 +95,26 @@
     <string name="payouts_test_note">Modalità di prova: non si muovono soldi. Va bene qualsiasi IBAN con cifre di controllo corrette.</string>
     <string name="profile_sales_body">Etichette e pacchi da spedire</string>
     <string name="profile_payouts_body">Il tuo conto e i soldi delle tue vendite</string>
+
+    <!-- Collection code and QR (pickup point, locker, local pickup); IBAN holder = account name. -->
+    <string name="pickup_code_title">Il tuo codice di ritiro</string>
+    <string name="pickup_code_point_hint">Mostra questo QR o il codice al punto di ritiro: consegnano il pacco solo a chi lo ha.</string>
+    <string name="pickup_code_locker_hint">Scansiona questo QR o digita il codice sul locker per aprire il tuo vano.</string>
+    <string name="pickup_code_local_hint">Dai questo codice al venditore quando ritiri l\'articolo. Solo con il codice il venditore viene pagato, quindi condividilo solo quando hai l\'articolo.</string>
+    <string name="pickup_code_waiting">Il codice di ritiro appare qui quando il pacco arriva al punto.</string>
+    <string name="pickup_code_collected">Ritirato</string>
+    <string name="pickup_code_simulate">Simula la scansione al punto (test)</string>
+    <string name="pickup_code_qr_description">Codice QR per ritirare il pacco</string>
+    <string name="pickup_code_wrong">Codice errato. Tentativi rimasti: %1$d</string>
+    <string name="pickup_code_locked">Troppi codici errati: riprova tra 15 minuti</string>
+    <string name="sales_handover_title">Codice di ritiro dell\'acquirente</string>
+    <string name="sales_handover_body">Chiedi all\'acquirente il codice di 6 cifre nel suo ordine. Con il codice la vendita è completata e i soldi diventano disponibili.</string>
+    <string name="sales_handover_code">Codice di 6 cifre</string>
+    <string name="sales_handover_confirm">Conferma</string>
+    <string name="payouts_holder_hint">Deve essere il tuo nome, come nel tuo account HoDoWo</string>
+    <string name="payouts_error_name_mismatch">Il conto deve essere a tuo nome: l\'intestatario non corrisponde al tuo account HoDoWo</string>
+    <string name="payouts_error_close_match">Quasi: l\'intestatario deve essere esattamente il nome del tuo account, %1$s</string>
+    <string name="payouts_use_account_name">Usa %1$s</string>
+    <string name="payouts_error_name_missing">Aggiungi prima nome e cognome nel Profilo</string>
+    <string name="payouts_error_name_changed">Il nome del tuo account è cambiato: aggiungi di nuovo il conto per prelevare</string>
 </resources>

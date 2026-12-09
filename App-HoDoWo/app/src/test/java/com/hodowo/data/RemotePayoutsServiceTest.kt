@@ -137,6 +137,13 @@ class RemotePayoutsServiceTest {
         val pme = ex as PayoutMethodException
         assertEquals("iban", pme.field)
         assertEquals("checksum", pme.reason)
+        assertEquals(null, pme.accountName)
+
+        val closeMatch = RemotePayoutsService.refusal(
+            """{"detail": {"field": "holder", "reason": "close_match", "account_name": "Marc Ribas"}}"""
+        ) as PayoutMethodException
+        assertEquals("close_match", closeMatch.reason)
+        assertEquals("Marc Ribas", closeMatch.accountName)
 
         val stringRefusal = """{"detail": "Invalid IBAN holder"}"""
         val exString = RemotePayoutsService.refusal(stringRefusal)

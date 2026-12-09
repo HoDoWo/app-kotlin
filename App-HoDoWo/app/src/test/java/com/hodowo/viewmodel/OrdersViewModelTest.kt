@@ -5,6 +5,11 @@ import com.hodowo.data.Order
 import com.hodowo.data.OrderItem
 import com.hodowo.data.OrderStatus
 import com.hodowo.data.OrdersService
+import com.hodowo.data.PICKUP_COLLECTED
+import com.hodowo.data.PICKUP_KIND_POINT
+import com.hodowo.data.PICKUP_READY
+import com.hodowo.data.PickupCode
+import com.hodowo.data.PickupCodeException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -57,6 +62,15 @@ private class FakeOrders : OrdersService {
         val found = orders.getValue(orderId)
         afterRead(this)
         return found
+    }
+
+    var collectFailure: IOException? = null
+
+    override suspend fun collectAtPoint(orderId: String, code: String): Order {
+        collectFailure?.let { throw it }
+        val collected = orders.getValue(orderId).copy(pickup = PickupCode(PICKUP_KIND_POINT, PICKUP_COLLECTED, null, null))
+        orders[orderId] = collected
+        return collected
     }
 }
 
@@ -210,5 +224,56 @@ class OrdersViewModelTest {
 
         vm.closeConfirmation()
         assertNull(vm.confirmation.value.session)
+    }
+
+    @Test
+    fun theScanAtThePointUpdatesTheHistory() = runTest(dispatcher) {
+        service.orders["o1"] = order("o1").copy(pickup = PickupCode(PICKUP_KIND_POINT, PICKUP_READY, "482913", "QR"))
+        val vm = OrdersViewModel(service, pollDelayMs = 0)
+        vm.loadHistory()
+        advanceUntilIdle()
+
+        vm.collectAtPoint("o1", "QR")
+        assertEquals("o1", vm.pickupScan.value.collectingId)
+        vm.collectAtPoint("o1", "QR")
+        advanceUntilIdle()
+
+        val pickup = vm.history.value.purchases.single().orders.single().pickup!!
+        assertTrue(pickup.isCollected)
+        assertEquals(PickupScanState(), vm.pickupScan.value)
+    }
+
+    @Test
+    fun theScanUpdatesTheConfirmationToo() = runTest(dispatcher) {
+        service.orders["o1"] = order("o1").copy(pickup = PickupCode(PICKUP_KIND_POINT, PICKUP_READY, "482913", "QR"))
+        val vm = OrdersViewModel(service, pollDelayMs = 0)
+        vm.showConfirmation(session("o1"))
+        advanceUntilIdle()
+
+        vm.collectAtPoint("o1", "QR")
+        advanceUntilIdle()
+
+        assertTrue(vm.confirmation.value.orders.single().pickup!!.isCollected)
+    }
+
+    @Test
+    fun aRefusedScanIsShownOnItsOrder() = runTest(dispatcher) {
+        service.orders["o1"] = order("o1")
+        val vm = OrdersViewModel(service, pollDelayMs = 0)
+
+        service.collectFailure = PickupCodeException(attemptsLeft = 2, locked = false)
+        vm.collectAtPoint("o1", "000000")
+        advanceUntilIdle()
+        assertEquals(PickupScanState(orderId = "o1", attemptsLeft = 2), vm.pickupScan.value)
+
+        service.collectFailure = PickupCodeException(attemptsLeft = 0, locked = true)
+        vm.collectAtPoint("o1", "000000")
+        advanceUntilIdle()
+        assertTrue(vm.pickupScan.value.locked)
+
+        service.collectFailure = IOException("offline")
+        vm.collectAtPoint("o1", "000000")
+        advanceUntilIdle()
+        assertTrue(vm.pickupScan.value.failed)
     }
 }

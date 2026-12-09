@@ -6,6 +6,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -83,17 +84,38 @@ class RemoteSalesServiceTest {
     }
 
     @Test
-    fun markHandedOverPostsToHandedOverEndpoint() = runTest {
+    fun markHandedOverSendsTheBuyersCode() = runTest {
         server.enqueue(
-            json("""{"order_id": "s1", "checkout_id": "c1", "seller_name": "Marc", "subtotal_cents": 2000, "total_cents": 2500, "status": "completed"}""")
+            json("""{"order_id": "s1", "checkout_id": "c1", "seller_name": "Marc", "subtotal_cents": 2000, "total_cents": 2500, "status": "paid", "handed_over_at": 9}""")
         )
 
-        val order = service.markHandedOver("s1")
+        val order = service.markHandedOver("s1", " 482913 ")
 
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/marketplace/sales/s1/handed-over", request.path)
-        assertEquals("s1", order.orderId)
+        assertEquals("482913", org.json.JSONObject(request.body.readUtf8()).getString("code"))
+        assertEquals(9L, order.handedOverAt)
+    }
+
+    @Test
+    fun aWrongOrLockedCodeIsATypedError() = runTest {
+        server.enqueue(json("""{"detail": {"reason": "wrong_pickup_code", "attempts_left": 2}}""", 422))
+        server.enqueue(json("""{"detail": {"reason": "pickup_code_locked", "retry_after_seconds": 900}}""", 429))
+
+        val wrong = refusalOf { service.markHandedOver("s1", "000000") }
+        val locked = refusalOf { service.markHandedOver("s1", "000000") }
+
+        assertEquals(2, wrong.attemptsLeft)
+        assertFalse(wrong.locked)
+        assertTrue(locked.locked)
+    }
+
+    private suspend fun refusalOf(call: suspend () -> Unit): PickupCodeException = try {
+        call()
+        throw AssertionError("expected a PickupCodeException")
+    } catch (e: PickupCodeException) {
+        e
     }
 
     @Test
@@ -164,7 +186,7 @@ class RemoteSalesServiceTest {
 
     @Test(expected = IOException::class)
     fun unavailableMarkHandedOverThrows() = runTest {
-        UnavailableSalesService.markHandedOver("s1")
+        UnavailableSalesService.markHandedOver("s1", "482913")
     }
 
     @Test(expected = IOException::class)

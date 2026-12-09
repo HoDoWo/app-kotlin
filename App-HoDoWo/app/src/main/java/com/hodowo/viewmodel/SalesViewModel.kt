@@ -3,6 +3,8 @@ package com.hodowo.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hodowo.data.Order
+import com.hodowo.data.PICKUP_CODE_DIGITS
+import com.hodowo.data.PickupCodeException
 import com.hodowo.data.SalesService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +38,23 @@ data class SalesUiState(
     /** A PDF ready to share; the screen consumes it. */
     val pdfToShare: Pair<String, ByteArray>? = null,
     /** One-off error key: "action" or "label". */
-    val message: String? = null
+    val message: String? = null,
+    /** Local pickup being confirmed with the buyer's code (the dialog is open). */
+    val handover: HandoverState? = null
 )
+
+/** The "buyer's code" dialog of a local pickup. */
+data class HandoverState(
+    val orderId: String,
+    val code: String = "",
+    val isChecking: Boolean = false,
+    /** Wrong code: attempts left before the 15-minute lock. */
+    val attemptsLeft: Int? = null,
+    val locked: Boolean = false,
+    val failed: Boolean = false
+) {
+    val canConfirm: Boolean get() = code.length == PICKUP_CODE_DIGITS && !isChecking && !locked
+}
 
 /** "My sales": the seller's sold listings, with the test label and the drop-off (Vinted-like). */
 class SalesViewModel(private val service: SalesService) : ViewModel() {
@@ -61,7 +78,46 @@ class SalesViewModel(private val service: SalesService) : ViewModel() {
 
     fun markShipped(orderId: String) = update(orderId) { service.markShipped(orderId) }
 
-    fun markHandedOver(orderId: String) = update(orderId) { service.markHandedOver(orderId) }
+    /** Opens the dialog where the seller types the buyer's collection code. */
+    fun startHandover(orderId: String) {
+        _uiState.update { it.copy(handover = HandoverState(orderId)) }
+    }
+
+    fun onHandoverCode(value: String) {
+        _uiState.update { state ->
+            val handover = state.handover ?: return@update state
+            state.copy(handover = handover.copy(code = value.filter(Char::isDigit).take(PICKUP_CODE_DIGITS), failed = false))
+        }
+    }
+
+    fun cancelHandover() {
+        _uiState.update { it.copy(handover = null) }
+    }
+
+    /** Sends the code: right -> the sale is completed; wrong -> attempts left or the lock. */
+    fun confirmHandover() {
+        val handover = _uiState.value.handover?.takeIf { it.canConfirm } ?: return
+        _uiState.update { it.copy(handover = handover.copy(isChecking = true, failed = false)) }
+        viewModelScope.launch {
+            try {
+                val updated = service.markHandedOver(handover.orderId, handover.code)
+                _uiState.update { state ->
+                    state.copy(
+                        sales = state.sales.map { if (it.orderId == handover.orderId) updated else it },
+                        handover = null
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: PickupCodeException) {
+                _uiState.update {
+                    it.copy(handover = handover.copy(code = "", attemptsLeft = e.attemptsLeft, locked = e.locked))
+                }
+            } catch (e: IOException) {
+                _uiState.update { it.copy(handover = handover.copy(failed = true)) }
+            }
+        }
+    }
 
     fun showLabel(orderId: String) {
         _uiState.update { it.copy(label = LabelState(orderId)) }
