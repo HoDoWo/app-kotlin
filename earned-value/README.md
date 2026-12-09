@@ -1,18 +1,20 @@
 # Earned Value – HoDoWo
 
-Status on **2026-12-09** (generated 2026-12-09 18:59 UTC).
+Status on **2026-12-09** (generated 2026-12-09 19:11 UTC).
 
-| KPI | Name | Formula | Sprint 1 | Sprint 2 | Sprint 3 (current) | Cumulative | Hours (cumulative) |
-|---|---|---|---:|---:|---:|---:|---:|
-| **PV** | Planned Value | % planned × BAC | 2,874 € | 4,311 € | 1,102 € | 8,287 € | 369.1 h |
-| **EV** | Earned Value | % completed × BAC | 2,874 € | 4,311 € | 1,469 € | 8,654 € | 385.4 h |
-| **AC** | Actual Cost | hours spent × rate + services | 2,778 € | 3,930 € | 168 € | 6,875 € | 334.7 h |
-| **BAC** | Budget at Completion | Sprint 0 estimate (Sprint: its planned share) | 2,874 € | 4,311 € | 2,694 € | 9,879 € | 440.0 h |
-| **EAC** | Estimate at Completion | BAC / CPI | 2,778 € ⚠ | 3,929 € | 308 € ⚠ | 7,848 € ⚠ | 382.1 h ⚠ |
-| **ETC** | Estimate to Complete | EAC − AC | 0 € ⚠ | −0 € | 140 € ⚠ | 973 € ⚠ | 47.4 h ⚠ |
-| **VAC** | Variance at Completion | BAC − EAC | 96 € ⚠ | 381 € | 2,386 € ⚠ | 2,031 € ⚠ | 57.9 h ⚠ |
-| **CPI** | Cost Performance Index | EV / AC | 1.03 ⚠ | 1.10 | 8.74 ⚠ | 1.26 ⚠ | – |
-| **SPI** | Schedule Performance Index | EV / PV | 1.00 | 1.00 | 1.33 | 1.04 | – |
+| KPI | Name | Formula | Sprint 0 | Sprint 1 | Sprint 2 | Sprint 3 (current) | Cumulative | Hours (cumulative) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| **PV** | Planned Value | % planned × BAC | 440 € | 2,874 € | 4,311 € | 1,102 € | 8,287 € | 369.1 h |
+| **EV** | Earned Value | % completed × BAC | 440 € | 2,874 € | 4,311 € | 1,469 € | 8,654 € | 385.4 h |
+| **AC** | Actual Cost | hours spent × rate + services | 440 € | 2,778 € | 3,930 € | 168 € | 6,875 € | 334.7 h |
+| **BAC** | Budget at Completion | Sprint 0 estimate (Sprint: its planned share) | 440 € | 2,874 € | 4,311 € | 2,694 € | 9,879 € | 440.0 h |
+| **EAC** | Estimate at Completion | BAC / CPI | 440 € | 2,778 € ⚠ | 3,929 € | 308 € ⚠ | 7,848 € ⚠ | 382.1 h ⚠ |
+| **ETC** | Estimate to Complete | EAC − AC | 0 € | 0 € ⚠ | 0 € | 140 € ⚠ | 973 € ⚠ | 47.4 h ⚠ |
+| **VAC** | Variance at Completion | BAC − EAC | 0 € | 96 € ⚠ | 381 € | 2,386 € ⚠ | 2,031 € ⚠ | 57.9 h ⚠ |
+| **CPI** | Cost Performance Index | EV / AC | 1.00 | 1.03 ⚠ | 1.10 | 8.74 ⚠ | 1.26 ⚠ | – |
+| **SPI** | Schedule Performance Index | EV / PV | 1.00 | 1.00 | 1.00 | 1.33 | 1.04 | – |
+
+Sprint 0 is the planning that produced the BAC: its budget is its estimated hours × 20 €/h and it is not in the cumulative values.
 
 ⚠ = calculated with missing "Time spend": see "Missing data".
 
@@ -20,12 +22,14 @@ Status on **2026-12-09** (generated 2026-12-09 18:59 UTC).
 
 - CPI 1.26 is **not reliable yet**: 30 items in Done (109.5 h estimated) have no "Time spend", so AC is too low and CPI, EAC, ETC and VAC too optimistic. Fill them in (list under "Missing data").
 - SPI 1.04: ahead of or on schedule
+- Sprint 0: budget 440 € (its estimated hours, outside the BAC), EAC 440 € with its CPI, so VAC 0 € (saving money).
 - Sprint 2: budget 4,311 € (its share of the BAC), EAC 3,929 € with its CPI, so VAC 381 € (saving money).
 
 ## Sprints
 
 | Sprint | Dates | Items | Estimated | Done (estimated) | % completed | % planned | Spent | Done without time spent |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| Sprint 0 | 2026-09-23 → 2026-10-05 | 12 | 22.0 h | 22.0 h | 100.0% | 100.0% | 22.0 h | 0 |
 | Sprint 1 | 2026-10-06 → 2026-10-27 | 42 | 138.0 h | 138.0 h | 100.0% | 100.0% | 134.7 h | 2 |
 | Sprint 2 | 2026-10-28 → 2026-11-24 | 39 | 190.0 h | 190.0 h | 100.0% | 100.0% | 195.0 h | 0 |
 | Sprint 3 | 2026-11-25 → 2026-12-22 | 55 | 182.5 h | 99.5 h | 54.5% | 40.9% | 5.0 h | 28 |
@@ -37,17 +41,8 @@ Status on **2026-12-09** (generated 2026-12-09 18:59 UTC).
 - % completed (per Sprint): estimated hours of the items in Done / estimated hours of all the items of the Sprint. Overall 385.4 h of the baseline earned → 87.6%.
 - AC: 334.7 h spent × 20 €/h + 181 € of services.
 - Hypothetical costs: the team uses free tiers and pays nothing. Each service counts with the price planned in Sprint 0 from the date it is used.
-- Not counted (outside Sprint 1, Sprint 2, Sprint 3): 15 items, 47 h estimated, 29 h spent.
-  - #1 Create KanBan Board – Sprint 0 (2 h estimated, 2 h spent)
+- Not counted (outside Sprint 1, Sprint 2, Sprint 3): 6 items, 25 h estimated, 7 h spent.
   - #15 Implement guide rating – no Sprint (4 h estimated, 0 h spent)
-  - #25 Implement features and automations to kanban project – Sprint 0 (2 h estimated, 2 h spent)
-  - #26 Point 7 of the document – Sprint 0 (3 h estimated, 3 h spent)
-  - #27 Point 1 of 7 – Sprint 0 (3 h estimated, 3 h spent)
-  - #28 Point 4 and 5 – Sprint 0 (3 h estimated, 3 h spent)
-  - #29 Point 2 of 7 – Sprint 0 (3 h estimated, 3 h spent)
-  - #30 Point 3 and 6 – Sprint 0 (3 h estimated, 3 h spent)
-  - #31 Search technologies to use – Sprint 0 (2 h estimated, 2 h spent)
-  - #35 Create base project on Android Studio – Sprint 0 (1 h estimated, 1 h spent)
   - #52 Manual reader UI – no Sprint (3 h estimated, 0 h spent)
   - #57 Guide step image display UI – no Sprint (3 h estimated, 3 h spent)
   - #60 AI Edit Image Step-by-step guide generator – no Sprint (5 h estimated, 4 h spent)
@@ -59,23 +54,6 @@ Status on **2026-12-09** (generated 2026-12-09 18:59 UTC).
 - Sprint 1: in Done without "Time spend" (2 items):
   - #51 Auth and profile – 12 h estimated
   - #56 Profile and saved appliances: Firestore schema + UI – 2 h estimated
-- Sprint 1: in Done without "Time estimated", they earn nothing (8 items):
-  - #4 Appliance Identification – 0 h spent
-  - #5 Manual retrieval – 0 h spent
-  - #10 Image Overlay Guide generation – 0 h spent
-  - #14 Wire the control panel analyzer into the agent (#67) – 0 h spent
-  - #63 Chat and Q&A – 0 h spent
-  - #66 Conversational route: history, context, streaming – 0 h spent
-  - #93 Interactive control panel overlay (Compose) (#92) – 0 h spent
-  - #94 Crop the photo to the detected panel (#59) – 0 h spent
-- Sprint 2: in Done without "Time estimated", they earn nothing (7 items):
-  - #25 Marketplace: data model and seed data – 0 h spent
-  - #26 Marketplace catalogue and search API – 0 h spent
-  - #27 Second-hand listings API – 0 h spent
-  - #28 Cart, checkout and purchase records – 0 h spent
-  - #29 Search ranking: partner sponsorship and personalisation – 0 h spent
-  - #108 Parts catalogue and diagnosis link (app) – 0 h spent
-  - #111 Marketplace app screens – 0 h spent
 - Sprint 3: in Done without "Time spend" (28 items):
   - #4 Partner portal authentication, roles and protected routes – 5 h estimated
   - #6 Web CI/CD: Vercel deployment, preview environments and domain – 4 h estimated
@@ -105,9 +83,6 @@ Status on **2026-12-09** (generated 2026-12-09 18:59 UTC).
   - #239 ARCore SDK, capability check and non-AR fallback – 3 h estimated
   - #240 AR session lifecycle, camera permission and plane anchoring – 4 h estimated
   - #241 AR guide overlay, step navigation and supported-device test matrix – 5 h estimated
-- Sprint 3: in Done without "Time estimated", they earn nothing (2 items):
-  - #14 Create Project Documentation - Sprint 3 – 0 h spent
-  - #18 ARcore implementation – 0 h spent
 
 ## Sprint 3 (2026-11-25 → 2026-12-22): open items
 
