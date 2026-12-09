@@ -7,6 +7,8 @@ formulas of the IT Project Management course:
 
     Every Sprint of the Sprint 0 baseline has its own budget (its planned hours / total
     hours x BAC); the cumulative values are the sum of the Sprints.
+    Sprint 0 itself (the planning that produced the BAC) has its own column for reference:
+    its budget is its estimated hours x hourly rate and it is not in the cumulative values.
 
     PV  = % planned   x BAC     (Sprint 0 baseline, linear inside each Sprint)
     EV  = % completed x BAC     (estimated hours in Done / estimated hours of all the
@@ -199,10 +201,14 @@ def calculate(items, cfg, day):
     bac, rate, total = cfg["bac"], cfg["hourly_rate"], cfg["total_hours"]
     baseline, services = cfg["baseline"], cfg["services"]
 
-    # Only the Sprints of the Sprint 0 baseline (Sprint 1-3) belong to the BAC.
-    # Items of Sprint 0 or without a Sprint are reported apart and not counted.
+    # Only the Sprints of the Sprint 0 baseline (Sprint 1-3) belong to the BAC. Sprint 0
+    # has its own column (see sprint_zero); items without a Sprint are reported apart.
+    zero_cfg = cfg.get("sprint_0")
+    zero_name = zero_cfg["name"] if zero_cfg else None
     planned_sprints = {b["name"] for b in baseline}
-    excluded = [i for i in items if i["sprint"] not in planned_sprints and (i["estimate"] or i["spent"])]
+    excluded = [i for i in items if i["sprint"] not in planned_sprints and i["sprint"] != zero_name
+                and (i["estimate"] or i["spent"])]
+    zero_items = [i for i in items if zero_name and i["sprint"] == zero_name]
     items = [i for i in items if i["sprint"] in planned_sprints]
 
     sprints = []
@@ -225,7 +231,7 @@ def calculate(items, cfg, day):
                             ac=spent * rate + s_services, bac=s_bac)
         start, end = window(items, name, base)
         values.update(
-            name=name, start=start, end=end, items=len(in_sprint), started=day >= start,
+            name=name, start=start, end=end, items=len(in_sprint), started=day >= start, in_bac=True,
             open=[i for i in in_sprint if not i["done"]],
             hours_estimated=estimated, hours_done_estimated=done_est, hours_spent=spent,
             hours_planned=planned_h, hours_earned=pct_done * base["hours"], hours_baseline=base["hours"],
@@ -240,6 +246,8 @@ def calculate(items, cfg, day):
     def total_of(key):
         return sum(sp[key] for sp in sprints)
 
+    zero = sprint_zero(zero_items, zero_cfg, rate, day) if zero_cfg else None
+
     cumulative = indicators(pv=total_of("pv"), ev=total_of("ev"), ac=total_of("ac"), bac=bac)
     cumulative.update(
         hours_planned=total_of("hours_planned"), hours_earned=total_of("hours_earned"),
@@ -248,7 +256,31 @@ def calculate(items, cfg, day):
         missing_spent=[i for sp in sprints for i in sp["missing_spent"]],
         missing_estimate=[i for sp in sprints for i in sp["missing_estimate"]])
     current, _, _ = current_sprint(items, baseline, day)
-    return cumulative, sprints, current
+    return cumulative, ([zero] if zero else []) + sprints, current
+
+
+def sprint_zero(items, zero_cfg, rate, day):
+    """Sprint 0 (planning, before the BAC): budget = its estimated hours x rate, planned
+    linearly over its dates, no services. Shown as a column, never in the cumulative values."""
+    name = zero_cfg["name"]
+    estimated = sum(i["estimate"] for i in items)
+    done_est = sum(i["estimate"] for i in items if i["done"])
+    spent = sum(i["spent"] for i in items)
+    start, end = window(items, name, zero_cfg)
+    length = (end - start).days + 1
+    pct_planned = min(max((day - start).days + 1, 0), length) / length if length > 0 else 1.0
+    pct_done = done_est / estimated if estimated else 0.0
+    s_bac = estimated * rate
+    values = indicators(pv=pct_planned * s_bac, ev=pct_done * s_bac, ac=spent * rate, bac=s_bac)
+    values.update(
+        name=name, start=start, end=end, items=len(items), started=day >= start, in_bac=False,
+        open=[i for i in items if not i["done"]],
+        hours_estimated=estimated, hours_done_estimated=done_est, hours_spent=spent,
+        hours_planned=pct_planned * estimated, hours_earned=pct_done * estimated, hours_baseline=estimated,
+        pct_planned=pct_planned, pct_done=pct_done, services=0.0,
+        missing_spent=[i for i in items if i["done"] and i["estimate"] and not i["spent"]],
+        missing_estimate=[i for i in items if i["done"] and not i["estimate"] and i["spent"]])
+    return values
 
 
 # ---------------------------------------------------------------- output
@@ -345,15 +377,19 @@ def report(cum, sprints, current, cfg, day, generated):
             h_val += " ⚠"
         out.append("| **{}** | {} | {} | {} | {} | {} |".format(
             kpi, name, formula, " | ".join(cells), total_cell, h_val))
-    if cum["missing_spent"]:
+    if any(not sp["in_bac"] for sp in sprints):
+        out += ["", "Sprint 0 is the planning that produced the BAC: its budget is its estimated hours × "
+                "{} €/h and it is not in the cumulative values.".format(cfg["hourly_rate"])]
+    if any(sp["missing_spent"] for sp in sprints):
         out += ["", "⚠ = calculated with missing \"Time spend\": see \"Missing data\"."]
 
     total = cfg["total_hours"]
     out += ["", "## Reading", ""] + ["- " + n for n in reading(cum)]
     for sp in sprints:
         if sp["started"] and sp["vac"] is not None and reliable_cpi(sp):
-            out.append("- {}: budget {} (its share of the BAC), EAC {} with its CPI, so VAC {} ({}).".format(
-                sp["name"], eur(sp["bac"]), eur(sp["eac"]), eur(sp["vac"]),
+            out.append("- {}: budget {} ({}), EAC {} with its CPI, so VAC {} ({}).".format(
+                sp["name"], eur(sp["bac"]), "its share of the BAC" if sp["in_bac"] else "its estimated hours, outside the BAC",
+                eur(sp["eac"]), eur(sp["vac"]),
                 "saving money" if sp["vac"] >= 0 else "over the Sprint budget"))
 
     out += ["", "## Sprints", "",
@@ -382,7 +418,7 @@ def report(cum, sprints, current, cfg, day, generated):
             out.append(item_line(i, "{} ({:g} h estimated, {:g} h spent)".format(
                 i["sprint"] or "no Sprint", i["estimate"], i["spent"])))
 
-    if cum["missing_spent"] or cum["missing_estimate"]:
+    if any(sp["missing_spent"] or sp["missing_estimate"] for sp in sprints):
         out += ["", "## Missing data", ""]
         for sp in sprints:
             if sp["missing_spent"]:
