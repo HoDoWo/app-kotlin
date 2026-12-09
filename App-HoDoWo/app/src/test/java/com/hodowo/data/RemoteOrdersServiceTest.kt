@@ -99,6 +99,78 @@ class RemoteOrdersServiceTest {
     }
 
     @Test
+    fun theCollectionCodeIsParsed() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"order_id": "o1", "checkout_id": "c1", "status": "paid", "items": [],
+                "pickup": {"kind": "point", "state": "ready", "code": "482913", "qr": "HODOWO-PICKUP:o1:482913"}}"""
+            )
+        )
+        server.enqueue(MockResponse().setBody("""{"order_id": "o2", "status": "paid", "items": [], "pickup": {"kind": "local", "state": "collected", "code": null}}"""))
+        server.enqueue(MockResponse().setBody("""{"order_id": "o3", "status": "paid", "items": [], "pickup": {"kind": "point"}}"""))
+
+        val ready = service.getOrder("o1").pickup!!
+        val collected = service.getOrder("o2").pickup!!
+
+        assertTrue(ready.isReady && ready.atPoint)
+        assertEquals("HODOWO-PICKUP:o1:482913", ready.qr)
+        assertTrue(collected.isCollected)
+        assertFalse(collected.isReady || collected.atPoint)
+        assertNull(service.getOrder("o3").pickup)
+    }
+
+    @Test
+    fun collectingAtThePointPostsTheCodeAndReadsTheOrderAgain() = runTest {
+        server.enqueue(MockResponse().setBody("""{"order_id": "o1", "status": "delivered"}"""))
+        server.enqueue(MockResponse().setBody("""{"order_id": "o1", "status": "paid", "items": [], "pickup": {"kind": "point", "state": "collected"}}"""))
+
+        val order = service.collectAtPoint("o1", "HODOWO-PICKUP:o1:482913")
+
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals("/api/marketplace/shipping/collect", post.path)
+        val sent = org.json.JSONObject(post.body.readUtf8())
+        assertEquals("o1", sent.getString("order_id"))
+        assertEquals("HODOWO-PICKUP:o1:482913", sent.getString("code"))
+        assertEquals("Bearer token-abc", post.getHeader("Authorization"))
+        assertEquals("/api/marketplace/orders/o1", server.takeRequest().path)
+        assertTrue(order.pickup!!.isCollected)
+    }
+
+    @Test
+    fun aWrongCodeAtThePointIsATypedError() = runTest {
+        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"detail": {"reason": "wrong_pickup_code", "attempts_left": 4}}"""))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"detail": "the parcel is not at the pickup point yet"}"""))
+
+        try {
+            service.collectAtPoint("o1", "000000")
+            fail("expected a PickupCodeException")
+        } catch (e: PickupCodeException) {
+            assertEquals(4, e.attemptsLeft)
+        }
+        assertEquals("Could not load your orders (409)", messageOf { service.collectAtPoint("o1", "000000") })
+    }
+
+    @Test
+    fun collectingIsNotAvailableWithoutTheBackend() = runTest {
+        val offline = object : OrdersService {
+            override suspend fun listOrders(): List<Order> = emptyList()
+            override suspend fun getOrder(orderId: String): Order = throw IOException("none")
+        }
+
+        assertEquals("Collecting is not available right now", messageOf { offline.collectAtPoint("o1", "1") })
+    }
+
+    @Test
+    fun codesAreShownInTwoGroups() {
+        assertEquals("482 913", formatPickupCode("482913"))
+        assertEquals("12", formatPickupCode("12"))
+        assertNull(pickupCodeRefusal("not json"))
+        assertNull(pickupCodeRefusal("""{"detail": "text"}"""))
+        assertNull(pickupCodeRefusal("""{"detail": {"reason": "other"}}"""))
+    }
+
+    @Test
     fun unknownStatusesAreNotShownAsPaid() {
         assertEquals(OrderStatus.CANCELLED, OrderStatus.of("canceled"))
         assertEquals(OrderStatus.UNKNOWN, OrderStatus.of("refunded"))

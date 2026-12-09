@@ -95,4 +95,26 @@
     <string name="payouts_test_note">Mode de prova: no es mouen diners. Val qualsevol IBAN amb dígits de control correctes.</string>
     <string name="profile_sales_body">Etiquetes i paquets per enviar</string>
     <string name="profile_payouts_body">El teu compte i els diners de les teves vendes</string>
+
+    <!-- Collection code and QR (pickup point, locker, local pickup); IBAN holder = account name. -->
+    <string name="pickup_code_title">El teu codi de recollida</string>
+    <string name="pickup_code_point_hint">Mostra aquest QR o el codi al punt de recollida: només lliuren el paquet a qui el té.</string>
+    <string name="pickup_code_locker_hint">Escaneja aquest QR o escriu el codi a la taquilla per obrir el teu calaix.</string>
+    <string name="pickup_code_local_hint">Dona aquest codi al venedor quan recullis l\'article. Només amb el codi el venedor cobra, així que comparteix-lo només quan tinguis l\'article.</string>
+    <string name="pickup_code_waiting">El teu codi de recollida apareixerà aquí quan el paquet arribi al punt.</string>
+    <string name="pickup_code_collected">Recollit</string>
+    <string name="pickup_code_simulate">Simula l\'escaneig al punt (prova)</string>
+    <string name="pickup_code_qr_description">Codi QR per recollir el paquet</string>
+    <string name="pickup_code_wrong">Codi incorrecte. Intents restants: %1$d</string>
+    <string name="pickup_code_locked">Massa codis incorrectes: torna-ho a provar d\'aquí a 15 minuts</string>
+    <string name="sales_handover_title">Codi de recollida del comprador</string>
+    <string name="sales_handover_body">Demana al comprador el codi de 6 xifres de la seva comanda. Amb aquest codi la venda es completa i els diners passen a estar disponibles.</string>
+    <string name="sales_handover_code">Codi de 6 xifres</string>
+    <string name="sales_handover_confirm">Confirma</string>
+    <string name="payouts_holder_hint">Ha de ser el teu nom, com al teu compte d\'HoDoWo</string>
+    <string name="payouts_error_name_mismatch">El compte ha d\'estar al teu nom: el titular no coincideix amb el teu compte d\'HoDoWo</string>
+    <string name="payouts_error_close_match">Gairebé: el titular ha de ser exactament el nom del teu compte, %1$s</string>
+    <string name="payouts_use_account_name">Utilitza %1$s</string>
+    <string name="payouts_error_name_missing">Afegeix primer el nom i els cognoms al Perfil</string>
+    <string name="payouts_error_name_changed">El nom del teu compte ha canviat: torna a afegir el compte bancari per retirar</string>
 </resources>

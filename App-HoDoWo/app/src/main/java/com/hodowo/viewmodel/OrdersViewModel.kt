@@ -6,6 +6,7 @@ import com.hodowo.data.CheckoutSession
 import com.hodowo.data.Order
 import com.hodowo.data.OrderStatus
 import com.hodowo.data.OrdersService
+import com.hodowo.data.PickupCodeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -123,6 +124,18 @@ data class OrderConfirmationState(
 }
 
 /**
+ * The test "scan at the pickup point" of one order: [collectingId] while it runs, then the
+ * outcome of the last try for [orderId].
+ */
+data class PickupScanState(
+    val collectingId: String? = null,
+    val orderId: String? = null,
+    val attemptsLeft: Int? = null,
+    val locked: Boolean = false,
+    val failed: Boolean = false
+)
+
+/**
  * Order confirmation and purchase history (#144). After paying, the confirmation follows
  * the orders until Stripe's webhook marks them paid; the history lists every purchase.
  */
@@ -137,6 +150,9 @@ class OrdersViewModel(
 
     private val _confirmation = MutableStateFlow(OrderConfirmationState())
     val confirmation: StateFlow<OrderConfirmationState> = _confirmation.asStateFlow()
+
+    private val _pickupScan = MutableStateFlow(PickupScanState())
+    val pickupScan: StateFlow<PickupScanState> = _pickupScan.asStateFlow()
 
     private var historyJob: Job? = null
     private var confirmationJob: Job? = null
@@ -177,6 +193,37 @@ class OrdersViewModel(
 
     fun onQueryChanged(query: String) {
         _history.value = _history.value.copy(query = query)
+    }
+
+    // ---------- pickup point (test) ----------
+
+    /**
+     * Test only: plays the pickup point scanning the buyer's QR. The parcel becomes delivered
+     * and the order is updated in the history and in the confirmation.
+     */
+    fun collectAtPoint(orderId: String, code: String) {
+        if (_pickupScan.value.collectingId != null) return
+        _pickupScan.value = PickupScanState(collectingId = orderId)
+        viewModelScope.launch {
+            _pickupScan.value = try {
+                replaceOrder(orders.collectAtPoint(orderId, code))
+                PickupScanState()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: PickupCodeException) {
+                PickupScanState(orderId = orderId, attemptsLeft = e.attemptsLeft, locked = e.locked)
+            } catch (e: IOException) {
+                PickupScanState(orderId = orderId, failed = true)
+            }
+        }
+    }
+
+    private fun replaceOrder(updated: Order) {
+        fun List<Order>.swap() = map { if (it.orderId == updated.orderId) updated else it }
+        _history.value = _history.value.copy(
+            purchases = _history.value.purchases.map { it.copy(orders = it.orders.swap()) }
+        )
+        _confirmation.value = _confirmation.value.copy(orders = _confirmation.value.orders.swap())
     }
 
     // ---------- confirmation ----------

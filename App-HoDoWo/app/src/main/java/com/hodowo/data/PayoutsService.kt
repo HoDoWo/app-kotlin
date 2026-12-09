@@ -37,9 +37,13 @@ data class PayoutBalance(
 
 /**
  * Why the backend refused an IBAN or a holder: [field] "iban" | "holder",
- * [reason] "format" | "country" | "length" | "checksum" | "invalid".
+ * [reason] "format" | "country" | "length" | "checksum" | "invalid", or for the holder
+ * (it must be the account's own name) "name_mismatch", "close_match" (with the
+ * [accountName] to suggest), "account_name_missing", "account_name_incomplete" and, when
+ * withdrawing after the account was renamed, "name_changed".
  */
-class PayoutMethodException(val field: String, val reason: String) : IOException("$field: $reason")
+class PayoutMethodException(val field: String, val reason: String, val accountName: String? = null) :
+    IOException("$field: $reason")
 
 interface PayoutsService {
     suspend fun balance(): PayoutBalance
@@ -124,7 +128,11 @@ class RemotePayoutsService(
                 null
             }
             return when (detail) {
-                is JSONObject -> PayoutMethodException(detail.optString("field"), detail.optString("reason"))
+                is JSONObject -> PayoutMethodException(
+                    detail.optString("field"),
+                    detail.optString("reason"),
+                    detail.optString("account_name").takeIf { it.isNotBlank() }
+                )
                 is String -> IOException(detail)
                 else -> IOException("Request refused")
             }

@@ -2,6 +2,7 @@ package com.hodowo.viewmodel
 
 import com.hodowo.data.Order
 import com.hodowo.data.OrderStatus
+import com.hodowo.data.PickupCodeException
 import com.hodowo.data.SalesService
 import com.hodowo.data.Shipment
 import io.mockk.coEvery
@@ -68,17 +69,83 @@ class SalesViewModelTest {
     }
 
     @Test
-    fun markHandedOverUpdatesTheSale() = runTest(dispatcher) {
-        val completed = sale.copy(shipment = shipment.copy(status = "handed_over"))
-        coEvery { service.markHandedOver("o1") } returns completed
+    fun theBuyersCodeCompletesALocalPickup() = runTest(dispatcher) {
+        val completed = sale.copy(shipment = null, shippingMethod = "pickup", handedOverAt = 5L)
+        coEvery { service.markHandedOver("o1", "482913") } returns completed
         val vm = SalesViewModel(service)
         vm.load()
         advanceUntilIdle()
 
-        vm.markHandedOver("o1")
+        vm.startHandover("o1")
+        vm.onHandoverCode("48a2 9135")
+        assertEquals("482913", vm.uiState.value.handover?.code)
+        assertTrue(vm.uiState.value.handover!!.canConfirm)
+        vm.confirmHandover()
         advanceUntilIdle()
 
-        assertEquals("handed_over", vm.uiState.value.sales.single().shipment?.status)
+        assertEquals(5L, vm.uiState.value.sales.single().handedOverAt)
+        assertNull(vm.uiState.value.handover)
+    }
+
+    @Test
+    fun aWrongCodeSaysHowManyAttemptsAreLeft() = runTest(dispatcher) {
+        coEvery { service.markHandedOver("o1", "111111") } throws PickupCodeException(attemptsLeft = 3, locked = false)
+        val vm = SalesViewModel(service)
+
+        vm.startHandover("o1")
+        vm.onHandoverCode("111111")
+        vm.confirmHandover()
+        advanceUntilIdle()
+
+        val handover = vm.uiState.value.handover!!
+        assertEquals(3, handover.attemptsLeft)
+        assertEquals("", handover.code)
+        assertFalse(handover.locked)
+    }
+
+    @Test
+    fun afterFiveWrongCodesTheDialogIsLocked() = runTest(dispatcher) {
+        coEvery { service.markHandedOver("o1", "111111") } throws PickupCodeException(attemptsLeft = 0, locked = true)
+        val vm = SalesViewModel(service)
+
+        vm.startHandover("o1")
+        vm.onHandoverCode("111111")
+        vm.confirmHandover()
+        advanceUntilIdle()
+        vm.onHandoverCode("222222")
+
+        assertTrue(vm.uiState.value.handover!!.locked)
+        assertFalse(vm.uiState.value.handover!!.canConfirm)
+    }
+
+    @Test
+    fun aNetworkErrorKeepsTheCodeAndSaysSo() = runTest(dispatcher) {
+        coEvery { service.markHandedOver("o1", "482913") } throws IOException("offline")
+        val vm = SalesViewModel(service)
+
+        vm.startHandover("o1")
+        vm.onHandoverCode("482913")
+        vm.confirmHandover()
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.handover!!.failed)
+        assertEquals("482913", vm.uiState.value.handover!!.code)
+    }
+
+    @Test
+    fun anIncompleteCodeIsNotSentAndTheDialogCanBeClosed() = runTest(dispatcher) {
+        val vm = SalesViewModel(service)
+        vm.onHandoverCode("123456")
+        assertNull(vm.uiState.value.handover)
+
+        vm.startHandover("o1")
+        vm.onHandoverCode("12345")
+        vm.confirmHandover()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.handover!!.isChecking)
+
+        vm.cancelHandover()
+        assertNull(vm.uiState.value.handover)
     }
 
     @Test

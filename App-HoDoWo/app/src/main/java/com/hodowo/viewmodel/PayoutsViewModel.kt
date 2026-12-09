@@ -20,15 +20,20 @@ data class PayoutsUiState(
     val loadFailed: Boolean = false,
     val holder: String = "",
     val iban: String = "",
-    /** Why the holder is refused ("invalid"), shown under the field. */
+    /**
+     * Why the holder is refused, shown under the field: "invalid", or not the account's own
+     * name ("name_mismatch", "close_match", "account_name_missing", "account_name_incomplete").
+     */
     val holderError: String? = null,
+    /** The account name the backend suggests for a close match ("Did you mean …?"). */
+    val suggestedHolder: String? = null,
     /** Why the IBAN is refused: "format", "country", "length" or "checksum". */
     val ibanError: String? = null,
     val isSaving: Boolean = false,
     /** The form is open: no account yet, or the seller is replacing it. */
     val editing: Boolean = false,
     val isWithdrawing: Boolean = false,
-    /** One-off feedback: "saved", "withdrawn" or "failed". */
+    /** One-off feedback: "saved", "withdrawn", "name_changed" or "failed". */
     val message: String? = null
 ) {
     val canWithdraw: Boolean
@@ -57,7 +62,13 @@ class PayoutsViewModel(private val service: PayoutsService) : ViewModel() {
     }
 
     fun onHolderChange(value: String) {
-        _uiState.update { it.copy(holder = value.take(MAX_HOLDER), holderError = null) }
+        _uiState.update { it.copy(holder = value.take(MAX_HOLDER), holderError = null, suggestedHolder = null) }
+    }
+
+    /** "Use Marc Ribas": takes the account name the backend suggested. */
+    fun useSuggestedHolder() {
+        val suggestion = _uiState.value.suggestedHolder ?: return
+        _uiState.update { it.copy(holder = suggestion, holderError = null, suggestedHolder = null) }
     }
 
     fun onIbanChange(value: String) {
@@ -99,8 +110,11 @@ class PayoutsViewModel(private val service: PayoutsService) : ViewModel() {
                 throw e
             } catch (e: PayoutMethodException) {
                 _uiState.update {
-                    if (e.field == FIELD_HOLDER) it.copy(isSaving = false, holderError = e.reason)
-                    else it.copy(isSaving = false, ibanError = e.reason)
+                    if (e.field == FIELD_HOLDER) {
+                        it.copy(isSaving = false, holderError = e.reason, suggestedHolder = e.accountName)
+                    } else {
+                        it.copy(isSaving = false, ibanError = e.reason)
+                    }
                 }
             } catch (e: IOException) {
                 _uiState.update { it.copy(isSaving = false, message = MESSAGE_FAILED) }
@@ -130,6 +144,16 @@ class PayoutsViewModel(private val service: PayoutsService) : ViewModel() {
                 _uiState.update { it.copy(balance = balance, isWithdrawing = false, message = MESSAGE_WITHDRAWN) }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: PayoutMethodException) {
+                // The account was renamed since the IBAN was added: it must be confirmed again.
+                _uiState.update {
+                    it.copy(
+                        isWithdrawing = false,
+                        message = if (e.reason == NAME_CHANGED) MESSAGE_NAME_CHANGED else MESSAGE_FAILED,
+                        editing = e.reason == NAME_CHANGED || it.editing,
+                        holder = if (e.reason == NAME_CHANGED) "" else it.holder
+                    )
+                }
             } catch (e: IOException) {
                 _uiState.update { it.copy(isWithdrawing = false, message = MESSAGE_FAILED) }
             }
@@ -144,6 +168,8 @@ class PayoutsViewModel(private val service: PayoutsService) : ViewModel() {
         const val MESSAGE_SAVED = "saved"
         const val MESSAGE_WITHDRAWN = "withdrawn"
         const val MESSAGE_FAILED = "failed"
+        const val MESSAGE_NAME_CHANGED = "name_changed"
+        private const val NAME_CHANGED = "name_changed"
         private const val INVALID = "invalid"
         private const val FIELD_HOLDER = "holder"
         private const val MAX_HOLDER = 80

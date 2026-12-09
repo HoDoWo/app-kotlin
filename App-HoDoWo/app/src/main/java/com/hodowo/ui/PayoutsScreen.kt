@@ -66,6 +66,7 @@ fun PayoutsScreen(viewModel: PayoutsViewModel, onBack: () -> Unit) {
     val saved = stringResource(R.string.payouts_saved)
     val withdrawn = stringResource(R.string.payouts_withdrawn)
     val failed = stringResource(R.string.payouts_failed)
+    val nameChanged = stringResource(R.string.payouts_error_name_changed)
 
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.message) {
@@ -73,6 +74,7 @@ fun PayoutsScreen(viewModel: PayoutsViewModel, onBack: () -> Unit) {
             val text = when (it) {
                 PayoutsViewModel.MESSAGE_SAVED -> saved
                 PayoutsViewModel.MESSAGE_WITHDRAWN -> withdrawn
+                PayoutsViewModel.MESSAGE_NAME_CHANGED -> nameChanged
                 else -> failed
             }
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -194,14 +196,20 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     label = { Text(stringResource(R.string.payouts_holder)) },
                     singleLine = true,
                     isError = state.holderError != null,
-                    supportingText = if (state.holderError != null) {
-                        { Text(stringResource(R.string.payouts_error_holder)) }
-                    } else {
-                        null
+                    supportingText = {
+                        Text(
+                            state.holderError?.let { reason -> holderErrorText(reason, state.suggestedHolder) }
+                                ?: stringResource(R.string.payouts_holder_hint)
+                        )
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth()
                 )
+                state.suggestedHolder?.let { suggestion ->
+                    TextButton(onClick = viewModel::useSuggestedHolder, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.payouts_use_account_name, suggestion))
+                    }
+                }
                 OutlinedTextField(
                     value = formatIban(state.iban),
                     onValueChange = viewModel::onIbanChange,
@@ -256,6 +264,15 @@ private fun History(state: PayoutsUiState) {
             HorizontalDivider()
         }
     }
+}
+
+/** Why the holder was refused: not valid, or not the account's own name (Verification of Payee, test). */
+@Composable
+private fun holderErrorText(reason: String, suggestion: String?): String = when (reason) {
+    "name_mismatch" -> stringResource(R.string.payouts_error_name_mismatch)
+    "close_match" -> stringResource(R.string.payouts_error_close_match, suggestion.orEmpty())
+    "account_name_missing", "account_name_incomplete" -> stringResource(R.string.payouts_error_name_missing)
+    else -> stringResource(R.string.payouts_error_holder)
 }
 
 @StringRes
