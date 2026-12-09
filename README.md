@@ -29,10 +29,15 @@ Take a photo → Identify the appliance → Ask the AI → Model-specific answer
 - Model-specific discussion forums
 
 ### Sprint 3 · Advanced features
-- ARCore real-time repair overlays
+- ARCore repair overlays: AR scan of the device controls and the repair guide pinned on the appliance
 - Speech-to-text voice queries
-- Energy consumption calculator
-- Web application
+- English, Italian, Spanish and Catalan, with the AI answering in the app language
+- Settings for theme, high contrast, text size and colour-vision filters
+- Vinted-like test shipping, shipping labels, tracking and seller payouts
+- Off-peak electricity card (Spain and Italy)
+- Web application: public home and official sellers portal (backend repository)
+
+What was delivered, the demo script and the known limitations: [docs/sprint3.md](docs/sprint3.md).
 
 ## Ideas under consideration
 
@@ -64,7 +69,7 @@ project documentation live in a separate repository: [HoDoWo/Backend](https://gi
 |------|---------|
 | `App-HoDoWo/` | Android app (Kotlin + Jetpack Compose) |
 | `burndown/` | Burndown chart data |
-| `docs/` | Generated project charts (Gantt comparison) |
+| `docs/` | Feature documentation, Sprint 3 overview ([sprint3.md](docs/sprint3.md)) and generated project charts |
 | `scripts/` | Scripts used by the workflows |
 | `.github/` | CI workflows (SonarQube, Detekt, Burndown, Earned Value, Gantt) and PR template |
 
