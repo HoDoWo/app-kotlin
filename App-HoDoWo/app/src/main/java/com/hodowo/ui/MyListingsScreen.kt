@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Storefront
@@ -38,8 +39,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -463,12 +466,14 @@ private fun ListingCard(
                         Text(stringResource(R.string.listings_mark_sold), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                OutlinedButton(
+                // A bin icon instead of the word: "Elimina" did not fit next to the
+                // other two buttons and broke one letter per line.
+                OutlinedIconButton(
                     onClick = onDelete,
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(stringResource(R.string.common_delete), style = MaterialTheme.typography.labelMedium)
+                    Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.common_delete))
                 }
             }
         }
