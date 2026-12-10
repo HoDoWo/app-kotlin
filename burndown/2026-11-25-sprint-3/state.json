@@ -43,7 +43,7 @@
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q9o": {
   "c": 0.0,
-  "done": false,
+  "done": true,
   "issue": 14,
   "title": "Create Project Documentation - Sprint 3"
  },
@@ -264,8 +264,8 @@
   "title": "AR guide overlay, step navigation and supported-device test matrix"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mOs": {
-  "c": 5.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 4,
   "title": "Partner portal authentication, roles and protected routes"
  },
