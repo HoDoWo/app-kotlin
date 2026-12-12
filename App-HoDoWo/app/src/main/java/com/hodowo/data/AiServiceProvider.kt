@@ -134,6 +134,46 @@ object AiServiceProvider {
             }
         }
 
+    private var sponsoredTracker: SponsoredEventTracker? = null
+
+    /**
+     * Sponsored impressions and clicks (#275), shared by every Market screen.
+     * Batches are sent every 30 seconds and when the app goes to the background.
+     * Without a backend URL, or for an anonymous account, nothing is recorded.
+     */
+    @Synchronized
+    fun sponsoredEventTracker(context: Context): SponsoredEventTracker {
+        sponsoredTracker?.let { return it }
+        val appContext = context.applicationContext
+        val backendUrl = BuildConfig.BACKEND_URL
+        val tracker = if (backendUrl.isBlank()) {
+            SponsoredEventTracker(
+                sender = NoSponsoredEventSender,
+                store = InMemorySponsoredEventStore(),
+                isEnabled = { false }
+            )
+        } else {
+            SponsoredEventTracker(
+                sender = RemoteSponsoredEventsService(backendUrl, FirebaseTokenProvider()::token),
+                store = PrefsSponsoredEventStore(
+                    appContext.getSharedPreferences("sponsored_events", Context.MODE_PRIVATE)
+                ),
+                isEnabled = { !authManager.isAnonymous }
+            ).also { it.start() }
+        }
+        sponsoredTracker = tracker
+        return tracker
+    }
+
+    private object NoSponsoredEventSender : SponsoredEventSender {
+        override suspend fun send(events: List<SponsoredEvent>) = Unit
+    }
+
+    /** Signs out: drops anything still queued for the previous account (#275). */
+    suspend fun clearSponsoredEvents() {
+        sponsoredTracker?.clear()
+    }
+
     /** Factory of the bell: messages, offers, price changes in the cart and a sponsored product. */
     fun notificationsViewModelFactory(context: Context): ViewModelProvider.Factory =
         viewModelFactory {
