@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.hodowo.viewmodel.AppPreferencesViewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -78,6 +83,7 @@ import com.hodowo.viewmodel.SponsoredPartnersViewModel
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalLifecycleOwner
 
 /**
  * Root composable of the application.
@@ -113,6 +119,11 @@ fun HoDoWoApp(
     val currentUser by authManager.currentUser.collectAsState()
     val isSignedIn = currentUser != null && !authManager.isAnonymous
 
+    // Signed out: nothing queued for the previous account may go out with the next one.
+    LaunchedEffect(isSignedIn) {
+        if (!isSignedIn) AiServiceProvider.clearSponsoredEvents()
+    }
+
     // Nothing else is shown until the user is signed in (#54).
     if (!isSignedIn) {
         AuthRoute(
@@ -122,6 +133,22 @@ fun HoDoWoApp(
         )
         return
     }
+
+    // Sponsored impressions and clicks (#275): shared by the Market screens, sent in
+    // batches every 30 seconds and once more when the app leaves the foreground.
+    val sponsoredTracker = remember(context) { AiServiceProvider.sponsoredEventTracker(context) }
+    val trackerScope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, sponsoredTracker) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                trackerScope.launch { sponsoredTracker.flush() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val marketplaceViewModel: MarketplaceViewModel = viewModel(factory = AiServiceProvider.marketplaceViewModelFactory())
     val postProductViewModel: PostProductViewModel = viewModel(
         factory = AiServiceProvider.postProductViewModelFactory(context)
@@ -282,7 +309,8 @@ fun HoDoWoApp(
         NotificationsSheet(
             state = notificationsState,
             onOpen = ::openNotification,
-            onDismiss = notificationsViewModel::close
+            onDismiss = notificationsViewModel::close,
+            tracker = sponsoredTracker
         )
     }
 
@@ -635,14 +663,16 @@ fun HoDoWoApp(
                                             SponsoredPartnersScreen(
                                                 viewModel = sponsoredPartnersViewModel,
                                                 onBack = { showSponsored = false },
-                                                onOpenProduct = { selectedMarketProduct = it }
+                                                onOpenProduct = { selectedMarketProduct = it },
+                                                tracker = sponsoredTracker
                                             )
                                         } else if (showMarketplaceSearch) {
                                             ProductSearchScreen(
                                                 viewModel = productViewModel,
                                                 onBack = { showMarketplaceSearch = false },
                                                 onCart = { showCart = true },
-                                                onProductClick = { selectedMarketProduct = it.searchResultToMarketplaceProduct() }
+                                                onProductClick = { selectedMarketProduct = it.searchResultToMarketplaceProduct() },
+                                                tracker = sponsoredTracker
                                             )
                                         } else {
                                             MarketplaceHomeScreen(
@@ -655,7 +685,8 @@ fun HoDoWoApp(
                                                 onOpenProduct = { selectedMarketProduct = it },
                                                 profilePhotoUrl = chatState.userProfile?.photoUrl,
                                                 onOpenMessages = { showMessages = true },
-                                                unreadMessages = messagesState.unread
+                                                unreadMessages = messagesState.unread,
+                                                tracker = sponsoredTracker
                                             )
                                         }
                                     }

@@ -129,6 +129,7 @@ class RemoteNotificationsService(
                 sellerName = json.textOrNull("partner_name") ?: "HoDoWo partner",
                 partnerName = json.textOrNull("partner_name"),
                 sponsored = json.optBoolean("sponsored", false),
+                campaignId = json.textOrNull("campaign") ?: json.textOrNull("campaign_id"),
                 imageUrl = json.textOrNull("image_url"),
                 category = json.textOrNull("category"),
                 brand = json.textOrNull("brand"),

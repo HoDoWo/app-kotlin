@@ -81,9 +81,14 @@ import coil.compose.AsyncImage
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.ProfileAvatar
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.OnSecondary
 import com.hodowo.ui.theme.OnSurface
@@ -125,7 +130,8 @@ fun MarketplaceHomeScreen(
     /** Opens the messages with buyers and sellers; null hides the icon. */
     onOpenMessages: (() -> Unit)? = null,
     /** Unread messages, shown on the messages icon. */
-    unreadMessages: Int = 0
+    unreadMessages: Int = 0,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     val context = LocalContext.current
     // Follows a language change; used in click handlers, which cannot call stringResource.
@@ -348,7 +354,23 @@ fun MarketplaceHomeScreen(
                     val featured = partnerDeals.firstOrNull { it.sponsored } ?: partnerDeals.firstOrNull()
                     if (featured != null) {
                         item(key = "featured-${featured.id}") {
-                            FeaturedPartnerBanner(product = featured, onOpen = { onOpenProduct(featured) })
+                            if (featured.sponsored) {
+                                SponsoredImpression(
+                                    product = featured,
+                                    surface = SponsoredEvent.Surface.MARKET_HOME,
+                                    recorder = tracker
+                                ) {
+                                    FeaturedPartnerBanner(
+                                        product = featured,
+                                        onOpen = {
+                                            tracker.recordClick(featured, SponsoredEvent.Surface.MARKET_HOME)
+                                            onOpenProduct(featured)
+                                        }
+                                    )
+                                }
+                            } else {
+                                FeaturedPartnerBanner(product = featured, onOpen = { onOpenProduct(featured) })
+                            }
                         }
                     }
 
@@ -417,13 +439,28 @@ fun MarketplaceHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(partnerDeals, key = { it.id }) { item ->
-                                    PartnerDealCarouselCard(
-                                        product = item,
-                                        onOpen = { onOpenProduct(item) },
-                                        onAddToCart = {
-                                            viewModel.addToCart(item)
+                                    if (item.sponsored) {
+                                        SponsoredImpression(
+                                            product = item,
+                                            surface = SponsoredEvent.Surface.MARKET_HOME,
+                                            recorder = tracker
+                                        ) {
+                                            PartnerDealCarouselCard(
+                                                product = item,
+                                                onOpen = {
+                                                    tracker.recordClick(item, SponsoredEvent.Surface.MARKET_HOME)
+                                                    onOpenProduct(item)
+                                                },
+                                                onAddToCart = { viewModel.addToCart(item) }
+                                            )
                                         }
-                                    )
+                                    } else {
+                                        PartnerDealCarouselCard(
+                                            product = item,
+                                            onOpen = { onOpenProduct(item) },
+                                            onAddToCart = { viewModel.addToCart(item) }
+                                        )
+                                    }
                                 }
                             }
                         }
