@@ -128,6 +128,27 @@ project. In the [Firebase console](https://console.firebase.google.com/project/h
 4. Rebuild. Gradle picks its `client_type: 3` client up automatically, so no
    `local.properties` change is needed.
 
+## Running the device tests
+
+The Compose UI tests live in `App-HoDoWo/app/src/androidTest` and need a device or
+an emulator (API 24 or newer; use API 35+ to test the current Android releases):
+
+```bash
+cd App-HoDoWo
+./gradlew connectedDebugAndroidTest
+```
+
+Start the emulator from Android Studio (Device Manager) or with
+`emulator -avd <name>`, and check that `adb devices` lists it before running the
+task. The HTML report is written to
+`app/build/reports/androidTests/connected/`, and a single class can be run with
+`-Pandroid.testInstrumentationRunnerArguments.class=com.hodowo.ui.LargeFontLayoutTest`.
+
+The tests use Espresso 3.7.0 and androidx.test 1.7.0: older versions call
+`InputManager.getInstance`, which Android 35+ removed, and every test fails
+before it starts. Keep those dependencies on the versions in
+`gradle/libs.versions.toml` when adding new instrumented tests.
+
 ## Contributing
 
 - `main` is protected: direct pushes are not allowed.
