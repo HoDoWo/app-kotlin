@@ -733,6 +733,7 @@ private fun CommunitySellPromptBanner(
                         fontSize = 11.sp,
                         color = OnSurfaceVariant,
                         maxLines = if (stacked) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
                         lineHeight = 15.sp
                     )
                 }
