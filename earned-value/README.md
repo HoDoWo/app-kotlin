@@ -1,6 +1,6 @@
 # Earned Value – HoDoWo
 
-Status on **2026-12-14** (generated 2026-12-14 17:43 UTC).
+Status on **2026-12-14** (generated 2026-12-14 22:43 UTC).
 
 | KPI | Name | Formula | Sprint 0 | Sprint 1 | Sprint 2 | Sprint 3 (current) | Cumulative | Hours (cumulative) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
