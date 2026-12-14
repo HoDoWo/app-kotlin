@@ -17,12 +17,6 @@
   "issue": 217,
   "title": "Font scaling audit and fixes: Home, Chat, Camera and Guides"
  },
- "PVTI_lADOFCkyKM4Bl88jzhJ4lvY": {
-  "c": 5.0,
-  "done": false,
-  "issue": 1,
-  "title": "Landing page: app announcement, feature tour and download CTA"
- },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
   "c": 1.0,
   "done": false,
@@ -52,6 +46,18 @@
   "done": true,
   "issue": 19,
   "title": "Speech To Text"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4lvY": {
+  "c": 0.0,
+  "done": true,
+  "issue": 1,
+  "title": "Landing page: app announcement, feature tour and download CTA"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4mZc": {
+  "c": 0.0,
+  "done": true,
+  "issue": 5,
+  "title": "Partner dashboard: company profile, sponsored products and performance"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q_Q": {
   "c": 5.0,
@@ -268,12 +274,6 @@
   "done": true,
   "issue": 4,
   "title": "Partner portal authentication, roles and protected routes"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4mZc": {
-  "c": 6.0,
-  "done": false,
-  "issue": 5,
-  "title": "Partner dashboard: company profile, sponsored products and performance"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mk0": {
   "c": 0.0,
