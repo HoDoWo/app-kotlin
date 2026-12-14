@@ -35,9 +35,6 @@
     <string name="market_badge_part_new">Recanvi • Nou</string>
     <string name="market_badge_appliance_new">Electrodomèstic • Nou</string>
     <string name="market_badge_full_appliance_new">Electrodomèstic complet • Nou</string>
-    <string name="market_badge_part_refurbished">Recanvi • Reacondicionat</string>
-    <string name="market_badge_part_used">Recanvi • Usat</string>
-    <string name="market_badge_appliance_like_new">Electrodomèstic • Com a nou</string>
     <string name="market_view_part_details">Mostra els detalls del recanvi</string>
     <string name="market_view_details">Mostra els detalls</string>
     <string name="market_sell_title">Ven recanvis i electrodomèstics</string>
