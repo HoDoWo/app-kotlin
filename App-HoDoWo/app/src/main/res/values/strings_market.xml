@@ -36,9 +36,6 @@
     <string name="market_badge_part_new">Part • Brand New</string>
     <string name="market_badge_appliance_new">Appliance • Brand New</string>
     <string name="market_badge_full_appliance_new">Full Appliance • Brand New</string>
-    <string name="market_badge_part_refurbished">Part • Refurbished</string>
-    <string name="market_badge_part_used">Part • Pre-Owned</string>
-    <string name="market_badge_appliance_like_new">Appliance • Like New</string>
     <string name="market_view_part_details">View Part Details</string>
     <string name="market_view_details">View Details</string>
     <string name="market_sell_title">Sell Parts &amp; Appliances</string>
