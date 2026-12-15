@@ -46,8 +46,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerLow
 import com.hodowo.viewmodel.SponsoredPartnersViewModel
@@ -63,7 +68,8 @@ import androidx.compose.ui.res.stringResource
 fun SponsoredPartnersScreen(
     viewModel: SponsoredPartnersViewModel,
     onBack: () -> Unit,
-    onOpenProduct: (MarketplaceProduct) -> Unit
+    onOpenProduct: (MarketplaceProduct) -> Unit,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -122,7 +128,19 @@ fun SponsoredPartnersScreen(
                                 )
                             }
                             items(group.products, key = { "${group.partnerName}-${it.id}" }) { product ->
-                                SponsoredProductCard(product = product, onClick = { onOpenProduct(product) })
+                                SponsoredImpression(
+                                    product = product,
+                                    surface = SponsoredEvent.Surface.SPONSORED_PARTNERS,
+                                    recorder = tracker
+                                ) {
+                                    SponsoredProductCard(
+                                        product = product,
+                                        onClick = {
+                                            tracker.recordClick(product, SponsoredEvent.Surface.SPONSORED_PARTNERS)
+                                            onOpenProduct(product)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
