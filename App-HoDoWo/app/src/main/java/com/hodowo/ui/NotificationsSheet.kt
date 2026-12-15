@@ -55,6 +55,10 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.viewmodel.NotificationsUiState
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -74,7 +78,9 @@ fun NotificationsSheet(
                 text = stringResource(R.string.notifications_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .semantics { heading() }
             )
             when {
                 state.items.isEmpty() && state.isLoading -> Box(
@@ -133,10 +139,13 @@ private fun EmptyNotifications(error: String?) {
 
 @Composable
 private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
+    val newText = stringResource(R.string.a11y_notification_new)
+    // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (isNew) stateDescription = newText }
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

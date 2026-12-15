@@ -41,6 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -104,7 +110,11 @@ fun PayoutsScreen(viewModel: PayoutsViewModel, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (state.loadFailed) {
-                    Text(stringResource(R.string.payouts_load_failed), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.payouts_load_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                     TextButton(onClick = viewModel::load) { Text(stringResource(R.string.common_retry)) }
                 }
                 BalanceCard(state, onWithdraw = viewModel::withdraw)
@@ -145,10 +155,15 @@ private fun BalanceCard(state: PayoutsUiState, onWithdraw: () -> Unit) {
                 enabled = state.canWithdraw,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
+                val withdrawLabel = stringResource(R.string.payouts_withdraw, priceText(balance.availableCents, CURRENCY))
                 if (state.isWithdrawing) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    // Keeps the button named while the spinner replaces its text.
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp).semantics { contentDescription = withdrawLabel }
+                    )
                 } else {
-                    Text(stringResource(R.string.payouts_withdraw, priceText(balance.availableCents, CURRENCY)))
+                    Text(withdrawLabel)
                 }
             }
             when {
@@ -175,7 +190,11 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AccountBalance, contentDescription = null, tint = Primary)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.payouts_method_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.payouts_method_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
             }
             if (method != null && !state.editing) {
                 Text(method.holder, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -190,6 +209,8 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     TextButton(onClick = viewModel::removeMethod) { Text(stringResource(R.string.payouts_remove)) }
                 }
             } else {
+                val holderError = state.holderError?.let { reason -> holderErrorText(reason, state.suggestedHolder) }
+                val ibanError = state.ibanError?.let { stringResource(ibanErrorRes(it)) }
                 OutlinedTextField(
                     value = state.holder,
                     onValueChange = viewModel::onHolderChange,
@@ -198,12 +219,11 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     isError = state.holderError != null,
                     supportingText = {
                         Text(
-                            state.holderError?.let { reason -> holderErrorText(reason, state.suggestedHolder) }
-                                ?: stringResource(R.string.payouts_holder_hint)
+                            holderError ?: stringResource(R.string.payouts_holder_hint)
                         )
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { holderError?.let { error(it) } }
                 )
                 state.suggestedHolder?.let { suggestion ->
                     TextButton(onClick = viewModel::useSuggestedHolder, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -217,8 +237,8 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     placeholder = { Text(stringResource(R.string.payouts_iban_placeholder)) },
                     singleLine = true,
                     isError = state.ibanError != null,
-                    supportingText = if (state.ibanError != null) {
-                        { Text(stringResource(ibanErrorRes(state.ibanError.orEmpty()))) }
+                    supportingText = if (ibanError != null) {
+                        { Text(ibanError) }
                     } else {
                         null
                     },
@@ -226,7 +246,7 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                         capitalization = KeyboardCapitalization.Characters,
                         keyboardType = KeyboardType.Ascii
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { ibanError?.let { error(it) } }
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -252,9 +272,13 @@ private fun History(state: PayoutsUiState) {
         Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(stringResource(R.string.payouts_history), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.payouts_history),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() }
+        )
         state.balance.payouts.forEach { payout ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.payouts_to_iban, payout.ibanLast4), style = MaterialTheme.typography.bodyMedium)
                     Text(format.format(Date(payout.createdAt)), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)

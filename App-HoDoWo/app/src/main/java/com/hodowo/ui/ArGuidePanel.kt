@@ -557,11 +557,13 @@ private fun StepCard(step: ManualStep, position: Int, total: Int) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }
             )
+            // Previous / Next change the step: TalkBack reads the new one.
             Text(
                 text = step.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             if (step.description.isNotBlank()) {
                 Text(

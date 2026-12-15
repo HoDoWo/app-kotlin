@@ -7,6 +7,14 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -175,7 +183,10 @@ fun ProductDetailScreen(
                         text = state.error?.let { marketText(it) } ?: stringResource(R.string.product_error),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(32.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
                 state.product != null -> {
@@ -238,7 +249,8 @@ private fun ProductDetailContent(
                 text = product.title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() }
             )
 
             // Only real reviews: no stars until the product has some.
@@ -333,12 +345,12 @@ private fun ImageGallery(images: List<String>, badgeText: String?) {
                             .size(56.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) SurfaceContainerHigh else SurfaceContainerLowest)
-                            .clickable { selectedIndex = index }
+                            .selectable(selected = isSelected, role = Role.Tab) { selectedIndex = index }
                             .padding(4.dp)
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current).data(imageData(url)).crossfade(true).build(),
-                            contentDescription = stringResource(R.string.product_angle),
+                            contentDescription = stringResource(R.string.a11y_product_photo_n, index + 1, images.size),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -352,7 +364,7 @@ private fun ImageGallery(images: List<String>, badgeText: String?) {
 @Composable
 private fun RatingRow(rating: Double, reviewCount: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(Icons.Default.Star, contentDescription = null, tint = Rating, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.Star, contentDescription = stringResource(R.string.a11y_rating), tint = Rating, modifier = Modifier.size(16.dp))
         Text(
             text = rating.toString(),
             style = MaterialTheme.typography.bodySmall,
@@ -432,12 +444,13 @@ private fun SpecsCard(specs: List<Pair<String, String>>) {
                 text = stringResource(R.string.product_specs),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() }
             )
             specs.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEach { (label, value) ->
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                             Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         }
@@ -454,7 +467,8 @@ private fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics { heading() }
     )
 }
 
@@ -465,7 +479,11 @@ private fun ReviewCard(review: CustomerReview) {
         colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
         border = BorderStroke(1.dp, OutlineVariant.copy(alpha = 0.4f))
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // One review is read as one item: author, stars, date and text.
+        Column(
+            modifier = Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -490,7 +508,8 @@ private fun ReviewCard(review: CustomerReview) {
 
 @Composable
 private fun StarRow(rating: Int) {
-    Row {
+    val description = pluralStringResource(R.plurals.reviews_stars, rating, rating)
+    Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
         repeat(5) { index ->
             Icon(
                 Icons.Default.Star,
@@ -540,7 +559,10 @@ private fun SecondHandSection(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenSellerProfile(product.sellerName, product.sellerRating) }
+                        .clickable(
+                            onClickLabel = stringResource(R.string.product_view_profile),
+                            role = Role.Button
+                        ) { onOpenSellerProfile(product.sellerName, product.sellerRating) }
                         .padding(vertical = 4.dp)
                 } else Modifier
             ) {
@@ -554,7 +576,7 @@ private fun SecondHandSection(
                 )
                 if (onOpenSellerProfile != null) {
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.product_view_profile), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
             }
             if (onContactSeller != null) {
@@ -575,7 +597,7 @@ private fun SecondHandSection(
 @Composable
 private fun InfoChip(label: String, value: String) {
     Surface(shape = RoundedCornerShape(8.dp), color = SurfaceContainerLow) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}) {
             Text(text = label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         }

@@ -47,6 +47,13 @@ import com.hodowo.viewmodel.ReviewEditorState
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 
 /**
@@ -64,7 +71,7 @@ fun ProductReviewsSection(state: ProductReviewsUiState, viewModel: ProductReview
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
             if (page.canReview) {
                 TextButton(onClick = viewModel::startWriting) {
@@ -79,12 +86,14 @@ fun ProductReviewsSection(state: ProductReviewsUiState, viewModel: ProductReview
             state.error != null && page.summary.count == 0 -> Text(
                 text = marketText(state.error),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             page.summary.count == 0 -> Text(
                 text = stringResource(if (page.canReview) R.string.reviews_empty_buyer else R.string.reviews_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             else -> {
                 SummaryCard(page.summary)
@@ -107,7 +116,10 @@ private fun SummaryCard(summary: ReviewsSummary) {
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = decimalText(summary.average),
                     style = MaterialTheme.typography.displaySmall,
@@ -125,7 +137,14 @@ private fun SummaryCard(summary: ReviewsSummary) {
                 (ProductReviewsViewModel.MAX_STARS downTo 1).forEach { stars ->
                     val count = summary.stars[stars] ?: 0
                     val share = if (summary.count > 0) count.toFloat() / summary.count else 0f
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Read as "5 stars, 3 reviews" instead of two loose numbers and a bar.
+                    val rowDescription = pluralStringResource(R.plurals.reviews_stars, stars, stars) + ", " +
+                        pluralStringResource(R.plurals.reviews_count, count, count)
+                    Row(
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = rowDescription },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text("$stars", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp))
@@ -156,7 +175,11 @@ private fun ReviewItem(review: ProductReview) {
         colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
         border = BorderStroke(1.dp, OutlineVariant.copy(alpha = 0.4f))
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // One review is read as one item: author, stars, date and text.
+        Column(
+            modifier = Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -190,7 +213,8 @@ private fun ReviewItem(review: ProductReview) {
 
 @Composable
 private fun Stars(rating: Int, size: Int) {
-    Row {
+    val description = pluralStringResource(R.plurals.reviews_stars, rating, rating)
+    Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
         repeat(ProductReviewsViewModel.MAX_STARS) { index ->
             Icon(
                 Icons.Default.Star,
@@ -211,7 +235,11 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     (1..ProductReviewsViewModel.MAX_STARS).forEach { stars ->
-                        IconButton(onClick = { viewModel.setRating(stars) }, enabled = !editor.isSending) {
+                        IconButton(
+                            onClick = { viewModel.setRating(stars) },
+                            enabled = !editor.isSending,
+                            modifier = Modifier.semantics { selected = stars == editor.rating }
+                        ) {
                             Icon(
                                 imageVector = if (stars <= editor.rating) Icons.Default.Star else Icons.Outlined.StarOutline,
                                 contentDescription = pluralStringResource(R.plurals.reviews_stars, stars, stars),
@@ -231,7 +259,12 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                     modifier = Modifier.fillMaxWidth()
                 )
                 editor.error?.let {
-                    Text(marketText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        marketText(it),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                 }
             }
         },

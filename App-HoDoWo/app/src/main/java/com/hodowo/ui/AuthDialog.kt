@@ -36,6 +36,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -97,7 +101,7 @@ fun AuthDialog(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
                             Text(
                                 text = stringResource(R.string.auth_dialog_signed_in_as),
                                 style = MaterialTheme.typography.labelSmall,
@@ -138,7 +142,9 @@ fun AuthDialog(
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            color = MaterialTheme.colorScheme.error,
+                            // Sign-in failed: the user cannot go on until they read it.
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                         )
                     }
 
@@ -216,14 +222,16 @@ fun AuthDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
+                        val submitLabel = if (isSignUp) stringResource(R.string.auth_dialog_sign_up) else stringResource(R.string.auth_dialog_sign_in)
                         if (isLoading) {
+                            // Keeps the button named while the spinner replaces its text.
                             CircularProgressIndicator(
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.height(20.dp).width(20.dp),
+                                modifier = Modifier.height(20.dp).width(20.dp).semantics { contentDescription = submitLabel },
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text(if (isSignUp) stringResource(R.string.auth_dialog_sign_up) else stringResource(R.string.auth_dialog_sign_in))
+                            Text(submitLabel)
                         }
                     }
 

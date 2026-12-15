@@ -57,6 +57,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -203,7 +208,9 @@ fun MyListingsScreen(
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 24.dp)
+                                    modifier = Modifier
+                                        .padding(vertical = 24.dp)
+                                        .semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
                         } else if (layoutInfo.isWide) {
@@ -299,7 +306,11 @@ private fun ListingsHeader(
                     text = stringResource(R.string.listings_counts, activeCount, soldCount),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    }
                 )
                 Text(
                     text = stringResource(R.string.listings_only_you),
@@ -354,7 +365,11 @@ private fun EmptyMessage(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            }
         )
         Spacer(Modifier.height(6.dp))
         Text(
@@ -387,7 +402,11 @@ private fun ListingCard(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.listings_view_as_buyer), onClick = onOpen)
+        modifier = modifier.fillMaxWidth().clickable(
+            onClickLabel = stringResource(R.string.listings_view_as_buyer),
+            role = Role.Button,
+            onClick = onOpen
+        )
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -496,7 +515,8 @@ private fun ListingThumbnail(listing: Listing) {
                     .data(imageData(url))
                     .crossfade(true)
                     .build(),
-                contentDescription = listing.title,
+                // The title is read right after, as part of the same card.
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

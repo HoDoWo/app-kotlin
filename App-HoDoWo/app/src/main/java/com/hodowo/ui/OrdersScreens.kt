@@ -65,6 +65,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -294,7 +299,12 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = OnSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                // The payment status changes on its own while Stripe confirms.
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                }
             )
             Spacer(Modifier.height(4.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, textAlign = TextAlign.Center)
@@ -313,7 +323,7 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
                             Icons.Default.ContentCopy,
                             contentDescription = stringResource(R.string.orders_copy_code),
                             tint = Secondary,
-                            modifier = Modifier.size(16.dp).clickable { copyToClipboard(context, code, copiedText) }
+                            modifier = Modifier.size(16.dp).clickable(role = Role.Button) { copyToClipboard(context, code, copiedText) }
                         )
                     }
                 }
@@ -340,6 +350,7 @@ private fun MetaTile(label: String, modifier: Modifier = Modifier, content: @Com
         modifier = modifier
             .background(SurfaceContainerLow, RoundedCornerShape(10.dp))
             .padding(10.dp)
+            .semantics(mergeDescendants = true) {}
     ) {
         Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Secondary, letterSpacing = 0.5.sp)
         Spacer(Modifier.height(2.dp))
@@ -377,7 +388,7 @@ private fun ProgressCard(status: OrderStatus) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.LocalShipping, contentDescription = null, tint = OrdersPrimary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.orders_progress), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.orders_progress), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
                 Text(
                     stringResource(R.string.orders_step_of, current + 1, steps.size),
                     fontSize = 11.sp,
@@ -386,6 +397,7 @@ private fun ProgressCard(status: OrderStatus) {
                     modifier = Modifier
                         .background(SecondaryContainer, RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -439,7 +451,7 @@ private fun SellerOrderCard(
 ) {
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(36.dp).background(SurfaceContainer, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
@@ -504,7 +516,7 @@ private fun OrderItemRow(item: OrderItem, currency: String, onClick: () -> Unit)
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(SurfaceContainerLow)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -516,7 +528,8 @@ private fun OrderItemRow(item: OrderItem, currency: String, onClick: () -> Unit)
             if (item.imageUrl != null) {
                 AsyncImage(
                     model = item.imageUrl,
-                    contentDescription = item.title,
+                    // The title is read right after, as part of the same row.
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -553,7 +566,7 @@ private fun PaymentSummaryCard(
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.orders_payment_summary), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.orders_payment_summary), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
                 Icon(Icons.Default.CreditCard, contentDescription = null, tint = Secondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
@@ -569,7 +582,7 @@ private fun PaymentSummaryCard(
                 highlight = shippingCents == 0
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(SurfaceContainerLow))
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(if (paid && !simulated) R.string.orders_total_paid else R.string.orders_total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.orders_vat_included), fontSize = 11.sp, color = Secondary)
@@ -587,7 +600,7 @@ private fun PaymentSummaryCard(
 
 @Composable
 private fun SummaryRow(label: String, value: String, highlight: Boolean = false) {
-    Row {
+    Row(Modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (highlight) OrdersPrimary else OnSurface)
     }
@@ -702,6 +715,7 @@ private fun StatusChips(state: PurchaseHistoryState, onSelect: (OrderFilter) -> 
             val selected = filter == state.filter
             val count = state.count(filter)
             Surface(
+                selected = selected,
                 onClick = { onSelect(filter) },
                 shape = RoundedCornerShape(50),
                 color = if (selected) OrdersPrimaryContainer else SurfaceContainer,
@@ -731,7 +745,11 @@ private fun PurchaseCard(
     Surface(shape = RoundedCornerShape(20.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow).padding(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceContainerLow)
+                    .padding(16.dp)
+                    .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.Top
             ) {
                 Column(Modifier.weight(1f)) {
@@ -770,7 +788,7 @@ private fun PurchaseCard(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (purchase.simulated) SimulatedBadge()
                 purchase.orders.forEach { order ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             if (order.isPickup) Icons.Default.Storefront else Icons.Default.LocalShipping,
                             contentDescription = null,
@@ -848,7 +866,13 @@ private fun OrdersTopBar(title: String, onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back), tint = OnSurface)
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = OnSurface)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = OnSurface,
+            modifier = Modifier.semantics { heading() }
+        )
     }
 }
 
@@ -857,7 +881,7 @@ private fun SectionTitle(icon: ImageVector, title: String) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
         Icon(icon, contentDescription = null, tint = Secondary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
     }
 }
 
@@ -870,7 +894,12 @@ private fun InlineError(text: String, onRetry: () -> Unit) {
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = OnErrorContainer, modifier = Modifier.weight(1f))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = OnErrorContainer,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
+        )
         TextButton(onClick = onRetry) { Text(stringResource(R.string.common_retry), color = OnErrorContainer, fontWeight = FontWeight.SemiBold) }
     }
 }
@@ -889,7 +918,16 @@ private fun OrdersMessage(icon: ImageVector, title: String, text: String, action
         Box(Modifier.size(56.dp).background(SurfaceContainer, CircleShape), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = OnSurfaceVariant)
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            }
+        )
         Text(text, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, textAlign = TextAlign.Center)
         if (action != null) {
             Button(

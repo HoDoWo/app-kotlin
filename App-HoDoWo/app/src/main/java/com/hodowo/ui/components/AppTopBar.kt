@@ -35,6 +35,9 @@ import com.hodowo.R
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.ui.theme.Primary
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Single top banner shared by every main section of the app.
@@ -82,11 +85,13 @@ fun AppTopBar(
                     }
 
                     if (showLogo) {
-                        HoDoWoLogo(size = 38.dp)
+                        // Decorative: the app name is written next to it.
+                        HoDoWoLogo(size = 38.dp, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                     }
 
-                    Column {
+                    // App and section name: one heading for TalkBack.
+                    Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleMedium,
@@ -183,7 +188,9 @@ fun NotificationIconButton(onClick: (() -> Unit)? = null) {
                         text = if (badge > MAX_BADGE) "$MAX_BADGE+" else "$badge",
                         color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        // The bell's label already says how many are new.
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
             }

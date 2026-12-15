@@ -16,6 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -89,7 +96,7 @@ fun ProductForumSection(state: ProductForumUiState, viewModel: ProductForumViewM
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
             if (state.threads.isNotEmpty()) {
                 TextButton(onClick = viewModel::startAsking) { Text(stringResource(R.string.forum_ask), fontWeight = FontWeight.SemiBold) }
@@ -152,7 +159,12 @@ private fun ForumMessageCard(text: String, action: String, onAction: () -> Unit)
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
             OutlinedButton(onClick = onAction, shape = RoundedCornerShape(8.dp)) { Text(action) }
         }
     }
@@ -202,7 +214,9 @@ private fun QuestionCard(
 private fun QuestionTitle(title: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            modifier = Modifier.padding(top = 2.dp).size(20.dp).clip(CircleShape).background(SecondaryFixed),
+            // The "Q" mark is decoration: the title is the question.
+            modifier = Modifier.padding(top = 2.dp).size(20.dp).clip(CircleShape).background(SecondaryFixed)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center
         ) {
             Text("Q", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
@@ -243,9 +257,14 @@ private fun ReplyBlock(reply: ForumReply, onVote: (() -> Unit)? = null, onReport
 
 @Composable
 private fun AuthorRow(name: String, badge: String?, createdAt: Long?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // The initial repeats the name next to it.
         Box(
-            modifier = Modifier.size(24.dp).clip(CircleShape).background(Primary),
+            modifier = Modifier.size(24.dp).clip(CircleShape).background(Primary).clearAndSetSemantics {},
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -274,7 +293,7 @@ private fun UpvotePill(upvotes: Int, voted: Boolean, enabled: Boolean, onClick: 
     Surface(
         shape = RoundedCornerShape(50),
         color = SurfaceContainer,
-        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = enabled, onClick = onClick)
+        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -310,7 +329,12 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.forum_ask_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.forum_ask_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
+            )
             Text(
                 stringResource(R.string.forum_ask_body),
                 style = MaterialTheme.typography.bodyMedium,
@@ -335,7 +359,14 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
-            ask.error?.let { Text(marketText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            ask.error?.let {
+                Text(
+                    marketText(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = viewModel::cancelAsking, shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_cancel)) }
@@ -394,7 +425,8 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
                         Text(
                             text = pluralStringResource(R.plurals.forum_replies, thread.replyCount, thread.replyCount),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
                 }
@@ -412,7 +444,12 @@ private fun ThreadSheet(open: OpenThreadState, viewModel: ProductForumViewModel,
                         when {
                             open.isLoading -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                             open.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(marketText(open.error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    marketText(open.error),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                )
                                 TextButton(onClick = { viewModel.openThread(thread) }) { Text(stringResource(R.string.common_try_again)) }
                             }
                             open.canLoadMore -> TextButton(onClick = viewModel::loadMoreReplies) { Text(stringResource(R.string.forum_show_more)) }
@@ -449,7 +486,7 @@ private fun ReplyComposer(open: OpenThreadState, viewModel: ProductForumViewMode
             }
             open.replyError?.let {
                 Text(marketText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 4.dp))
+                    modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
     }
@@ -464,7 +501,7 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (ForumReportReason) ->
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.forum_report_title)) },
         text = {
-            Column {
+            Column(modifier = Modifier.selectableGroup()) {
                 Text(
                     stringResource(R.string.forum_report_body),
                     style = MaterialTheme.typography.bodyMedium,
@@ -473,9 +510,10 @@ private fun ReportDialog(onDismiss: () -> Unit, onReport: (ForumReportReason) ->
                 ForumReportReason.entries.forEach { option ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().selectable(selected = reason == option, onClick = { reason = option })
+                        modifier = Modifier.fillMaxWidth().selectable(selected = reason == option, role = Role.RadioButton, onClick = { reason = option })
                     ) {
-                        RadioButton(selected = reason == option, onClick = { reason = option })
+                        // The whole row is the radio button for TalkBack: one stop per option.
+                        RadioButton(selected = reason == option, onClick = null)
                         Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyMedium)
                     }
                 }

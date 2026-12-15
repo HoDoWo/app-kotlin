@@ -52,6 +52,7 @@ import com.hodowo.viewmodel.TEXT_SCALE_SLIDER_STEPS
 import com.hodowo.viewmodel.TextSizeOption
 import com.hodowo.viewmodel.snapTextScale
 import com.hodowo.viewmodel.textSizePercent
+import androidx.compose.ui.semantics.heading
 
 /**
  * Text size (#216): a slider from 85 % to 200 % in 5 % steps, quick presets, a live
@@ -124,7 +125,8 @@ fun TextSizeScreen(storedScale: Float, onScaleChosen: (Float) -> Unit, onBack: (
             Text(
                 stringResource(R.string.settings_text_size_presets),
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() }
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextSizeOption.entries.forEach { option ->
@@ -139,7 +141,8 @@ fun TextSizeScreen(storedScale: Float, onScaleChosen: (Float) -> Unit, onBack: (
             Text(
                 stringResource(R.string.settings_text_size_preview_title),
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() }
             )
             TextSizePreview(scale)
 

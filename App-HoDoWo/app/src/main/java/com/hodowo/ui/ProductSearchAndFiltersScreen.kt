@@ -5,6 +5,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.hodowo.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -166,12 +174,13 @@ fun ProductSearchAndFiltersScreen(
                             IconButton(onClick = onBack) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Go back",
+                                    contentDescription = stringResource(R.string.common_go_back),
                                     tint = OnSurface
                                 )
                             }
                             Text(
                                 text = "Product Search & Filters",
+                                modifier = Modifier.semantics { heading() },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurface,
@@ -197,7 +206,7 @@ fun ProductSearchAndFiltersScreen(
                             IconButton(onClick = onCartClick) {
                                 Icon(
                                     imageVector = Icons.Default.ShoppingCart,
-                                    contentDescription = "Shopping Cart",
+                                    contentDescription = stringResource(R.string.common_cart),
                                     tint = OnSurfaceVariant
                                 )
                             }
@@ -243,7 +252,7 @@ fun ProductSearchAndFiltersScreen(
                                 IconButton(onClick = { viewModel.clearQuery() }) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear query",
+                                        contentDescription = stringResource(R.string.common_clear_search),
                                         tint = OnSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -267,7 +276,7 @@ fun ProductSearchAndFiltersScreen(
                     modifier = Modifier
                         .height(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { showFilterMatrix = !showFilterMatrix },
+                        .clickable(role = Role.Button) { showFilterMatrix = !showFilterMatrix },
                     color = Primary,
                     shape = RoundedCornerShape(12.dp),
                     shadowElevation = 1.dp
@@ -279,7 +288,7 @@ fun ProductSearchAndFiltersScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Open filter matrix",
+                            contentDescription = stringResource(R.string.common_filters),
                             tint = OnPrimary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -312,7 +321,7 @@ fun ProductSearchAndFiltersScreen(
                     Surface(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable { viewModel.toggleFitsBosch() },
+                            .clickable(role = Role.Button) { viewModel.toggleFitsBosch() },
                         color = Primary,
                         shape = CircleShape,
                         shadowElevation = 1.dp
@@ -336,7 +345,7 @@ fun ProductSearchAndFiltersScreen(
                             )
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Remove filter",
+                                contentDescription = stringResource(R.string.common_remove),
                                 tint = OnPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -348,7 +357,7 @@ fun ProductSearchAndFiltersScreen(
                     Surface(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable { viewModel.toggleUnder50() },
+                            .clickable(role = Role.Button) { viewModel.toggleUnder50() },
                         color = SurfaceContainer,
                         shape = CircleShape
                     ) {
@@ -365,7 +374,7 @@ fun ProductSearchAndFiltersScreen(
                             )
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Remove filter",
+                                contentDescription = stringResource(R.string.common_remove),
                                 tint = OnSurfaceVariant,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -407,6 +416,7 @@ fun ProductSearchAndFiltersScreen(
                                     )
                                     Text(
                                         text = "ITEMS CLASSIFICATION",
+                                        modifier = Modifier.semantics { heading() },
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Secondary,
@@ -415,6 +425,7 @@ fun ProductSearchAndFiltersScreen(
                                 }
                                 Text(
                                     text = if (classification == "part") "Showing Parts" else if (classification == "appliance") "Showing Appliances" else "Showing All",
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                     fontSize = 11.sp,
                                     color = OnSurfaceVariant,
                                     fontWeight = FontWeight.Medium
@@ -433,7 +444,7 @@ fun ProductSearchAndFiltersScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .toggleable(value = classification == "appliance", role = Role.Checkbox) {
                                             viewModel.setClassification(if (classification == "appliance") "all" else "appliance")
                                         },
                                     color = if (classification == "appliance") Primary else Color.Transparent,
@@ -465,7 +476,7 @@ fun ProductSearchAndFiltersScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .toggleable(value = classification == "part", role = Role.Checkbox) {
                                             viewModel.setClassification(if (classification == "part") "all" else "part")
                                         },
                                     color = if (classification == "part") Primary else Color.Transparent,
@@ -518,6 +529,7 @@ fun ProductSearchAndFiltersScreen(
                                     )
                                     Text(
                                         text = "CONDITION STATUS",
+                                        modifier = Modifier.semantics { heading() },
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Secondary,
@@ -526,6 +538,7 @@ fun ProductSearchAndFiltersScreen(
                                 }
                                 Text(
                                     text = if (condition == "all") "Both Selected" else if (condition == "new") "Brand New" else "Second-Hand",
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                     fontSize = 11.sp,
                                     color = Primary,
                                     fontWeight = FontWeight.SemiBold
@@ -541,7 +554,7 @@ fun ProductSearchAndFiltersScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .toggleable(value = condition == "new" || condition == "all", role = Role.Checkbox) {
                                             viewModel.setCondition(if (condition == "new") "all" else "new")
                                         },
                                     color = if (condition == "new" || condition == "all") SecondaryContainer else SurfaceContainerLow,
@@ -573,7 +586,7 @@ fun ProductSearchAndFiltersScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .toggleable(value = condition == "used" || condition == "all", role = Role.Checkbox) {
                                             viewModel.setCondition(if (condition == "used") "all" else "used")
                                         },
                                     color = if (condition == "used" || condition == "all") TertiaryFixed else SurfaceContainerLow,
@@ -615,6 +628,7 @@ fun ProductSearchAndFiltersScreen(
                     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(
                             text = "No diagnostic products match your active search filters.",
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = OnSurfaceVariant,
                             fontSize = 14.sp
                         )
@@ -781,7 +795,7 @@ private fun TopPromotedOemHeroCard(
                                 )
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = "Verified",
+                                    contentDescription = stringResource(R.string.common_verified_partner),
                                     tint = Primary,
                                     modifier = Modifier.size(14.dp)
                                 )
@@ -802,7 +816,7 @@ private fun TopPromotedOemHeroCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Star,
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.a11y_rating),
                                         tint = TertiaryContainer,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -963,7 +977,7 @@ private fun OfficialPartnerAccessoryCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Star,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.a11y_rating),
                                     tint = TertiaryContainer,
                                     modifier = Modifier.size(14.dp)
                                 )

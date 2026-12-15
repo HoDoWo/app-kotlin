@@ -82,6 +82,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -601,7 +610,8 @@ private fun PhotoSection(
             Text(
                 text = stringResource(R.string.sell_photos_required),
                 style = MaterialTheme.typography.bodySmall,
-                color = Error
+                color = Error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
     }
@@ -649,7 +659,7 @@ private fun RowScope.AddPhotoTile(onAdd: () -> Unit) {
             .aspectRatio(1f)
             .clip(RoundedCornerShape(12.dp))
             .background(SurfaceContainerHigh)
-            .clickable(onClick = onAdd),
+            .clickable(role = Role.Button, onClick = onAdd),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -658,7 +668,8 @@ private fun RowScope.AddPhotoTile(onAdd: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = stringResource(R.string.sell_add_photo_desc),
+                // The "Add Photo" text below already names the tile.
+                contentDescription = null,
                 tint = Primary,
                 modifier = Modifier.size(26.dp)
             )
@@ -709,7 +720,7 @@ private fun RowScope.PhotoTile(uri: Uri, isCover: Boolean, onRemove: () -> Unit)
                 .size(22.dp)
                 .clip(CircleShape)
                 .background(InverseSurface.copy(alpha = 0.82f))
-                .clickable(onClick = onRemove),
+                .clickable(role = Role.Button, onClick = onRemove),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -851,7 +862,7 @@ private fun RowScope.ModeButton(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) SurfaceContainerLowest else Color.Transparent)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -887,7 +898,7 @@ private fun ApplianceTypeSelect(value: String, onValueChange: (String) -> Unit) 
                     .clip(RoundedCornerShape(12.dp))
                     .background(SurfaceContainerLowest)
                     .border(1.dp, OutlineVariant, RoundedCornerShape(12.dp))
-                    .clickable { expanded = true }
+                    .clickable(role = Role.DropdownList) { expanded = true }
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -942,7 +953,7 @@ private fun BrandSuggestions(current: String, onSelect: (String) -> Unit) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) PrimaryFixed else SurfaceContainer)
-                    .clickable { onSelect(brandName) }
+                    .selectable(selected = selected, role = Role.RadioButton) { onSelect(brandName) }
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             )
         }
@@ -1040,7 +1051,7 @@ private fun ConditionCard(choice: ConditionChoice, selected: Boolean, onClick: (
                 color = if (selected) Primary else SurfaceContainerHigh,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.Top
     ) {
@@ -1102,6 +1113,7 @@ private fun NarrativeSection(
     polishing: Boolean,
     onPolish: () -> Unit
 ) {
+    val descriptionErrorText = stringResource(R.string.sell_description_min, MIN_DESCRIPTION_LENGTH)
     SectionCard {
         StepHeader(number = null, title = stringResource(R.string.sell_narrative_title)) {
             TextButton(
@@ -1131,10 +1143,12 @@ private fun NarrativeSection(
         OutlinedTextField(
             value = description,
             onValueChange = onDescriptionChange,
-            modifier = Modifier.fillMaxWidth(),
             minLines = 4,
             maxLines = 8,
             isError = descriptionError,
+            modifier = Modifier.fillMaxWidth().semantics {
+                if (descriptionError) error(descriptionErrorText)
+            },
             placeholder = {
                 Text(
                     stringResource(R.string.sell_description_hint)
@@ -1184,6 +1198,7 @@ private fun PricingSection(
     parcelSizeError: Boolean,
     handoverError: Boolean
 ) {
+    val priceErrorText = stringResource(R.string.sell_price_required)
     SectionCard {
         StepHeader(number = 4, title = stringResource(R.string.sell_pricing_title))
 
@@ -1192,7 +1207,9 @@ private fun PricingSection(
             OutlinedTextField(
                 value = priceInput,
                 onValueChange = onPriceChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics {
+                    if (priceError) error(priceErrorText)
+                },
                 singleLine = true,
                 isError = priceError,
                 textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -1210,9 +1227,10 @@ private fun PricingSection(
             )
             if (priceError) {
                 Text(
-                    text = stringResource(R.string.sell_price_required),
+                    text = priceErrorText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Error
+                    color = Error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
         }
@@ -1266,7 +1284,8 @@ private fun PricingSection(
             Text(
                 text = stringResource(R.string.sell_handover_required),
                 style = MaterialTheme.typography.bodySmall,
-                color = Error
+                color = Error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
     }
@@ -1316,7 +1335,8 @@ private fun AiEstimateCard(
                 text = stringResource(R.string.sell_estimate_range, moneyText(value.low, value.currency), moneyText(value.high, value.currency)),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurface,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             if (value.rationale.isNotBlank()) {
                 Text(
@@ -1385,12 +1405,18 @@ private fun HandoverCard(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) },
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            ),
             verticalAlignment = Alignment.Top
         ) {
+            // The whole row is the toggle; the box itself stays out of the TalkBack order.
             Checkbox(
                 checked = checked,
-                onCheckedChange = onCheckedChange
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.clearAndSetSemantics {}
             )
             Column(
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
@@ -1474,7 +1500,10 @@ private fun PublishBar(
             Button(
                 onClick = onPublish,
                 enabled = !submitting && !published,
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (published) SecondaryFixed else Primary,
@@ -1577,7 +1606,7 @@ private fun StepHeader(number: Int?, title: String, trailing: (@Composable () ->
             style = MaterialTheme.typography.titleMedium,
             color = OnSurface,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).semantics { heading() }
         )
         trailing?.invoke()
     }
@@ -1622,7 +1651,8 @@ private fun StepProgress(step: Int) {
             text = stringResource(R.string.sell_step_of, step + 1, STEP_TITLES.size, stringResource(STEP_TITLES[step])),
             style = MaterialTheme.typography.labelLarge,
             color = Primary,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             STEP_TITLES.indices.forEach { index ->

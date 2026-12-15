@@ -25,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -40,13 +44,37 @@ import com.hodowo.ui.theme.SurfaceContainerLow
  * The box always keeps its size: while loading it shows the camera icon, and when the
  * photo cannot be opened any more (deleted, permission gone, upload missing) it says so
  * instead of disappearing.
+ *
+ * For TalkBack the whole box is one image: [contentDescription] while it loads or shows the
+ * photo, "Photo unavailable" when it cannot be opened. Pass null where a visible text next
+ * to it already says it is a photo.
  */
 @Composable
-fun LocalThumbnail(uri: Uri, modifier: Modifier = Modifier) {
+fun LocalThumbnail(
+    uri: Uri,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = stringResource(R.string.chat_photo_attached)
+) {
     var state by remember(uri) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+    val description = if (state is AsyncImagePainter.State.Error) {
+        stringResource(R.string.chat_photo_unavailable)
+    } else {
+        contentDescription
+    }
 
     BoxWithConstraints(
-        modifier = modifier.background(SurfaceContainerLow),
+        modifier = modifier
+            .background(SurfaceContainerLow)
+            .then(
+                if (description != null) {
+                    Modifier.clearAndSetSemantics {
+                        this.contentDescription = description
+                        role = Role.Image
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         AsyncImage(
