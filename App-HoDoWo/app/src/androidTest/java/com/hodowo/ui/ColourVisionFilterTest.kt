@@ -20,6 +20,7 @@ import com.hodowo.data.ColourVisionMode
 import com.hodowo.data.UserPreferences
 import com.hodowo.ui.accessibility.ColourVisionFilter
 import com.hodowo.ui.accessibility.ColourVisionMatrix
+import com.hodowo.ui.accessibility.TintSafety
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -58,12 +59,21 @@ class ColourVisionFilterTest {
     }
 
     @Test
+    fun aTintAboveTheReadableLimitIsDrawnAtTheLimit() {
+        strength = 1f
+        val matrix = ColourVisionMatrix.forMode(ColourVisionMode.TINT, TINT, TintSafety.maxStrength(TINT))!!
+        val expected = ColourVisionMatrix.apply(matrix, ERROR_RED.red, ERROR_RED.green, ERROR_RED.blue)
+        assertColour(Color(expected[0], expected[1], expected[2]), render(ColourVisionMode.TINT), "capped tint")
+    }
+
+    @Test
     fun grayscaleHasNoHue() {
         val pixel = render(ColourVisionMode.GRAYSCALE)
         assertTrue(abs(pixel.red - pixel.green) < TOLERANCE && abs(pixel.green - pixel.blue) < TOLERANCE)
     }
 
     private var mode by mutableStateOf(ColourVisionMode.NONE)
+    private var strength by mutableStateOf(TINT_STRENGTH)
     private var started = false
 
     /** Draws the swatch under [newMode]; the content is set once and the mode changed after. */
@@ -72,7 +82,7 @@ class ColourVisionFilterTest {
         if (!started) {
             started = true
             rule.setContent {
-                ColourVisionFilter(UserPreferences(colourVisionMode = mode, colourTint = TINT, tintStrength = TINT_STRENGTH)) {
+                ColourVisionFilter(UserPreferences(colourVisionMode = mode, colourTint = TINT, tintStrength = strength)) {
                     Box(Modifier.size(48.dp).background(ERROR_RED).testTag(SWATCH))
                 }
             }
@@ -91,7 +101,8 @@ class ColourVisionFilterTest {
 
     private companion object {
         val ERROR_RED = Color(0xFFB3261E)
-        const val TINT = 0xFFFFC107.toInt()
+        /** The amber preset; 0.5 is inside its readable range, so nothing is capped (#224). */
+        const val TINT = 0xFFFFCC80.toInt()
         const val TINT_STRENGTH = 0.5f
         // One 8-bit step of rounding, plus a little for the GPU.
         const val TOLERANCE = 2.5f / 255f

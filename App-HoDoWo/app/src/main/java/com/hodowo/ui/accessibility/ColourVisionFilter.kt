@@ -29,10 +29,16 @@ import com.hodowo.data.UserPreferences
  */
 val LocalColourVisionFilter = compositionLocalOf<ColorFilter?> { null }
 
-/** The Compose colour filter for [mode], or null for none. */
-fun colourVisionColorFilter(mode: ColourVisionMode, tintArgb: Int, tintStrength: Float): ColorFilter? =
-    ColourVisionMatrix.forMode(mode, tintArgb, tintStrength)
+/**
+ * The Compose colour filter for [mode], or null for none. The tint strength is limited
+ * to [TintSafety.maxStrength] here, so a stored value from before the cap (or for a
+ * deeper colour) can never take text below WCAG AA (#224).
+ */
+fun colourVisionColorFilter(mode: ColourVisionMode, tintArgb: Int, tintStrength: Float): ColorFilter? {
+    val strength = if (mode == ColourVisionMode.TINT) TintSafety.safeStrength(tintArgb, tintStrength) else tintStrength
+    return ColourVisionMatrix.forMode(mode, tintArgb, strength)
         ?.let { ColorFilter.colorMatrix(ColorMatrix(it)) }
+}
 
 /**
  * The single place the colour-vision filter is applied (#219): everything [content]
