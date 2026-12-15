@@ -43,6 +43,9 @@ import com.hodowo.viewmodel.Feedback
 import com.hodowo.viewmodel.Message
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Regular Text AI message bubble.
@@ -82,7 +85,9 @@ fun RegularAiTextBubble(
                         style = MaterialTheme.typography.bodyLarge,
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        // "Thinking..." and each step of the work are announced as they change.
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
             } else {
@@ -98,7 +103,11 @@ fun RegularAiTextBubble(
                     style = MaterialTheme.typography.bodyLarge,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 23.sp
+                    lineHeight = 23.sp,
+                    // Announced once the answer is complete, not at every streamed word.
+                    modifier = Modifier.semantics {
+                        if (!message.isStreaming) liveRegion = LiveRegionMode.Polite
+                    }
                 )
             }
 
@@ -114,7 +123,8 @@ fun RegularAiTextBubble(
                         icon = Icons.Default.ThumbUp,
                         isSelected = message.feedback == Feedback.LIKE,
                         selectedColor = Primary,
-                        onClick = onLike
+                        onClick = onLike,
+                        accessibilityLabel = stringResource(R.string.a11y_chat_helpful)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     FeedbackPill(
@@ -122,7 +132,8 @@ fun RegularAiTextBubble(
                         icon = Icons.Default.ThumbDown,
                         isSelected = message.feedback == Feedback.DISLIKE,
                         selectedColor = MaterialTheme.colorScheme.error,
-                        onClick = onDislike
+                        onClick = onDislike,
+                        accessibilityLabel = stringResource(R.string.a11y_chat_not_helpful)
                     )
                 }
             }

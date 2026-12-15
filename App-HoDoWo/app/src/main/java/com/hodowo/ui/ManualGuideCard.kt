@@ -74,6 +74,9 @@ import com.hodowo.viewmodel.ManualStep
 import com.hodowo.viewmodel.SuggestedPart
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 
 /**
  * AI Diagnostic Response Box matching the HTML mock with enlarged typography.
@@ -157,7 +160,8 @@ fun ManualGuideCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 26.sp,
-                    fontSize = 20.sp
+                    fontSize = 20.sp,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
 
@@ -272,11 +276,13 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 17.sp
+        fontSize = 17.sp,
+        modifier = Modifier.semantics { heading() }
     )
 
     // With pins every step has a number on the image, so every step can be chosen.
     val hasPins = guide.steps.any { it.pin != null }
+    val highlightLabel = stringResource(R.string.a11y_guide_highlight_on_image)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         guide.steps.forEach { step ->
             val selected = step.number == selectedStep
@@ -286,7 +292,18 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (selected) PrimaryFixed else Color.Transparent)
-                    .then(if (hasPins) Modifier.clickable { onSelectStep(step.number) } else Modifier)
+                    .then(
+                        if (hasPins) {
+                            Modifier.clickable(onClickLabel = highlightLabel, role = Role.Button) { onSelectStep(step.number) }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    // One item per step (number, title and text), a heading to jump from step to step.
+                    .semantics(mergeDescendants = true) {
+                        heading()
+                        if (hasPins) this.selected = selected
+                    }
                     .padding(4.dp)
             ) {
                 Surface(
@@ -352,7 +369,7 @@ private fun GuideImage(
                 .clip(RoundedCornerShape(12.dp))
                 .border(1.dp, SurfaceContainerHigh, RoundedCornerShape(12.dp))
                 .then(ratio?.let { Modifier.aspectRatio(it) } ?: Modifier)
-                .clickable { onImageClick(url) }
+                .clickable(onClickLabel = stringResource(R.string.a11y_open_full_screen), role = Role.Image) { onImageClick(url) }
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
@@ -369,6 +386,7 @@ private fun GuideImage(
             )
             // Pins only once the proportions are known, so they land on the right control.
             if (ratio != null) {
+                val openStepLabel = stringResource(R.string.a11y_guide_open_step)
                 PinLines(
                     pins,
                     selectedIndex = steps.indexOfFirst { it.number == selectedStep },
@@ -387,8 +405,11 @@ private fun GuideImage(
                         modifier = Modifier
                             .offset(x = maxWidth * pin.x - size / 2, y = maxHeight * pin.y - size / 2)
                             .size(size)
-                            .clickable { onSelectStep(step.number) }
-                            .semantics { contentDescription = pinDescription }
+                            .clickable(onClickLabel = openStepLabel, role = Role.Button) { onSelectStep(step.number) }
+                            .semantics {
+                                contentDescription = pinDescription
+                                this.selected = selected
+                            }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -419,7 +440,8 @@ private fun SuggestedPartBlock(part: SuggestedPart, onBuy: () -> Unit) {
                 text = stringResource(R.string.guide_suggested_part),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary
+                color = Primary,
+                modifier = Modifier.semantics { heading() }
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(

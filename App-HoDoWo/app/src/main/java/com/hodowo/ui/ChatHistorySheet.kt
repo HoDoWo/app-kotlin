@@ -52,6 +52,9 @@ import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.viewmodel.ChatSession
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Menu with the past chats: for each one the appliance (model), the first
@@ -80,7 +83,8 @@ fun ChatHistorySheet(
                 Text(
                     text = stringResource(R.string.history_title),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Button(
                     onClick = onNewChat,
@@ -164,7 +168,8 @@ private fun ChatSessionRow(
         shape = RoundedCornerShape(12.dp),
         color = if (isOpen) SecondaryContainer else SurfaceContainerLowest,
         border = BorderStroke(1.dp, if (isOpen) Primary.copy(alpha = 0.4f) else OutlineVariant.copy(alpha = 0.3f)),
-        modifier = Modifier.fillMaxWidth()
+        // The open chat is the selected one of the list.
+        modifier = Modifier.fillMaxWidth().semantics { selected = isOpen }
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),

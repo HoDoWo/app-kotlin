@@ -3,6 +3,13 @@
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -275,7 +282,7 @@ fun MarketplaceHomeScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onOpenSearch() },
+                                        .clickable(role = Role.Button) { onOpenSearch() },
                                     shape = RoundedCornerShape(12.dp),
                                     color = SurfaceContainerLowest,
                                     shadowElevation = 1.dp
@@ -304,7 +311,7 @@ fun MarketplaceHomeScreen(
                                 }
                                 val activeFilters = listOf(selectedTypeChip, selectedStateChip).count { it != FILTER_ALL }
                                 Surface(
-                                    modifier = Modifier.clickable { showFilters = true },
+                                    modifier = Modifier.clickable(role = Role.Button) { showFilters = true },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (activeFilters > 0) PrimaryFixed else SurfaceContainerLowest,
                                     shadowElevation = 1.dp
@@ -409,6 +416,7 @@ fun MarketplaceHomeScreen(
                                     )
                                     Text(
                                         text = stringResource(R.string.market_partner_deals),
+                                        modifier = Modifier.semantics { heading() },
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
@@ -417,7 +425,7 @@ fun MarketplaceHomeScreen(
                                 Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .clickable { onOpenSearch() }
+                                        .clickable(role = Role.Button) { onOpenSearch() }
                                         .padding(horizontal = 4.dp, vertical = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -494,6 +502,7 @@ fun MarketplaceHomeScreen(
                                     )
                                     Text(
                                         text = stringResource(R.string.market_community),
+                                        modifier = Modifier.semantics { heading() },
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
@@ -790,7 +799,7 @@ private fun PostItemButton(onPostItem: () -> Unit) {
     Surface(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .clickable { onPostItem() },
+            .clickable(role = Role.Button) { onPostItem() },
         color = SurfaceContainerLowest,
         shape = RoundedCornerShape(8.dp),
         shadowElevation = 1.dp
@@ -933,7 +942,7 @@ private fun PartnerDealCarouselCard(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onAddToCart() },
+                            .clickable(role = Role.Button) { onAddToCart() },
                         color = Primary,
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -1050,7 +1059,9 @@ private fun CommunityDealRowItem(
                         }
                         // Stars only for products with real reviews.
                         if (product.rating > 0.0) {
+                            val ratingDescription = stringResource(R.string.a11y_rating_out_of_five, decimalText(product.rating))
                             Row(
+                                modifier = Modifier.clearAndSetSemantics { contentDescription = ratingDescription },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
@@ -1106,7 +1117,7 @@ private fun CommunityDealRowItem(
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { onChat() },
+                                .clickable(role = Role.Button) { onChat() },
                             color = SurfaceContainer,
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -1188,7 +1199,7 @@ private fun MarketFiltersSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(stringResource(R.string.common_filters), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+            Text(stringResource(R.string.common_filters), modifier = Modifier.semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = OnSurface)
             FilterGroup(
                 title = stringResource(R.string.market_filter_type),
                 options = TYPE_FILTERS,
@@ -1239,16 +1250,16 @@ private fun FilterGroup(
     onSelect: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Outline, letterSpacing = 0.5.sp)
+        Text(title.uppercase(), modifier = Modifier.semantics { heading() }, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Outline, letterSpacing = 0.5.sp)
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { (option, labelRes) ->
                 val isSelected = option == selected
                 val color = colorOf(option)
                 Surface(
-                    modifier = Modifier.clip(CircleShape).clickable { onSelect(option) },
+                    modifier = Modifier.clip(CircleShape).selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option) },
                     shape = CircleShape,
                     color = if (isSelected) color else SurfaceContainerLowest,
                     border = BorderStroke(1.dp, if (isSelected) color else OutlineVariant)
@@ -1277,8 +1288,9 @@ private fun FilterGroup(
 /** An active filter under the search bar; tapping it removes it. */
 @Composable
 private fun ActiveFilterChip(label: String, color: Color, onRemove: () -> Unit) {
+    val removeLabel = stringResource(R.string.market_remove_filter, label)
     Surface(
-        modifier = Modifier.clip(CircleShape).clickable(onClick = onRemove),
+        modifier = Modifier.clip(CircleShape).clickable(onClickLabel = removeLabel, role = Role.Button, onClick = onRemove),
         shape = CircleShape,
         color = color
     ) {
@@ -1288,7 +1300,7 @@ private fun ActiveFilterChip(label: String, color: Color, onRemove: () -> Unit) 
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnPrimary)
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.market_remove_filter, label), tint = OnPrimary, modifier = Modifier.size(14.dp))
+            Icon(Icons.Default.Close, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(14.dp))
         }
     }
 }

@@ -128,6 +128,15 @@ import com.hodowo.viewmodel.ProductViewModel
 import java.util.Locale
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.heightIn
@@ -273,7 +282,7 @@ private fun SearchHeader(
                 color = OnSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
             IconButton(onClick = onCart) {
                 // The badge sits on the icon's corner, inside the button (it used to be cut off).
@@ -308,14 +317,17 @@ private fun SearchHeader(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(Icons.Default.Search, contentDescription = null, tint = Outline, modifier = Modifier.size(20.dp))
+                    val searchHint = stringResource(R.string.search_hint)
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
+                            // The field itself carries the hint for TalkBack, so it is not read twice.
                             Text(
-                                stringResource(R.string.search_hint),
+                                searchHint,
                                 color = Outline,
                                 fontSize = 13.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics {}
                             )
                         }
                         BasicTextField(
@@ -325,7 +337,7 @@ private fun SearchHeader(
                             textStyle = TextStyle(fontSize = 13.sp, color = OnSurface),
                             cursorBrush = SolidColor(SearchPrimary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = searchHint }
                         )
                     }
                     if (query.isNotEmpty()) {
@@ -375,13 +387,16 @@ private fun KindChips(selected: SearchKind, onSelect: (SearchKind) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SearchKind.entries.forEach { kind ->
             val isSelected = kind == selected
             Surface(
+                selected = isSelected,
                 onClick = { onSelect(kind) },
+                modifier = Modifier.semantics { role = Role.RadioButton },
                 shape = RoundedCornerShape(50),
                 color = if (isSelected) SearchPrimaryContainer else SurfaceContainer,
                 shadowElevation = if (isSelected) 2.dp else 0.dp
@@ -483,7 +498,8 @@ private fun ResultList(
                     state.products.size
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = OnSurfaceVariant
+                color = OnSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         items(state.products, key = { it.key() }) { product ->
@@ -514,7 +530,12 @@ private fun ResultList(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(stringResource(R.string.search_load_more_error), color = OnSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.search_load_more_error),
+                        color = OnSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                     TextButton(onClick = onLoadMore) { Text(stringResource(R.string.common_try_again), color = SearchPrimary) }
                 }
             }
@@ -631,7 +652,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                     // Only real reviews: no stars without them.
                     if (product.reviews > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = TertiaryContainer, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Default.Star, contentDescription = stringResource(R.string.a11y_rating), tint = TertiaryContainer, modifier = Modifier.size(13.dp))
                             Text(
                                 text = String.format(currentLocale(), "%.1f (%d)", product.rating, product.reviews),
                                 style = MaterialTheme.typography.labelSmall,
@@ -728,7 +749,7 @@ private fun FilterSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(stringResource(R.string.common_filters), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.common_filters), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
 
             SheetSection(stringResource(R.string.search_category)) {
                 if (options.categories.isEmpty()) {
@@ -808,7 +829,7 @@ private fun FilterSheet(
 @Composable
 private fun SheetSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = OnSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = OnSurfaceVariant, modifier = Modifier.semantics { heading() })
         content()
     }
 }
@@ -875,8 +896,15 @@ private fun StateMessage(
             modifier = Modifier.size(56.dp).background(SurfaceContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) { Icon(icon, contentDescription = null, tint = OnSurfaceVariant) }
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = OnSurface)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, textAlign = TextAlign.Center)
+        // Title and text are read together when the state appears (empty results, an error).
+        Column(
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = OnSurface)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, textAlign = TextAlign.Center)
+        }
         if (action != null) {
             Spacer(Modifier.width(1.dp))
             Button(

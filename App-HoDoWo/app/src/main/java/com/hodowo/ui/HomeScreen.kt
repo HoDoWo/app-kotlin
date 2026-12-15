@@ -110,6 +110,12 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import com.hodowo.viewmodel.DEFAULT_USER_NAME
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 /** Light orange of the "Market" action (tertiary-fixed in the mockup). */
 
@@ -296,6 +302,7 @@ private fun LazyListScope.manualsSection(
 @Composable
 private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) -> Unit) {
     val other = if (section == ManualsSection.RECENT) ManualsSection.POPULAR else ManualsSection.RECENT
+    val showOther = stringResource(R.string.a11y_home_show_list, stringResource(other.titleRes()))
 
     Row(
         modifier = Modifier
@@ -313,7 +320,8 @@ private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) ->
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
-                .clickable { onSelect(other) }
+                .semantics { heading() }
+                .clickable(onClickLabel = showOther, role = Role.Button) { onSelect(other) }
         )
         Surface(
             shape = RoundedCornerShape(50),
@@ -338,10 +346,13 @@ private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) ->
 
 @Composable
 private fun SwitchOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    // Works like a tab: TalkBack says which list is shown.
     Surface(
+        selected = selected,
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = if (selected) Primary else Color.Transparent
+        color = if (selected) Primary else Color.Transparent,
+        modifier = Modifier.semantics { role = Role.Tab }
     ) {
         Text(
             text = label,
@@ -366,7 +377,8 @@ private fun Greeting(userName: String) {
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -587,14 +599,16 @@ private fun HelpfulTipCard(tip: String) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(text = "💡", fontSize = 24.sp)
+            // Decorative: the title says it is a tip.
+            Text(text = "💡", fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics { })
             Column {
                 Text(
                     text = stringResource(R.string.home_tip_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -799,7 +813,7 @@ private fun GuideImage(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(SurfaceContainerHigh)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.a11y_open_full_screen), role = Role.Image, onClick = onClick)
     )
 }
 
@@ -945,7 +959,8 @@ private fun ManualDetailDialog(
                         text = guide.issueTitle,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
+                        fontSize = 22.sp,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (guide.overview.isNotBlank()) {
                         Text(
@@ -959,8 +974,14 @@ private fun ManualDetailDialog(
                     guide.imageUrl?.let { url -> GuideImage(url = url, onClick = { onImageClick(url) }) }
 
                     guide.steps.forEach { step ->
+                        val stepTitle = stringResource(R.string.guide_step_pin, step.number, step.title)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(shape = CircleShape, color = Primary, modifier = Modifier.size(scaledWithText(28.dp))) {
+                            // The number is in the title TalkBack reads: "Step 1: …".
+                            Surface(
+                                shape = CircleShape,
+                                color = Primary,
+                                modifier = Modifier.size(scaledWithText(28.dp)).clearAndSetSemantics { }
+                            ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = "${step.number}",
@@ -972,7 +993,16 @@ private fun ManualDetailDialog(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                                Text(
+                                    text = step.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    modifier = Modifier.semantics {
+                                        heading()
+                                        contentDescription = stepTitle
+                                    }
+                                )
                                 if (step.description.isNotBlank()) {
                                     Text(text = step.description, style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp, color = OnSurfaceVariant)
                                 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TalkBack labels for the account, selling and messages screens (#226). -->
+<resources>
+    <string name="a11y_track_step_done">Completato</string>
+    <string name="a11y_track_step_pending">In attesa</string>
+    <string name="a11y_message_from">%1$s: %2$s</string>
+    <plurals name="a11y_unread_messages">
+        <item quantity="one">%1$d messaggio non letto</item>
+        <item quantity="many">%1$d messaggi non letti</item>
+        <item quantity="other">%1$d messaggi non letti</item>
+    </plurals>
+</resources>

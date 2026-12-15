@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hodowo.viewmodel.ScreenPoint
+import androidx.compose.ui.semantics.selected
 
 private val CHIP_GAP = 6.dp
 private val EDGE_PADDING = 8.dp
@@ -114,7 +115,10 @@ private fun LabelChip(label: OverlayLabel, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clickable(role = Role.Button, onClick = label.onClick)
-            .semantics { contentDescription = "${label.badge} · ${label.text}" }
+            .semantics {
+                contentDescription = "${label.badge} · ${label.text}"
+                selected = label.highlighted
+            }
     ) {
         Surface(
             shape = CircleShape,

@@ -46,6 +46,7 @@ import java.util.Calendar
 import java.util.Currency
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.semantics.heading
 
 /**
  * Off-peak electricity on Home (#16): how expensive it is now, the next 24 hours as bars,
@@ -68,7 +69,7 @@ fun OffPeakCard(offPeak: OffPeak, now: Long) {
                     stringResource(R.string.energy_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
                 LevelPill(offPeak.level)
             }

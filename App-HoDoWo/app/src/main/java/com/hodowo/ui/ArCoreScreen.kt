@@ -52,6 +52,7 @@ import com.hodowo.data.ArSupportProvider
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SecondaryContainer
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.heading
 
 /**
  * The AR support of this phone, checked once for the whole app (#239). It starts
@@ -189,7 +190,8 @@ private fun StatusText(title: String, body: String) {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

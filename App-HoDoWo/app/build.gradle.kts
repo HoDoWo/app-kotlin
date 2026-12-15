@@ -143,6 +143,8 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric needs the merged resources for the Compose semantics tests (#226).
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -179,6 +181,11 @@ dependencies {
     // Fake HTTP server and a real org.json for RemoteHoDoWoAiService tests.
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("org.json:json:20240303")
+    // Compose semantics tests on the JVM, so they run in CI without a device (#226).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

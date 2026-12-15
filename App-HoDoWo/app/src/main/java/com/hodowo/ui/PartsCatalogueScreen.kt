@@ -3,6 +3,12 @@ package com.hodowo.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.hodowo.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +90,7 @@ fun PartsCatalogueScreen(
                 subtitle = "SPARE PARTS",
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_go_back))
                     }
                 }
             )
@@ -103,7 +109,7 @@ fun PartsCatalogueScreen(
                             IconButton(onClick = {
                                 viewModel.setQuery("")
                                 viewModel.search()
-                            }) { Icon(Icons.Default.Clear, contentDescription = "Clear search") }
+                            }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.common_clear_search)) }
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -178,7 +184,8 @@ fun PartsCatalogueScreen(
                                     Text(
                                         text = "Showing your last search",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                     )
                                 }
                             }
@@ -235,7 +242,7 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
             TextButton(onClick = onRetry) { Text("Retry") }
         }
@@ -248,7 +255,11 @@ private fun PartRow(part: MarketplaceProduct, onClick: () -> Unit) {
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open part", onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(
+            onClickLabel = stringResource(R.string.partners_open_product),
+            role = Role.Button,
+            onClick = onClick
+        )
     ) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -309,14 +320,20 @@ private fun CatalogueMessage(title: String, body: String, actionLabel: String?, 
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        // Title and body are read together when the message appears (no results, an error).
+        Column(
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         if (actionLabel != null) {
             Spacer(Modifier.height(20.dp))
             Button(onClick = onAction, shape = RoundedCornerShape(10.dp)) {

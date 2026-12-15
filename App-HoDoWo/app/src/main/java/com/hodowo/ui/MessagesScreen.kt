@@ -55,6 +55,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -201,7 +211,12 @@ private fun InboxContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(marketText(error), style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
+                    Text(
+                        marketText(error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                     OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.common_try_again)) }
                 }
                 filteredConversations.isEmpty() -> Column(
@@ -219,7 +234,8 @@ private fun InboxContent(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = OnSurface,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         stringResource(
@@ -256,7 +272,8 @@ private fun InboxContent(
                                 Text(
                                     stringResource(R.string.messages_conversations_with, sellerName),
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.semantics { heading() }
                                 )
                                 Button(
                                     onClick = { showAppliancePicker = true },
@@ -296,7 +313,7 @@ private fun InboxContent(
             onDismissRequest = { showAppliancePicker = false },
             title = { Text(stringResource(R.string.messages_new_chat_with, sellerName)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         stringResource(R.string.messages_which_item),
                         style = MaterialTheme.typography.bodyMedium,
@@ -313,16 +330,18 @@ private fun InboxContent(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selectedApplianceId = id }
+                                .selectable(selected = selectedApplianceId == id, role = Role.RadioButton) { selectedApplianceId = id }
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                // The whole card is the choice; the radio itself stays out of the TalkBack order.
                                 RadioButton(
                                     selected = selectedApplianceId == id,
-                                    onClick = { selectedApplianceId = id }
+                                    onClick = { selectedApplianceId = id },
+                                    modifier = Modifier.clearAndSetSemantics {}
                                 )
                                 Text(
                                     text = label,
@@ -359,7 +378,7 @@ private fun InboxContent(
 @Composable
 private fun InboxRow(conversation: Conversation, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -398,7 +417,11 @@ private fun InboxRow(conversation: Conversation, onClick: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 if (conversation.unread > 0) {
-                    Badge(containerColor = Primary) { Text("${conversation.unread}", color = OnPrimary) }
+                    val unreadLabel = pluralStringResource(R.plurals.a11y_unread_messages, conversation.unread, conversation.unread)
+                    Badge(
+                        containerColor = Primary,
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = unreadLabel }
+                    ) { Text("${conversation.unread}", color = OnPrimary) }
                 }
             }
         }
@@ -532,7 +555,7 @@ private fun ConversationHeader(conversation: Conversation, onOpenOfferDialog: ()
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ListingThumbnail(conversation.listing.imageUrl, size = 48)
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(
                     text = conversation.listing.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -567,6 +590,13 @@ private fun MessageBubble(message: ConversationMessage, sellerName: String) {
     val alignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
     val bg = if (isMine) Primary else SurfaceContainerLow
     val textColor = if (isMine) OnPrimary else OnSurface
+    // Who wrote it shows only by the side and colour of the bubble, so say it.
+    val time = message.createdAt?.let { relativeTimeText(it, System.currentTimeMillis()) }
+    val spoken = listOfNotNull(
+        if (isMine) stringResource(R.string.messages_you, message.text)
+        else stringResource(R.string.a11y_message_from, sellerName, message.text),
+        time?.takeIf { it.isNotBlank() }
+    ).joinToString(", ")
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = alignment) {
         Surface(
@@ -579,7 +609,11 @@ private fun MessageBubble(message: ConversationMessage, sellerName: String) {
             color = bg,
             modifier = Modifier.widthIn(max = 280.dp)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clearAndSetSemantics { contentDescription = spoken }
+            ) {
                 Text(text = message.text, style = MaterialTheme.typography.bodyMedium, color = textColor)
                 message.createdAt?.let { ts ->
                     Text(
@@ -626,7 +660,13 @@ private fun ConversationInputRow(
                 modifier = Modifier.size(44.dp).background(if (text.isNotBlank()) Primary else SurfaceContainerLow, CircleShape)
             ) {
                 if (isSending) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OnPrimary, strokeWidth = 2.dp)
+                    // Keeps the button named while the spinner replaces its icon.
+                    val sendLabel = stringResource(R.string.messages_send)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp).semantics { contentDescription = sendLabel },
+                        color = OnPrimary,
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
