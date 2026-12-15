@@ -66,6 +66,21 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
+    fun grayscaleWithDarkThemeAndLargeTextSurvivesARestart() = runTest(UnconfinedTestDispatcher()) {
+        val fakeStore = FakePreferencesDataStore()
+        UserPreferencesRepository(fakeStore).apply {
+            setColourVisionMode(ColourVisionMode.GRAYSCALE)
+            setThemeMode(ThemeMode.DARK)
+            setFontScale(UserPreferences.MAX_FONT_SCALE)
+        }
+
+        val reopened = UserPreferencesRepository(fakeStore).preferences.first()
+        assertEquals(ColourVisionMode.GRAYSCALE, reopened.colourVisionMode)
+        assertEquals(ThemeMode.DARK, reopened.themeMode)
+        assertEquals(UserPreferences.MAX_FONT_SCALE, reopened.fontScale)
+    }
+
+    @Test
     fun invalidStoredValuesAreReadAsDefaults() = runTest(UnconfinedTestDispatcher()) {
         val store = FakePreferencesDataStore()
         store.edit {
