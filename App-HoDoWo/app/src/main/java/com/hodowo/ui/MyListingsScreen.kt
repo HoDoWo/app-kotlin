@@ -1,5 +1,8 @@
 package com.hodowo.ui
 
+import androidx.compose.ui.semantics.error
+import com.hodowo.ui.components.selectedChipIcon
+import com.hodowo.ui.components.FieldMessage
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -329,6 +332,7 @@ private fun ListingsHeader(
                     selected = selectedFilter == filter,
                     onClick = { onSelectFilter(filter) },
                     label = { Text(stringResource(filter.labelRes)) },
+                    leadingIcon = selectedChipIcon(selectedFilter == filter),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Primary.copy(alpha = 0.12f),
                         selectedLabelColor = Primary
@@ -428,15 +432,12 @@ private fun ListingCard(
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.12f)) {
-                            Text(
-                                text = stringResource(if (isSold) R.string.listings_status_sold else R.string.listings_status_active),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = statusColor,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
+                        StatusPill(
+                            text = stringResource(if (isSold) R.string.listings_status_sold else R.string.listings_status_active),
+                            icon = listing.status.icon(),
+                            contentColor = statusColor,
+                            containerColor = statusColor.copy(alpha = 0.12f)
+                        )
                     }
 
                     Text(
@@ -551,6 +552,12 @@ private fun EditListingDialog(
     val trimmedDescription = description.trim()
     val priceValue = parsePriceInput(price) ?: 0.0
     val canSave = trimmedTitle.length >= 3 && trimmedDescription.length >= 30 && priceValue > 0
+    val titleError = trimmedTitle.isNotEmpty() && trimmedTitle.length < 3
+    val descriptionError = trimmedDescription.isNotEmpty() && trimmedDescription.length < 30
+    val priceError = price.isNotBlank() && priceValue <= 0
+    val titleHint = stringResource(R.string.listings_title_hint)
+    val descriptionHint = stringResource(R.string.listings_description_hint, trimmedDescription.length)
+    val priceHint = stringResource(R.string.listings_price_hint)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -562,19 +569,18 @@ private fun EditListingDialog(
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.listings_title)) },
                     singleLine = true,
-                    isError = trimmedTitle.isNotEmpty() && trimmedTitle.length < 3,
-                    supportingText = { Text(stringResource(R.string.listings_title_hint)) },
-                    modifier = Modifier.fillMaxWidth()
+                    isError = titleError,
+                    // The hint turns into the error, with an icon, not only red (#229).
+                    supportingText = { FieldMessage(titleHint, isError = titleError) },
+                    modifier = Modifier.fillMaxWidth().semantics { if (titleError) error(titleHint) }
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.listings_description)) },
-                    isError = trimmedDescription.isNotEmpty() && trimmedDescription.length < 30,
-                    supportingText = {
-                        Text(stringResource(R.string.listings_description_hint, trimmedDescription.length))
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                    isError = descriptionError,
+                    supportingText = { FieldMessage(descriptionHint, isError = descriptionError) },
+                    modifier = Modifier.fillMaxWidth().semantics { if (descriptionError) error(descriptionHint) }
                 )
                 Text(stringResource(R.string.listings_condition), style = MaterialTheme.typography.labelLarge)
                 Row(
@@ -586,6 +592,7 @@ private fun EditListingDialog(
                             selected = condition == key,
                             onClick = { condition = key },
                             label = { Text(usedConditionRes(key)?.let { stringResource(it) } ?: label) },
+                            leadingIcon = selectedChipIcon(condition == key),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Primary.copy(alpha = 0.12f),
                                 selectedLabelColor = Primary
@@ -600,9 +607,9 @@ private fun EditListingDialog(
                     singleLine = true,
                     leadingIcon = { Text(euroSign()) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = price.isNotBlank() && priceValue <= 0,
-                    supportingText = { Text(stringResource(R.string.listings_price_hint)) },
-                    modifier = Modifier.fillMaxWidth()
+                    isError = priceError,
+                    supportingText = { FieldMessage(priceHint, isError = priceError) },
+                    modifier = Modifier.fillMaxWidth().semantics { if (priceError) error(priceHint) }
                 )
             }
         },

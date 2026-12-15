@@ -1035,15 +1035,12 @@ private fun ProfileListingCard(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.12f)) {
-                        Text(
-                            text = if (isSold) stringResource(R.string.listing_status_sold) else stringResource(R.string.listing_status_active),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusColor,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
+                    StatusPill(
+                        text = if (isSold) stringResource(R.string.listing_status_sold) else stringResource(R.string.listing_status_active),
+                        icon = listing.status.icon(),
+                        contentColor = statusColor,
+                        containerColor = statusColor.copy(alpha = 0.12f)
+                    )
                 }
 
                 Text(

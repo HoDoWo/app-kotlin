@@ -840,15 +840,8 @@ private fun StatusChip(status: OrderStatus) {
         OrderStatus.FAILED, OrderStatus.CANCELLED -> ErrorContainer to OnErrorContainer
         OrderStatus.UNKNOWN -> SurfaceContainerHigh to OnSurfaceVariant
     }
-    Text(
-        stringResource(status.labelRes()),
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = content,
-        modifier = Modifier
-            .background(background, RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    )
+    // An icon per status as well as the colour (#229): failed and cancelled share the red.
+    StatusPill(text = stringResource(status.labelRes()), icon = status.icon(), contentColor = content, containerColor = background)
 }
 
 // ====================== shared ======================

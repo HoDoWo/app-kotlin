@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.FieldMessage
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -647,7 +648,14 @@ private fun CartLineCard(
 private fun LinePrice(line: CartLine, currency: String, modifier: Modifier = Modifier) {
     val linePrice = line.priceCents
     if (!line.available || linePrice == null) {
-        Text(text = stringResource(R.string.cart_not_available), style = MaterialTheme.typography.titleSmall, color = Error, modifier = modifier)
+        // With an error icon, not only in red (#229).
+        FieldMessage(
+            text = stringResource(R.string.cart_not_available),
+            isError = true,
+            style = MaterialTheme.typography.titleSmall,
+            color = Error,
+            modifier = modifier
+        )
     } else {
         Text(text = priceText(linePrice, currency), style = MaterialTheme.typography.titleMedium, color = OnSurface,
             modifier = modifier)
