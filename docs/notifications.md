@@ -29,7 +29,8 @@ The app has two places for notifications, with the same content from `GET /api/n
   is discounted) and a "View and buy" button. Tapping the card opens the product page, where it can be
   bought (`ui/NotificationsSheet.kt`).
 - **Tapping** a notification opens the app on the bell's list, where each item opens its screen
-  (conversation, cart, product, My listings, Orders, Payouts or Home).
+  (conversation, cart, product, My listings, Orders or Payouts). The tip and the energy advice only
+  inform: tapping them in the list does nothing and the list stays open (`AppNotification.opensScreen`).
 
 ## Permission and settings
 

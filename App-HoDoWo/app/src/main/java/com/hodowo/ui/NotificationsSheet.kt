@@ -328,11 +328,13 @@ private fun EmptyNotifications(error: String?) {
 private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
     val newText = stringResource(R.string.a11y_notification_new)
     // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
+    // Only what opens a screen is tappable; the tip and the energy advice are just read.
+    val tappable = item.opensScreen
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (isNew) stateDescription = newText }
+            .then(if (tappable) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = !tappable) { if (isNew) stateDescription = newText }
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
