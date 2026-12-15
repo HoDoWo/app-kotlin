@@ -84,3 +84,14 @@ timestamp,issue,title,type,delta_hours
 2026-12-14T17:12:21+00:00,1,"Landing page: app announcement, feature tour and download CTA",completed,-5.0
 2026-12-14T17:12:05+00:00,5,"Partner dashboard: company profile, sponsored products and performance",completed,-6.0
 2026-12-15T13:38:23+00:00,215,"Dark mode visual QA across every screen, dialog and empty state",completed,-3.0
+2026-12-15T19:18:19+00:00,3,"Landing page i18n (EN/ES/CA), SEO and social previews",completed,-1.0
+2026-12-15T19:17:22+00:00,95,Audit log for partner and admin actions,completed,-2.5
+2026-12-15T19:22:47+00:00,218,"Font scaling audit and fixes: Market, Cart, Checkout, Profile, Forum and Messages",completed,-3.0
+2026-12-15T19:22:47+00:00,170,User-adjustable font size setting,completed,-4.0
+2026-12-15T18:07:38+00:00,222,Tritanopia (blue/yellow) colour filter,completed,-1.5
+2026-12-15T18:24:07+00:00,223,Grayscale mode,completed,-1.0
+2026-12-15T19:03:48+00:00,224,Colour tint mode with selectable tint and intensity,completed,-2.0
+2026-12-15T18:56:30+00:00,226,TalkBack audit: meaningful content descriptions and semantics,completed,-4.0
+2026-12-15T19:18:15+00:00,168,Dark mode (follow system + manual toggle),completed,-6.0
+2026-12-15T17:40:51+00:00,276,Upgrade Espresso and androidx.test so device tests run on API 35+,completed,-2.0
+2026-12-15T18:41:51+00:00,275,Sponsored product impression and click events,completed,-3.0

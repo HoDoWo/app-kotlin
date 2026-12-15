@@ -1,9 +1,27 @@
 {
- "PVTI_lADOFCkyKM4Bl88jzhGCk0M": {
-  "c": 6.0,
-  "done": false,
-  "issue": 168,
-  "title": "Dark mode (follow system + manual toggle)"
+ "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
+  "c": 0.0,
+  "done": true,
+  "issue": 3,
+  "title": "Landing page i18n (EN/ES/CA), SEO and social previews"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhNgjCo": {
+  "c": 0.0,
+  "done": true,
+  "issue": 95,
+  "title": "Audit log for partner and admin actions"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4hjI": {
+  "c": 0.0,
+  "done": true,
+  "issue": 218,
+  "title": "Font scaling audit and fixes: Market, Cart, Checkout, Profile, Forum and Messages"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhGCk8E": {
+  "c": 0.0,
+  "done": true,
+  "issue": 170,
+  "title": "User-adjustable font size setting"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4hBk": {
   "c": 0.0,
@@ -28,12 +46,6 @@
   "done": true,
   "issue": 217,
   "title": "Font scaling audit and fixes: Home, Chat, Camera and Guides"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
-  "c": 1.0,
-  "done": false,
-  "issue": 3,
-  "title": "Landing page i18n (EN/ES/CA), SEO and social previews"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4l64": {
   "c": 5.0,
@@ -83,12 +95,6 @@
   "issue": 22,
   "title": "Appliance efficiency and consumption data"
  },
- "PVTI_lADOFCkyKM4Bl88jzhGCk8E": {
-  "c": 4.0,
-  "done": false,
-  "issue": 170,
-  "title": "User-adjustable font size setting"
- },
  "PVTI_lADOFCkyKM4Bl88jzhJ4gQI": {
   "c": 0.0,
   "done": true,
@@ -125,12 +131,6 @@
   "issue": 216,
   "title": "Font size control: slider, presets, live preview and reset"
  },
- "PVTI_lADOFCkyKM4Bl88jzhJ4hjI": {
-  "c": 3.0,
-  "done": false,
-  "issue": 218,
-  "title": "Font scaling audit and fixes: Market, Cart, Checkout, Profile, Forum and Messages"
- },
  "PVTI_lADOFCkyKM4Bl88jzhJ4huA": {
   "c": 0.0,
   "done": true,
@@ -150,20 +150,20 @@
   "title": "Deuteranopia (green/red) colour filter"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4iJQ": {
-  "c": 1.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 222,
   "title": "Tritanopia (blue/yellow) colour filter"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4iTU": {
-  "c": 1.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 223,
   "title": "Grayscale mode"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4ieA": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 224,
   "title": "Colour tint mode with selectable tint and intensity"
  },
@@ -174,8 +174,8 @@
   "title": "Colour-vision preview screen and accessibility statement"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4ivM": {
-  "c": 4.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 226,
   "title": "TalkBack audit: meaningful content descriptions and semantics"
  },
@@ -269,6 +269,12 @@
   "issue": 241,
   "title": "AR guide overlay, step navigation and supported-device test matrix"
  },
+ "PVTI_lADOFCkyKM4Bl88jzhGCk0M": {
+  "c": 0.0,
+  "done": true,
+  "issue": 168,
+  "title": "Dark mode (follow system + manual toggle)"
+ },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mOs": {
   "c": 0.0,
   "done": true,
@@ -288,8 +294,8 @@
   "title": "Bootstrap Web repository: initial commit, write access and Sprint 3 milestone"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgioY": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 276,
   "title": "Upgrade Espresso and androidx.test so device tests run on API 35+"
  },
@@ -298,12 +304,6 @@
   "done": true,
   "issue": 94,
   "title": "Partner accounts API: profile, approval status and partner roles"
- },
- "PVTI_lADOFCkyKM4Bl88jzhNgjCo": {
-  "c": 2.5,
-  "done": false,
-  "issue": 95,
-  "title": "Audit log for partner and admin actions"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgjRc": {
   "c": 6.0,
@@ -318,8 +318,8 @@
   "title": "Sponsored performance statistics: event ingestion, daily aggregation and partner stats API"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgjwc": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 275,
   "title": "Sponsored product impression and click events"
  },
