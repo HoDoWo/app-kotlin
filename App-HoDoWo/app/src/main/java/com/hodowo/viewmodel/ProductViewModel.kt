@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.hodowo.data.CartException
 import com.hodowo.data.CartStore
 import com.hodowo.data.ProductRepository
+import com.hodowo.data.NoRecentSearches
 import com.hodowo.data.ProductSearchService
+import com.hodowo.data.RecentSearchesStore
 import com.hodowo.data.UnavailableCartService
 import com.hodowo.data.model.FilterOptions
 import com.hodowo.data.model.Product
@@ -39,7 +41,9 @@ enum class ActiveFilter { CATEGORY, BRAND, PRICE, CONDITION }
  */
 class ProductViewModel(
     private val repository: ProductSearchService = ProductRepository(),
-    private val cart: CartStore = CartStore(UnavailableCartService)
+    private val cart: CartStore = CartStore(UnavailableCartService),
+    /** The last searches, kept for the sponsored phone notifications. */
+    private val recentSearches: RecentSearchesStore = NoRecentSearches
 ) : ViewModel() {
 
     private val _filters = MutableStateFlow(ProductFilters())
@@ -82,6 +86,7 @@ class ProductViewModel(
         queryJob?.cancel()
         queryJob = viewModelScope.launch {
             delay(QUERY_DEBOUNCE_MS)
+            recentSearches.add(query)
             update { copy(query = query.trim()) }
         }
     }

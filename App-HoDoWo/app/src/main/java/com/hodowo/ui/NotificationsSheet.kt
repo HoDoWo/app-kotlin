@@ -18,7 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HighlightOff
@@ -88,7 +92,7 @@ fun NotificationsSheet(
                             NotificationRow(
                                 item = item,
                                 isNew = state.isNew(item),
-                                time = if (item.kind == "sponsored") null else relativeTimeText(item.createdAt, now),
+                                time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
                                 onClick = { onOpen(item) }
                             )
                         }
@@ -195,6 +199,9 @@ private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?
     }
 }
 
+/** Kinds that are about today, not about a moment: no "5 min ago". */
+private val UNDATED = setOf("sponsored", "tip", "energy")
+
 private fun iconOf(kind: String): ImageVector = when (kind) {
     "offer" -> Icons.Outlined.LocalOffer
     "offer_accepted" -> Icons.Outlined.CheckCircle
@@ -203,5 +210,9 @@ private fun iconOf(kind: String): ImageVector = when (kind) {
     "price_change" -> Icons.AutoMirrored.Outlined.TrendingUp
     "sponsored" -> Icons.Outlined.Campaign
     "sale" -> Icons.Outlined.Sell
+    "money_available" -> Icons.Outlined.AccountBalanceWallet
+    "parcel_ready" -> Icons.Outlined.Inventory2
+    "tip" -> Icons.Outlined.Lightbulb
+    "energy" -> Icons.Outlined.Bolt
     else -> Icons.Outlined.ChatBubbleOutline
 }

@@ -99,7 +99,10 @@ fun HoDoWoApp(
         factory = viewModelFactory {
             initializer { AuthViewModel(FirebaseAuthRepository()) }
         }
-    )
+    ),
+    /** The app was opened from a phone notification: the bell's list opens. */
+    openNotifications: Boolean = false,
+    onNotificationsOpened: () -> Unit = {}
 ) {
 
     val context = LocalContext.current
@@ -135,7 +138,7 @@ fun HoDoWoApp(
     val sponsoredPartnersViewModel: SponsoredPartnersViewModel = viewModel(
         factory = AiServiceProvider.sponsoredPartnersViewModelFactory()
     )
-    val productViewModel: ProductViewModel = viewModel(factory = AiServiceProvider.productViewModelFactory())
+    val productViewModel: ProductViewModel = viewModel(factory = AiServiceProvider.productViewModelFactory(context))
     val myListingsViewModel: MyListingsViewModel = viewModel(factory = AiServiceProvider.myListingsViewModelFactory())
     var currentTab by rememberSaveable { mutableStateOf(AppNavTab.HOME) }
     var showCamera by rememberSaveable { mutableStateOf(false) }
@@ -214,6 +217,13 @@ fun HoDoWoApp(
             delay(NOTIFICATIONS_REFRESH_MS)
         }
     }
+    // Tapping a notification in the phone's bar opens the same list as the bell.
+    LaunchedEffect(openNotifications) {
+        if (openNotifications) {
+            notificationsViewModel.open()
+            onNotificationsOpened()
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -275,6 +285,15 @@ fun HoDoWoApp(
                 showMyListings = true
                 currentTab = AppNavTab.PROFILE
             }
+            NotificationTarget.Orders -> {
+                showOrders = true
+                currentTab = AppNavTab.PROFILE
+            }
+            NotificationTarget.Payouts -> {
+                showPayouts = true
+                currentTab = AppNavTab.PROFILE
+            }
+            NotificationTarget.Home -> currentTab = AppNavTab.HOME
         }
     }
 

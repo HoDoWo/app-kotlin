@@ -54,7 +54,11 @@ data class NotificationsUiState(
  */
 class NotificationsViewModel(
     private val service: NotificationsService,
-    private val seenStore: NotificationSeenStore = InMemoryNotificationSeenStore()
+    private val seenStore: NotificationSeenStore = InMemoryNotificationSeenStore(),
+    /** ES or IT: the bell also shows the tip of the day and the energy advice. Null: not shown. */
+    private val country: () -> String? = { null },
+    /** The last market searches, to choose the sponsored product. */
+    private val searches: () -> List<String> = { emptyList() }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotificationsUiState(seen = seenStore.seen()))
@@ -64,7 +68,7 @@ class NotificationsViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val items = service.notifications()
+                val items = country()?.let { service.phoneNotifications(it, searches()) } ?: service.notifications()
                 _uiState.update { state ->
                     val loaded = state.copy(isLoading = false, items = items)
                     if (state.isOpen) loaded.copy(highlighted = state.highlighted + loaded.newIds()) else loaded

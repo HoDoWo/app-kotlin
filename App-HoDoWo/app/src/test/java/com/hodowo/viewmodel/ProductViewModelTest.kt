@@ -127,4 +127,16 @@ class ProductViewModelTest {
         val state = vm.uiState.value
         assertTrue(state is ProductUiState.Empty)
     }
+
+    @Test
+    fun aTypedSearchIsKeptForTheSponsoredNotifications() = runTest(dispatcher) {
+        val recent = com.hodowo.data.InMemoryRecentSearches()
+        val vm = ProductViewModel(repository = repository, recentSearches = recent)
+        advanceUntilIdle()
+
+        vm.onQueryChanged("drain pump")
+        advanceUntilIdle()
+
+        assertEquals(listOf("drain pump"), recent.recent())
+    }
 }

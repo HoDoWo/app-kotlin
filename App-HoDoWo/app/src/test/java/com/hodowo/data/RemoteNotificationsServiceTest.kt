@@ -150,4 +150,48 @@ class RemoteNotificationsServiceTest {
         verify { editor.putStringSet("seen_notifications", setOf("a", "b")) }
         verify { editor.apply() }
     }
+
+    @Test
+    fun thePhoneSendsCountryLastSearchesAndLanguage() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"items": [
+                    {"id": "tip:2026-12-14", "kind": "tip", "title": "Lavatrice · consiglio", "body": "Lava a 30 °C",
+                     "unread": false, "target": {"type": "home"}},
+                    {"id": "parcel:o1:ready", "kind": "parcel_ready", "title": "Pacco pronto", "body": "Pump",
+                     "unread": true, "target": {"type": "order", "id": "o1"}},
+                    {"id": "payout:o2", "kind": "money_available", "title": "Soldi disponibili", "body": "Fridge",
+                     "unread": true, "target": {"type": "payouts"}}
+                ], "unread": 2}"""
+            )
+        )
+        val service = RemoteNotificationsService(
+            server.url("/").toString(), tokenProvider = { "token-abc" }, language = { "it" }
+        )
+
+        val items = service.phoneNotifications("ES", listOf("pump", "a b", "c", "d", "e", "sixth"))
+
+        val request = server.takeRequest()
+        val url = request.requestUrl!!
+        assertEquals("ES", url.queryParameter("country"))
+        assertEquals(listOf("pump", "a b", "c", "d", "e"), url.queryParameterValues("q"))
+        assertEquals("it", request.getHeader("Accept-Language"))
+        assertEquals(
+            listOf(NotificationTarget.Home, NotificationTarget.Orders, NotificationTarget.Payouts),
+            items.map { it.target }
+        )
+    }
+
+    @Test
+    fun withoutABackendThePhoneGetsTheBellList() = runTest {
+        val bell = listOf(
+            AppNotification("m1", "message", "Anna", "Hi", null, 1L, true, NotificationTarget.Conversation("c1"))
+        )
+        val service = object : NotificationsService {
+            override suspend fun notifications(): List<AppNotification> = bell
+        }
+
+        assertEquals(bell, service.phoneNotifications("IT", listOf("pump")))
+        assertEquals(emptyList<AppNotification>(), UnavailableNotificationsService.phoneNotifications("ES", emptyList()))
+    }
 }

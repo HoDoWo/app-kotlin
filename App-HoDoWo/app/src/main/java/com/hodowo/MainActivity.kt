@@ -1,6 +1,14 @@
 package com.hodowo
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.mutableStateOf
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
@@ -23,6 +31,8 @@ import com.hodowo.data.ArSupportProvider
 import com.hodowo.ui.HoDoWoApp
 import com.hodowo.ui.accessibility.ColourVisionFilter
 import com.hodowo.data.isDark
+import com.hodowo.notifications.PhoneNotificationsWorker
+import com.hodowo.notifications.PhoneNotifier
 import com.hodowo.ui.theme.HoDoWoTheme
 import com.hodowo.viewmodel.AppPreferencesViewModel
 import kotlinx.coroutines.launch
@@ -35,9 +45,22 @@ class MainActivity : AppCompatActivity() {
         AppPreferencesViewModel.factory(applicationContext)
     }
 
+    /** True when the app was opened from a phone notification: the bell's list opens. */
+    private val openNotifications = mutableStateOf(false)
+
+    // Android 13+: notifications need the user's yes, asked once.
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) PhoneNotificationsWorker.schedule(applicationContext)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        openNotifications.value = intent.openedFromNotification()
+        // Hourly notifications in the phone's bar: tip, energy advice, sales, parcels.
+        PhoneNotificationsWorker.schedule(applicationContext)
+        askNotificationPermissionOnce()
         // Guide images are kept in Coil's disk cache even when the server says not to
         // cache them, so the Home lists and the chats can be looked at offline.
         Coil.setImageLoader(
@@ -63,11 +86,37 @@ class MainActivity : AppCompatActivity() {
                         // SkeletonScreen (#49) stays in the code base but is no longer
                         // the start screen: its backend client will be plugged into
                         // ChatViewModel in a follow-up PR.
-                        HoDoWoApp()
+                        HoDoWoApp(
+                            openNotifications = openNotifications.value,
+                            onNotificationsOpened = { openNotifications.value = false }
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.openedFromNotification()) openNotifications.value = true
+    }
+
+    private fun Intent?.openedFromNotification(): Boolean =
+        this?.getBooleanExtra(PhoneNotifier.EXTRA_OPEN_NOTIFICATIONS, false) == true
+
+    private fun askNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        val prefs = getSharedPreferences(PERMISSION_PREFS, Context.MODE_PRIVATE)
+        if (granted || prefs.getBoolean(KEY_ASKED, false)) return
+        prefs.edit().putBoolean(KEY_ASKED, true).apply()
+        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private companion object {
+        const val PERMISSION_PREFS = "phone_notifications"
+        const val KEY_ASKED = "permission_asked"
     }
 
     /**

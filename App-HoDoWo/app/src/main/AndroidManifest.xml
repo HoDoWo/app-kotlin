@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: the hourly notifications in the phone's bar (asked once at start). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only Android 9 and older need it to download guide images to the gallery. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
