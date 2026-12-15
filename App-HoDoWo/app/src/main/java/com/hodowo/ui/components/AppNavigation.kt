@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -232,16 +234,26 @@ fun AppNavigationRail(
     }
 }
 
-/** Extended "New chat" button shown on every section except the chat itself. */
+/**
+ * "New chat" button shown on every section except the chat itself. In landscape or with
+ * very large text it shrinks to the "+" only, so it does not cover buttons and text (#218).
+ */
 @Composable
 fun NewChatButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val configuration = LocalConfiguration.current
+    val compact = configuration.screenHeightDp < COMPACT_HEIGHT_DP || isLargeFontScale(LocalDensity.current.fontScale)
+    val label = stringResource(R.string.nav_new_chat)
     ExtendedFloatingActionButton(
         onClick = onClick,
+        expanded = !compact,
         containerColor = Primary,
         contentColor = OnPrimary,
         shape = RoundedCornerShape(16.dp),
-        icon = { Icon(Icons.Default.Add, contentDescription = null) },
-        text = { Text(stringResource(R.string.nav_new_chat), fontWeight = FontWeight.SemiBold) },
+        icon = { Icon(Icons.Default.Add, contentDescription = if (compact) label else null) },
+        text = { Text(label, fontWeight = FontWeight.SemiBold) },
         modifier = modifier
     )
 }
+
+/** Below this height (landscape phones) the "New chat" button shows only its icon. */
+private const val COMPACT_HEIGHT_DP = 480

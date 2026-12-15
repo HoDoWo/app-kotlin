@@ -50,7 +50,7 @@ import com.hodowo.ui.imageData
 import java.text.SimpleDateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     authManager: AuthManager? = null,
@@ -268,7 +268,12 @@ fun ProfileScreen(
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Wraps the Account button to a new line with large text instead of
+                            // squeezing it to one letter per line (#218).
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 if (memberSince.isNotBlank()) {
                                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                                         Text(
@@ -287,7 +292,12 @@ fun ProfileScreen(
                                     // Grows with large text instead of cutting the label (#218).
                                     modifier = Modifier.heightIn(min = 26.dp)
                                 ) {
-                                    Text(if (isSignedIn) stringResource(R.string.profile_account) else stringResource(R.string.profile_sign_in), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        if (isSignedIn) stringResource(R.string.profile_account) else stringResource(R.string.profile_sign_in),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }

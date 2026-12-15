@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -241,6 +243,7 @@ private fun ReplyBlock(reply: ForumReply, onVote: (() -> Unit)? = null, onReport
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AuthorRow(name: String, badge: String?, createdAt: Long?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -255,17 +258,23 @@ private fun AuthorRow(name: String, badge: String?, createdAt: Long?) {
                 color = OnPrimary
             )
         }
-        Text(text = name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface)
-        forumBadgeRes(badge)?.let {
-            Surface(shape = RoundedCornerShape(50), color = PrimaryFixed) {
-                Text(text = stringResource(it), style = MaterialTheme.typography.labelSmall, color = Primary,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+        // Name and badge wrap with large text; the date keeps one line ("7 Nov", not "7 No / v") (#218).
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(text = name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface)
+            forumBadgeRes(badge)?.let {
+                Surface(shape = RoundedCornerShape(50), color = PrimaryFixed) {
+                    Text(text = stringResource(it), style = MaterialTheme.typography.labelSmall, color = Primary,
+                        maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                }
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
         Text(text = relativeTimeText(createdAt, System.currentTimeMillis()).orEmpty(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
     }
 }
 
