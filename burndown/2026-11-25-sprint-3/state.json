@@ -1,4 +1,16 @@
 {
+ "PVTI_lADOFCkyKM4Bl88jzhGCk0M": {
+  "c": 6.0,
+  "done": false,
+  "issue": 168,
+  "title": "Dark mode (follow system + manual toggle)"
+ },
+ "PVTI_lADOFCkyKM4Bl88jzhJ4hBk": {
+  "c": 0.0,
+  "done": true,
+  "issue": 215,
+  "title": "Dark mode visual QA across every screen, dialog and empty state"
+ },
  "PVTI_lADOFCkyKM4Bl88jzg-7q-E": {
   "c": 0.0,
   "done": true,
@@ -71,12 +83,6 @@
   "issue": 22,
   "title": "Appliance efficiency and consumption data"
  },
- "PVTI_lADOFCkyKM4Bl88jzhGCk0M": {
-  "c": 6.0,
-  "done": false,
-  "issue": 168,
-  "title": "Dark mode (follow system + manual toggle)"
- },
  "PVTI_lADOFCkyKM4Bl88jzhGCk8E": {
   "c": 4.0,
   "done": false,
@@ -112,12 +118,6 @@
   "done": true,
   "issue": 214,
   "title": "Complete the dark palette and replace hard-coded colours across the app"
- },
- "PVTI_lADOFCkyKM4Bl88jzhJ4hBk": {
-  "c": 3.0,
-  "done": false,
-  "issue": 215,
-  "title": "Dark mode visual QA across every screen, dialog and empty state"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4hNw": {
   "c": 0.0,
