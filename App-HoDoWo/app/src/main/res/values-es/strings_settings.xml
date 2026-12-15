@@ -36,6 +36,7 @@
     <string name="settings_colour_filter_tritanopia">Tritanopía (azul/amarillo)</string>
     <string name="settings_colour_filter_tritanopia_summary">Para una visión débil del azul: lleva las diferencias entre azul y amarillo al rojo y al verde, para que los enlaces, los destacados y las etiquetas se distingan del texto.</string>
     <string name="settings_colour_filter_grayscale">Escala de grises</string>
+    <string name="settings_colour_filter_grayscale_summary">Muestra la app en tonos de gris con el mismo brillo y contraste. Cada estado se indica también con texto, un icono o un patrón.</string>
     <string name="settings_colour_filter_tint">Tinte de color</string>
     <string name="settings_colour_filter_tint_summary">Un tinte suave cálido, frío o rosado sobre toda la app. El texto conserva su contraste.</string>
     <string name="settings_tint_row">Color e intensidad del tinte</string>

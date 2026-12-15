@@ -43,6 +43,7 @@
     <string name="settings_colour_filter_tritanopia">Tritanopia (blue/yellow)</string>
     <string name="settings_colour_filter_tritanopia_summary">For weak blue vision: moves blue and yellow differences into red and green, so links, highlights and labels stand out from text.</string>
     <string name="settings_colour_filter_grayscale">Grayscale</string>
+    <string name="settings_colour_filter_grayscale_summary">Shows the app in shades of grey with the same brightness and contrast. Every state is also shown with text, an icon or a pattern.</string>
     <string name="settings_colour_filter_tint">Colour tint</string>
     <string name="settings_colour_filter_tint_summary">A soft warm, cool or rose tint over the whole app. Text keeps its contrast.</string>
     <string name="settings_tint_row">Tint colour and intensity</string>

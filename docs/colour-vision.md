@@ -168,6 +168,53 @@ tritanopia OUT_DIR` renders a plate in lavender and sage, the two ends of the
 tritan confusion axis: the digit is barely visible to a tritanope without the
 filter and readable with it.
 
+## Grayscale (#223)
+
+`ColourVisionMode.GRAYSCALE` puts the Rec. 709 luminance in every channel
+(`ColourVisionMatrix.grayscale()`, from #219). It needs no tuning: lightness, and
+therefore text contrast, is kept, and it stays usable with the dark theme, high
+contrast and large text (all independent settings, stored together in DataStore).
+
+Text stays readable; WCAG contrast after the filter:
+
+| Text | Contrast |
+|---|---|
+| Error on white | 11.0 |
+| Success on white | 5.2 |
+| Warning on light surface | 7.0 |
+| Error / success on dark surface | 10.6 / 10.5 |
+| White on brand | 8.5 |
+
+What it breaks is colour as the only cue. These states become (almost) the same
+grey (lightness difference ΔL\*; about 2 is just noticeable):
+
+| Pair | ΔL\* in grayscale |
+|---|---|
+| Error / success, dark | 0.3 |
+| Warning / error, dark | 0.7 |
+| Warning / success, dark | 0.4 |
+| Panel dial / display, light | 1.6 |
+| Panel dial / display, dark | 3.5 |
+
+Fixed in #223, where colour was the only difference:
+
+- **Compatibility badge** (product detail, parts catalogue, guide parts): the coloured
+  dot is now an icon per state: check (fits), cross (does not fit), question mark
+  (unknown), next to the text.
+- **Panel overlay boxes**: each control kind has its own outline pattern (button solid,
+  dial long dashes, switch short dashes, display dash-dot, other dotted), so the boxes
+  stay apart without hue. The selected control's kind is also written below the photo.
+
+Already fine without colour: error and confirmation messages are text; listing
+status pills (Active/Sold) are text; the AI feedback pills have a thumb icon and
+text; chat links are underlined. The full inventory of colour-coded states across
+app, web and guide images is #229.
+
+`GrayscaleFilterTest` keeps these properties: every colour becomes a grey, greys are
+unchanged, text stays AA, the pairs above are recorded as collapsing (so a later
+palette change that separates them is noticed), and every control kind and
+compatibility state has its own pattern or icon.
+
 ## Colour tint (#224)
 
 Settings › Accessibility › Colour filter › Colour tint opens the tint screen
@@ -253,5 +300,11 @@ measurement (`adb shell dumpsys gfxinfo com.hodowo`).
   luminance, red/green separation improved, tint blend (luminance kept) and clamping.
 - `ProtanopiaFilterTest`, `DeuteranopiaFilterTest`, `TritanopiaFilterTest` (JVM): the tuned matrices on the
   app's palette (shared colour maths in `ColourScience`).
+- `GrayscaleFilterTest` (JVM): grayscale on the app's palette and the non-colour cues
+  that replace it (#223).
+- `TintSafetyTest` (JVM): every tint at its limit keeps all text AA, the limit is
+  tight, and presets and custom hues leave a useful range (#224).
 - `ColourVisionFilterTest` (device): every mode is drawn by the GPU as its matrix
-  says. Run with `./gradlew connectedDebugAndroidTest`.
+  says, and a tint above its limit is drawn at the limit. `ColourTintScreenTest`
+  (device): the tint screen's slider, limit note, presets and Turn off tint. Run
+  with `./gradlew connectedDebugAndroidTest`.

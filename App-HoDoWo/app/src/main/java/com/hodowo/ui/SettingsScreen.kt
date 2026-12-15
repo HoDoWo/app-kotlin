@@ -387,14 +387,15 @@ internal fun ColourVisionMode.label(): Int = when (this) {
     ColourVisionMode.TINT -> R.string.settings_colour_filter_tint
 }
 
-/** One sentence on what the filter does; grayscale gets its own in #223. */
+/** One sentence on what the filter does; Off needs none. */
 @StringRes
 private fun ColourVisionMode.summary(): Int? = when (this) {
     ColourVisionMode.PROTANOPIA -> R.string.settings_colour_filter_protanopia_summary
     ColourVisionMode.DEUTERANOPIA -> R.string.settings_colour_filter_deuteranopia_summary
     ColourVisionMode.TRITANOPIA -> R.string.settings_colour_filter_tritanopia_summary
+    ColourVisionMode.GRAYSCALE -> R.string.settings_colour_filter_grayscale_summary
     ColourVisionMode.TINT -> R.string.settings_colour_filter_tint_summary
-    else -> null
+    ColourVisionMode.NONE -> null
 }
 
 @StringRes
