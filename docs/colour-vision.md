@@ -10,7 +10,7 @@ at once, without a restart.
 | Off | No filter, no extra layer (zero cost) | – |
 | Protanopia (red/green) | Daltonisation: the red/green difference a protanope loses is moved to green and blue | #220 |
 | Deuteranopia (green/red) | Tuned matrix: the red/green difference a deuteranope loses is moved into brightness and blue | #221 |
-| Tritanopia (blue/yellow) | The blue/yellow difference is moved to red and green | #222 |
+| Tritanopia (blue/yellow) | Tuned matrix: the blue/yellow difference a tritanope loses is moved into red and green | #222 |
 | Grayscale | Rec. 709 luminance in every channel, so lightness and contrast are kept | #223 |
 | Colour tint | Blend towards a monochrome image in the chosen colour, 0–100 % | #224 |
 
@@ -20,9 +20,9 @@ own *Colour correction* (Settings › Accessibility), which filters the whole ph
 ## How it works
 
 - `ColourVisionMatrix` (pure Kotlin, unit tested) builds one 4×5 colour matrix per
-  mode. Protanopia and deuteranopia use matrices tuned for the app's palette (below);
-  tritanopia still uses classic daltonisation from the Machado et al. (2009)
-  simulation at full severity: `M = I + shift · (I − simulation)`.
+  mode. Protanopia, deuteranopia and tritanopia use matrices tuned for the app's
+  palette (below), judged through the Machado et al. (2009) simulation at full
+  severity. They replace #219's classic daltonisation, `M = I + shift · (I − simulation)`.
 - `ColourVisionFilter` wraps `HoDoWoApp` in `MainActivity` and draws it through one
   offscreen layer (`saveLayer` with a `ColorMatrix` colour filter). This works the
   same from minSdk 24 to the latest Android; `RenderEffect` (API 31+) is not needed.
@@ -110,6 +110,64 @@ but made warning and success almost identical in the light theme (1.7). Error te
 on white keeps AA with little margin (4.56). As with protanopia, warnings and
 errors must not rely on colour alone: text plus an icon (#229).
 
+## Tritanopia (#222)
+
+`TRITANOPIA_CORRECTION` is tuned with
+`python3 scripts/colour-vision/tune_correction.py tritanopia`: same pipeline and
+limits as the red/green filters, with the tritanopia simulation and its own pairs,
+because a tritanope confuses blue with green and violet with grey, not red with
+green. What matters here is the brand violet (`primary`): links, the verified
+partner name and the sponsored strip; the amber highlights (discount badge, rating
+star, warning); and the panel's blue, green, orange and purple.
+
+How different the pairs look to a tritanope (CIEDE2000; about 2 is just noticeable):
+
+| Pair | No filter | Classic daltonisation (#219) | Tuned |
+|---|---|---|---|
+| Link / body text, light | 25.8 | 48.1 | **26.0** |
+| Link / secondary text, light | 17.2 | 36.2 | **17.0** |
+| Link / error, dark | 28.4 | 13.9 | **43.5** |
+| Panel button / display, dark | 9.1 | 9.4 | **12.8** |
+| Panel dial / switch, dark | 12.5 | 16.7 | **16.6** |
+| Rating star / secondary text, light | 36.3 | 14.3 | **47.1** |
+| Discount badge / surface | 18.0 | 12.5 | **23.3** |
+| Sponsored label / violet strip, light | 53.6 | 22.2 | **53.8** |
+| Warning / success, light | 46.8 | 31.8 | **60.3** |
+| Link / body text, dark | 8.1 | 12.1 | **10.3** |
+| Link / secondary text, dark | 5.5 | 14.1 | **6.2** |
+| Warning / error, dark | 3.7 | 12.0 | **4.2** |
+| Confusion pairs (median) | 7.4 | 16.0 | **9.5** |
+| Violet link text on light surface, contrast | 6.41 | 2.95 ✗ | 6.97 |
+| Sponsored label on violet strip, contrast | 5.22 | 2.04 ✗ | 5.23 |
+| White on brand, contrast | 6.73 | 3.04 ✗ | 7.33 |
+| Success text on white, contrast | 6.34 | 9.04 | 4.76 |
+
+Photos stay natural: mean ColorChecker drift 5.9 dE2000, brand purples at most 3.9
+(classic daltonisation: 10.2 and 45.0).
+
+The classic filter separated more pairs on paper, but it made violet text, the
+sponsored label and white-on-brand buttons fail WCAG AA and turned the brand violet
+into another colour. That is what the app shipped with since #219.
+
+**Limits:** no 3×3 matrix pulls the dark theme's lavender links (`#C8BFFF`) far from
+its grey text while keeping the rest. Lavender against secondary text reaches ~12
+only if the light panel's blue button and purple switch drop from 52 to 24. Those
+pairs are only kept no worse (link/secondary text 5.5 → 6.2), and the
+tuning keeps them out of the maximised set because they held the search at the
+identity. Links in chat are underlined and the verified partner name has a ✓ icon,
+so they do not rely on colour. Warning against error in the dark theme
+(orange `#FFB95F` against salmon `#FFB4AB`) is nearly one colour for a tritanope
+with or without the filter (3.7 → 4.2), and warning/error in the light theme
+stays where it was (14.3 → 14.2). Statuses must carry text and an icon (#229).
+
+`TritanopiaFilterTest` keeps these properties: AA for link, sponsored, brand and
+status text, the pairs above apart and never harder to tell apart than without the
+filter, and output visibly different from protanopia, deuteranopia and no filter on
+links and highlights. `python3 scripts/colour-vision/colour_vision_preview.py
+tritanopia OUT_DIR` renders a plate in lavender and sage, the two ends of the
+tritan confusion axis: the digit is barely visible to a tritanope without the
+filter and readable with it.
+
 ## Known limitations and fallback
 
 | Not filtered | Why | Fallback |
@@ -134,7 +192,7 @@ measurement (`adb shell dumpsys gfxinfo com.hodowo`).
 
 - `ColourVisionMatrixTest` (JVM): sizes, alpha kept, white/black kept, grayscale
   luminance, red/green separation improved, tint blend and clamping.
-- `ProtanopiaFilterTest`, `DeuteranopiaFilterTest` (JVM): the tuned matrices on the
+- `ProtanopiaFilterTest`, `DeuteranopiaFilterTest`, `TritanopiaFilterTest` (JVM): the tuned matrices on the
   app's palette (shared colour maths in `ColourScience`).
 - `ColourVisionFilterTest` (device): every mode is drawn by the GPU as its matrix
   says. Run with `./gradlew connectedDebugAndroidTest`.

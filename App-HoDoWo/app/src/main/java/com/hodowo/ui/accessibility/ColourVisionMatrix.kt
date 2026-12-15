@@ -10,10 +10,9 @@ import com.hodowo.data.ColourVisionMode
  *
  * Protanopia, deuteranopia and tritanopia are *correction* filters (daltonisation):
  * the information a person with that deficiency cannot see is moved into channels
- * they can, so red/green (or blue/yellow) states stay apart. Protanopia and
- * deuteranopia are tuned for the app's palette ([PROTANOPIA_CORRECTION], #220;
- * [DEUTERANOPIA_CORRECTION], #221); tritanopia is tuned in #222, grayscale in #223
- * and the tint in #224.
+ * they can, so red/green (or blue/yellow) states stay apart. All three are tuned for
+ * the app's palette ([PROTANOPIA_CORRECTION], #220; [DEUTERANOPIA_CORRECTION], #221;
+ * [TRITANOPIA_CORRECTION], #222); grayscale is done in #223 and the tint in #224.
  */
 object ColourVisionMatrix {
 
@@ -80,13 +79,24 @@ object ColourVisionMatrix {
     )
 
     /**
-     * Where the lost difference is added back (Fidaner et al. daltonisation):
-     * blue/yellow loss goes to red and green.
+     * Tritanopia correction tuned for the app's palette (#222), on sRGB values as the
+     * GPU applies it. Blue is kept; the blue/yellow difference a tritanope cannot see
+     * goes into red (blue lowers it, green raises it), and red is taken out of green,
+     * so the brand violet, amber highlights, blue and green move apart.
+     *
+     * Found by `scripts/colour-vision/tune_correction.py tritanopia`, with tritanopia's
+     * own pairs: links and the brand violet against text, success and error, the
+     * sponsored label, discount badge and rating star, and the panel legend. It replaces
+     * #219's generic blue/yellow daltonisation, which made violet text and the
+     * sponsored label fail WCAG AA (2.95 and 2.04) and shifted the brand colours by
+     * 45 dE2000. Lavender links against grey text in the dark theme stay close: no
+     * matrix separates them without undoing the rest, so links are underlined.
+     * See docs/colour-vision.md for results.
      */
-    private val BLUE_YELLOW_SHIFT = floatArrayOf(
-        1f, 0f, 0.7f,
-        0f, 1f, 0.7f,
-        0f, 0f, 0f
+    internal val TRITANOPIA_CORRECTION = floatArrayOf(
+        1.2232f, 0.1907f, -0.4139f,
+        -0.2898f, 1.2221f, 0.0677f,
+        -0.0892f, 0.0382f, 1.0510f
     )
 
     private val IDENTITY_3 = floatArrayOf(
@@ -105,7 +115,7 @@ object ColourVisionMatrix {
             ColourVisionMode.NONE -> null
             ColourVisionMode.PROTANOPIA -> toColorMatrix(PROTANOPIA_CORRECTION)
             ColourVisionMode.DEUTERANOPIA -> toColorMatrix(DEUTERANOPIA_CORRECTION)
-            ColourVisionMode.TRITANOPIA -> toColorMatrix(daltonise(TRITANOPIA_SIMULATION, BLUE_YELLOW_SHIFT))
+            ColourVisionMode.TRITANOPIA -> toColorMatrix(TRITANOPIA_CORRECTION)
             ColourVisionMode.GRAYSCALE -> toColorMatrix(grayscale())
             ColourVisionMode.TINT -> tint(tintArgb, tintStrength)?.let(::toColorMatrix)
         }
@@ -122,10 +132,6 @@ object ColourVisionMatrix {
             value.coerceIn(0f, 1f)
         }
     }
-
-    /** M = I + shift · (I − simulation): the original plus the part that is lost, moved. */
-    internal fun daltonise(simulation: FloatArray, shift: FloatArray): FloatArray =
-        add(IDENTITY_3, multiply(shift, subtract(IDENTITY_3, simulation)))
 
     /** Every channel becomes the luminance, so lightness (and contrast) is kept. */
     internal fun grayscale(): FloatArray = FloatArray(9) { LUMA[it % 3] }
@@ -156,14 +162,4 @@ object ColourVisionMatrix {
         rgb[6], rgb[7], rgb[8], 0f, 0f,
         0f, 0f, 0f, 1f, 0f
     )
-
-    private fun multiply(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { index ->
-        val row = index / 3
-        val column = index % 3
-        (0 until 3).sumOf { k -> (a[row * 3 + k] * b[k * 3 + column]).toDouble() }.toFloat()
-    }
-
-    private fun add(a: FloatArray, b: FloatArray) = FloatArray(9) { a[it] + b[it] }
-
-    private fun subtract(a: FloatArray, b: FloatArray) = FloatArray(9) { a[it] - b[it] }
 }
