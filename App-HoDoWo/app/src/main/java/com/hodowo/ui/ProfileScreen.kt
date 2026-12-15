@@ -284,7 +284,8 @@ fun ProfileScreen(
                                     onClick = { if (isSignedIn) showAccountDialog = true else onOpenAuth() },
                                     shape = CircleShape,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(26.dp)
+                                    // Grows with large text instead of cutting the label (#218).
+                                    modifier = Modifier.heightIn(min = 26.dp)
                                 ) {
                                     Text(if (isSignedIn) stringResource(R.string.profile_account) else stringResource(R.string.profile_sign_in), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 }

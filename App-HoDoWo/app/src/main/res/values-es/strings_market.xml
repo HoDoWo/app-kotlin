@@ -35,9 +35,6 @@
     <string name="market_badge_part_new">Recambio • Nuevo</string>
     <string name="market_badge_appliance_new">Electrodoméstico • Nuevo</string>
     <string name="market_badge_full_appliance_new">Electrodoméstico completo • Nuevo</string>
-    <string name="market_badge_part_refurbished">Recambio • Reacondicionado</string>
-    <string name="market_badge_part_used">Recambio • Usado</string>
-    <string name="market_badge_appliance_like_new">Electrodoméstico • Como nuevo</string>
     <string name="market_view_part_details">Ver detalles del recambio</string>
     <string name="market_view_details">Ver detalles</string>
     <string name="market_sell_title">Vende recambios y electrodomésticos</string>

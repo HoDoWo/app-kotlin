@@ -187,7 +187,13 @@ object AiServiceProvider {
                     },
                     seenStore = PrefsNotificationSeenStore(
                         context.applicationContext.getSharedPreferences("notifications", Context.MODE_PRIVATE)
-                    )
+                    ),
+                    country = { offPeakCountry() },
+                    searches = {
+                        PrefsRecentSearches(
+                            context.applicationContext.getSharedPreferences(PrefsRecentSearches.PREFS, Context.MODE_PRIVATE)
+                        ).recent()
+                    }
                 )
             }
         }
@@ -281,14 +287,20 @@ object AiServiceProvider {
         }
 
     /** Factory of the product search screen: the marketplace search, with the shared cart. */
-    fun productViewModelFactory(): ViewModelProvider.Factory =
+    /** [context] keeps the last searches on the phone, for the sponsored notifications. */
+    fun productViewModelFactory(context: Context? = null): ViewModelProvider.Factory =
         viewModelFactory {
             initializer {
                 ProductViewModel(
                     repository = MarketplaceProductSearchService(
                         MarketplaceService(BuildConfig.BACKEND_URL, FirebaseTokenProvider()::token)
                     ),
-                    cart = cartStore
+                    cart = cartStore,
+                    recentSearches = context?.let {
+                        PrefsRecentSearches(
+                            it.applicationContext.getSharedPreferences(PrefsRecentSearches.PREFS, Context.MODE_PRIVATE)
+                        )
+                    } ?: NoRecentSearches
                 )
             }
         }

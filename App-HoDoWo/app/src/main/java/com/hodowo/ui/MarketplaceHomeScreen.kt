@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CheckCircle
@@ -89,12 +90,14 @@ import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.ProfileAvatar
 import com.hodowo.ui.components.SponsoredImpression
+import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.OnSecondary
 import com.hodowo.ui.theme.OnSurface
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.OnTertiaryFixed
 import com.hodowo.ui.theme.Outline
+import com.hodowo.ui.theme.OverlayScrim
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
 import com.hodowo.ui.theme.Secondary
@@ -770,6 +773,7 @@ private fun CommunitySellPromptBanner(
                         fontSize = 11.sp,
                         color = OnSurfaceVariant,
                         maxLines = if (stacked) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
                         lineHeight = 15.sp
                     )
                 }
@@ -983,24 +987,32 @@ private fun CommunityDealRowItem(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                Box(
+                // The item's real condition on a small dark strip at the bottom of the photo:
+                // one line, readable on any picture and in both themes (a wrench marks a part).
+                Row(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.BottomStart)
                         .padding(4.dp)
-                        .background(SurfaceContainerLowest.copy(alpha = 0.9f), CircleShape)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .background(OverlayScrim, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
+                    if (product.isPart) {
+                        Icon(
+                            imageVector = Icons.Default.Build,
+                            contentDescription = stringResource(R.string.search_badge_spare_part),
+                            tint = OnOverlay,
+                            modifier = Modifier.size(10.dp)
+                        )
+                    }
                     Text(
-                        text = stringResource(
-                            when {
-                                product.isRefurbished -> R.string.market_badge_part_refurbished
-                                product.isPart -> R.string.market_badge_part_used
-                                else -> R.string.market_badge_appliance_like_new
-                            }
-                        ),
+                        text = conditionLabel(product.condition),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = OnSurface
+                        color = OnOverlay,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

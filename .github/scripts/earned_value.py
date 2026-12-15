@@ -17,6 +17,10 @@ formulas of the IT Project Management course:
     EAC = BAC / CPI    ETC = EAC - AC    VAC = BAC - EAC
     CPI = EV / AC      SPI = EV / PV
 
+    A finished Sprint always ends with SPI = 1 once all its items are Done (EV = PV = its
+    budget). "SPI at the Sprint end" shows how it really went: EV counts only the items
+    closed by the last day of the Sprint (issue closedAt), PV is the whole budget.
+
 Items in Done without "Time spend" make AC too low and CPI too high: the report
 lists them under "Missing data" so they can be filled in on the board.
 
@@ -43,8 +47,8 @@ query($owner:String!, $num:Int!, $cursor:String) {
       pageInfo { hasNextPage endCursor }
       nodes {
         content {
-          ... on Issue { number title }
-          ... on PullRequest { number title }
+          ... on Issue { number title closedAt }
+          ... on PullRequest { number title closedAt }
           ... on DraftIssue { title }
         }
         fieldValues(first:30) { nodes {
@@ -115,6 +119,8 @@ def normalise(node, fields, done_statuses):
         start = dt.date.fromisoformat(sprint["startDate"])
     return {
         "number": content.get("number"),
+        # Day the issue was closed (UTC): tells if it was done by the end of its Sprint.
+        "closed_on": dt.date.fromisoformat(content["closedAt"][:10]) if content.get("closedAt") else None,
         "title": content.get("title", ""),
         "status": status,
         "done": status in done_statuses,
@@ -179,6 +185,19 @@ def current_sprint(items, baseline, day):
     return None, None, None
 
 
+def at_the_end(in_sprint, estimated, end, day):
+    """SPI on the last day of a finished Sprint and the items Done after it (None while it runs).
+
+    PV on the last day is the whole budget, so SPI = estimated hours closed by then /
+    estimated hours of the Sprint. Done items without a closing date count as on time.
+    """
+    if day <= end or not estimated:
+        return None, []
+    late = [i for i in in_sprint if i["done"] and i.get("closed_on") and i["closed_on"] > end]
+    on_time = sum(i["estimate"] for i in in_sprint if i["done"]) - sum(i["estimate"] for i in late)
+    return on_time / estimated, late
+
+
 def sprint_of_service(service, baseline):
     """The baseline Sprint a service belongs to: the one containing its date; before
     the first Sprint it counts in the first one, after the last one in the last one."""
@@ -230,7 +249,9 @@ def calculate(items, cfg, day):
         values = indicators(pv=pct_planned * s_bac, ev=pct_done * s_bac,
                             ac=spent * rate + s_services, bac=s_bac)
         start, end = window(items, name, base)
+        spi_end, late = at_the_end(in_sprint, estimated, end, day)
         values.update(
+            spi_end=spi_end, late=late,
             name=name, start=start, end=end, items=len(in_sprint), started=day >= start, in_bac=True,
             open=[i for i in in_sprint if not i["done"]],
             hours_estimated=estimated, hours_done_estimated=done_est, hours_spent=spent,
@@ -272,7 +293,9 @@ def sprint_zero(items, zero_cfg, rate, day):
     pct_done = done_est / estimated if estimated else 0.0
     s_bac = estimated * rate
     values = indicators(pv=pct_planned * s_bac, ev=pct_done * s_bac, ac=spent * rate, bac=s_bac)
+    spi_end, late = at_the_end(items, estimated, end, day)
     values.update(
+        spi_end=spi_end, late=late,
         name=name, start=start, end=end, items=len(items), started=day >= start, in_bac=False,
         open=[i for i in items if not i["done"]],
         hours_estimated=estimated, hours_done_estimated=done_est, hours_spent=spent,
@@ -352,6 +375,7 @@ def report(cum, sprints, current, cfg, day, generated):
         ("VAC", "Variance at Completion", "BAC − EAC", "vac"),
         ("CPI", "Cost Performance Index", "EV / AC", "cpi"),
         ("SPI", "Schedule Performance Index", "EV / PV", "spi"),
+        ("SPI (end)", "SPI at the Sprint end", "EV closed by the last day / PV", "spi_end"),
     ]
     heads = [sp["name"] + (" (current)" if sp["name"] == current else "") for sp in sprints]
     out = ["# Earned Value – HoDoWo", "",
@@ -360,7 +384,7 @@ def report(cum, sprints, current, cfg, day, generated):
            "|---|---|---|{}---:|---:|".format("---:|" * len(sprints))]
     hours = cumulative_hours(cum, cfg)
     for kpi, name, formula, key in rows:
-        fmt = num if key in ("cpi", "spi") else eur
+        fmt = num if key in ("cpi", "spi", "spi_end") else eur
         cells = []
         for sp in sprints:
             value = sp[key] if sp["started"] or key == "bac" else None
@@ -368,7 +392,7 @@ def report(cum, sprints, current, cfg, day, generated):
             if key in ("cpi", "eac", "etc", "vac") and value is not None and not reliable_cpi(sp):
                 cell += " ⚠"
             cells.append(cell)
-        total_cell = fmt(cum[key])
+        total_cell = fmt(cum.get(key))
         if key in ("cpi", "eac", "etc", "vac") and cum[key] is not None and not reliable_cpi(cum):
             total_cell += " ⚠"
         h = hours.get(key)
@@ -393,12 +417,21 @@ def report(cum, sprints, current, cfg, day, generated):
                 "saving money" if sp["vac"] >= 0 else "over the Sprint budget"))
 
     out += ["", "## Sprints", "",
-            "| Sprint | Dates | Items | Estimated | Done (estimated) | % completed | % planned | Spent | Done without time spent |",
-            "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+            "| Sprint | Dates | Items | Estimated | Done (estimated) | % completed | % planned | Spent | Done without time spent | Done after the end |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for sp in sprints:
-        out.append("| {} | {} → {} | {} | {:.1f} h | {:.1f} h | {:.1%} | {:.1%} | {:.1f} h | {} |".format(
+        late = "{} ({:.1f} h)".format(len(sp["late"]), sum(i["estimate"] for i in sp["late"])) if sp["late"] else "0"
+        out.append("| {} | {} → {} | {} | {:.1f} h | {:.1f} h | {:.1%} | {:.1%} | {:.1f} h | {} | {} |".format(
             sp["name"], sp["start"], sp["end"], sp["items"], sp["hours_estimated"], sp["hours_done_estimated"],
-            sp["pct_done"], sp["pct_planned"], sp["hours_spent"], len(sp["missing_spent"])))
+            sp["pct_done"], sp["pct_planned"], sp["hours_spent"], len(sp["missing_spent"]),
+            late if sp["spi_end"] is not None else "–"))
+    out += ["", "A finished Sprint ends with SPI 1.00 once all its items are Done: \"SPI (end)\" counts only "
+            "the items closed by its last day, so it shows if the Sprint finished late."]
+    for sp in sprints:
+        if sp["late"]:
+            out.append("- {}: done after {}:".format(sp["name"], sp["end"]))
+            for i in sorted(sp["late"], key=lambda x: (x["closed_on"], x["number"] or 0)):
+                out.append(item_line(i, "closed {} ({:g} h estimated)".format(i["closed_on"], i["estimate"])))
 
     out += ["", "## Inputs", "",
             "- BAC: {} (total cost estimated in Sprint 0), {} h planned for the whole project; "

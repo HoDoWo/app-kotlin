@@ -108,6 +108,9 @@ import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.components.recordClick
 import com.hodowo.ui.theme.Background
 import com.hodowo.ui.theme.OnPrimary
+import com.hodowo.ui.theme.OnPrimaryContainer
+import com.hodowo.ui.theme.PrimaryContainer
+import com.hodowo.ui.theme.isDarkScheme
 import com.hodowo.ui.theme.OnSecondaryContainer
 import com.hodowo.ui.theme.OnSurface
 import com.hodowo.ui.theme.OnSurfaceVariant
@@ -542,21 +545,27 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
     ) {
         Column {
             if (product.sponsored) {
+                // Light: the brand violet with a peach label. Dark: the primary in dark mode is a
+                // light lavender and the peach label almost vanished on it (#215), so the strip
+                // uses the deep primary container and its own text colour (AA in every scheme).
+                val dark = isDarkScheme
+                val stripColor = if (dark) PrimaryContainer else SearchPrimary
+                val labelColor = if (dark) OnPrimaryContainer else TertiaryFixed
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SearchPrimary)
+                        .background(stripColor)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = TertiaryFixed, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Star, contentDescription = null, tint = labelColor, modifier = Modifier.size(14.dp))
                     Text(
                         stringResource(R.string.common_sponsored),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp,
-                        color = TertiaryFixed
+                        color = labelColor
                     )
                 }
             }
