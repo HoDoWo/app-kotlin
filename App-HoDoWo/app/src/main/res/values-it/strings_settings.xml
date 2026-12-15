@@ -41,6 +41,7 @@
     <string name="settings_colour_filter_deuteranopia">Deuteranopia (verde/rosso)</string>
     <string name="settings_colour_filter_deuteranopia_summary">Per la visione debole del verde: sposta le differenze tra rosso e verde sulla luminosità e sul blu, così errori, avvisi e conferme si distinguono.</string>
     <string name="settings_colour_filter_tritanopia">Tritanopia (blu/giallo)</string>
+    <string name="settings_colour_filter_tritanopia_summary">Per la visione debole del blu: sposta le differenze tra blu e giallo sul rosso e sul verde, così link, evidenziazioni ed etichette si distinguono dal testo.</string>
     <string name="settings_colour_filter_grayscale">Scala di grigi</string>
     <string name="settings_colour_filter_grayscale_summary">Mostra l\'app in toni di grigio con la stessa luminosità e lo stesso contrasto. Ogni stato è indicato anche con testo, un\'icona o un motivo.</string>
     <string name="settings_colour_filter_tint">Tinta colore</string>
