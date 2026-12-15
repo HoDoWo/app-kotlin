@@ -24,6 +24,10 @@ The app has two places for notifications, with the same content from `GET /api/n
   its text changes without ringing (`setOnlyAlertOnce`, silent). The tip changes once a day.
 - **Once only**: the other notifications ring once; the ids already shown are kept on the phone.
 - **Texts** in the app language (`Accept-Language`), channel names in en, it, es, ca.
+- **Sponsored in the bell**: shown in its own section under the other notifications, after a line and
+  the "SPONSORED" label, as a card with a big photo, the partner, the price (and the old price when it
+  is discounted) and a "View and buy" button. Tapping the card opens the product page, where it can be
+  bought (`ui/NotificationsSheet.kt`).
 - **Tapping** a notification opens the app on the bell's list, where each item opens its screen
   (conversation, cart, product, My listings, Orders, Payouts or Home).
 
