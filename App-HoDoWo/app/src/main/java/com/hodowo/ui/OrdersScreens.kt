@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import com.hodowo.ui.components.cappedFontSize
+import com.hodowo.ui.components.isLargeFontScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -313,8 +315,11 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
                 SimulatedBadge()
             }
             Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetaTile(label = stringResource(R.string.orders_order), modifier = Modifier.weight(1f)) {
+            // Side by side, or one under the other with large text so the order code
+            // is not split over two lines ("#F1AD3B1 / 9") (#218).
+            val stacked = isLargeFontScale()
+            val orderTile: @Composable (Modifier) -> Unit = { tileModifier ->
+                MetaTile(label = stringResource(R.string.orders_order), modifier = tileModifier) {
                     val code = "#" + session.checkoutId.take(8).uppercase()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(code, fontWeight = FontWeight.SemiBold, color = OnSurface)
@@ -327,9 +332,22 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
                         )
                     }
                 }
-                MetaTile(label = stringResource(R.string.orders_date_time), modifier = Modifier.weight(1f)) {
+            }
+            val dateTile: @Composable (Modifier) -> Unit = { tileModifier ->
+                MetaTile(label = stringResource(R.string.orders_date_time), modifier = tileModifier) {
                     val placedAt = state.orders.maxOfOrNull { it.createdAt }?.takeIf { it > 0 } ?: System.currentTimeMillis()
                     Text(formatDateTime(placedAt), fontWeight = FontWeight.SemiBold, color = OnSurface)
+                }
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    orderTile(Modifier.fillMaxWidth())
+                    dateTile(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    orderTile(Modifier.weight(1f))
+                    dateTile(Modifier.weight(1f))
                 }
             }
         }
@@ -429,7 +447,8 @@ private fun ProgressCard(status: OrderStatus) {
                 steps.forEachIndexed { index, step ->
                     Text(
                         step,
-                        fontSize = 11.sp,
+                        // Four labels share one row: capped so "Delivered" is not cut (#218).
+                        fontSize = cappedFontSize(11.sp),
                         fontWeight = if (index == current) FontWeight.Bold else FontWeight.Medium,
                         color = if (index <= current) OrdersPrimary else Secondary,
                         textAlign = TextAlign.Center,
