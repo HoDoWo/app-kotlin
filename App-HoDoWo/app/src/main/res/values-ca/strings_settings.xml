@@ -36,6 +36,7 @@
     <string name="settings_colour_filter_tritanopia">Tritanopia (blau/groc)</string>
     <string name="settings_colour_filter_tritanopia_summary">Per a una visió feble del blau: porta les diferències entre blau i groc al vermell i al verd, perquè els enllaços, els destacats i les etiquetes es distingeixin del text.</string>
     <string name="settings_colour_filter_grayscale">Escala de grisos</string>
+    <string name="settings_colour_filter_grayscale_summary">Mostra l\'app en tons de gris amb la mateixa lluminositat i contrast. Cada estat també s\'indica amb text, una icona o un patró.</string>
     <string name="settings_colour_filter_tint">Tint de color</string>
     <string name="settings_colour_filter_note">S\'aplica a tota l\'app. La vista de la càmera AR no es filtra.</string>
     <string name="settings_app_language">Idioma de l\'app</string>
