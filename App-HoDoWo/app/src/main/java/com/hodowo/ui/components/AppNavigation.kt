@@ -49,6 +49,10 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.selection.selectable
 
 /** Sections shown in the bottom navigation bar. */
 enum class AppNavTab(@param:StringRes val labelRes: Int, val icon: ImageVector) {
@@ -86,10 +90,11 @@ fun BottomNavBar(
             AppNavTab.values().forEach { tab ->
                 val isSelected = currentTab == tab
 
+                // One tab for TalkBack: its name and whether it is the selected one.
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onTabSelected(tab) }
+                        .selectable(selected = isSelected, role = Role.Tab) { onTabSelected(tab) }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -102,7 +107,9 @@ fun BottomNavBar(
                             .background(
                                 color = if (isSelected) SecondaryContainer else Color.Transparent
                             )
-                            .clickable { onTabSelected(tab) },
+                            .clickable { onTabSelected(tab) }
+                            // Same action as the whole cell, whose label says the name.
+                            .semantics { hideFromAccessibility() },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

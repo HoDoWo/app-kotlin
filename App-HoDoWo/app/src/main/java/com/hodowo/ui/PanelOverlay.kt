@@ -51,6 +51,18 @@ import com.hodowo.viewmodel.PanelControl
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
 
 /**
  * Interactive overlay of the controls detected on a control panel (S1-15).
@@ -121,7 +133,8 @@ fun PanelOverlayScreen(
 
                 Text(
                     text = stringResource(R.string.panel_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Text(
@@ -192,7 +205,8 @@ fun PanelOverlayScreen(
 
                     Text(
                         text = stringResource(R.string.panel_detecting),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
 
                 } else if (errorMessage != null && controls.isEmpty()) {
@@ -200,7 +214,8 @@ fun PanelOverlayScreen(
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
 
                 } else if (controls.isEmpty()) {
@@ -214,7 +229,8 @@ fun PanelOverlayScreen(
 
                     Text(
                         text = pluralStringResource(R.plurals.panel_detected, controls.size, controls.size),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
 
                     Spacer(
@@ -397,6 +413,38 @@ private fun PanelPhotoWithOverlay(
                 )
             }
         }
+
+        /*
+         * The boxes for TalkBack: the canvas is only a drawing, so every control also
+         * gets an invisible node over its box, with its name, its kind and a click
+         * that selects it. They take no touches: taps still reach the canvas.
+         */
+        val density = LocalDensity.current
+        val showLabel = stringResource(R.string.a11y_panel_show_control)
+        controls.forEach { control ->
+            val rect = controlScreenRect(control.box, placement)
+            val description = stringResource(R.string.a11y_panel_control, control.label, control.type.label())
+            val isSelected = control.id == selectedId
+            with(density) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = rect.left.toDp(), y = rect.top.toDp())
+                        .size(
+                            width = (rect.right - rect.left).coerceAtLeast(0f).toDp(),
+                            height = (rect.bottom - rect.top).coerceAtLeast(0f).toDp()
+                        )
+                        .semantics {
+                            contentDescription = description
+                            role = Role.Button
+                            selected = isSelected
+                            onClick(label = showLabel) {
+                                onSelect(control.id)
+                                true
+                            }
+                        }
+                )
+            }
+        }
     }
 }
 
@@ -415,9 +463,14 @@ private fun PanelPhotoWithOverlay(
 @Composable
 private fun ControlDetails(control: PanelControl) {
 
+    // Choosing another control changes it: TalkBack reads the new name.
     Text(
         text = control.label,
-        style = MaterialTheme.typography.titleMedium
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        }
     )
 
     Text(

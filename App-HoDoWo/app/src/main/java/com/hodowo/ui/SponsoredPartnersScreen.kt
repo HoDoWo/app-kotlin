@@ -46,14 +46,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.components.AppTopBar
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerLow
 import com.hodowo.viewmodel.SponsoredPartnersViewModel
 import kotlin.math.roundToInt
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Sponsored partners page (issue #141): products partners pay to promote, grouped by partner,
@@ -63,7 +73,8 @@ import androidx.compose.ui.res.stringResource
 fun SponsoredPartnersScreen(
     viewModel: SponsoredPartnersViewModel,
     onBack: () -> Unit,
-    onOpenProduct: (MarketplaceProduct) -> Unit
+    onOpenProduct: (MarketplaceProduct) -> Unit,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -118,11 +129,23 @@ fun SponsoredPartnersScreen(
                                     text = group.partnerName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(top = 8.dp)
+                                    modifier = Modifier.padding(top = 8.dp).semantics { heading() }
                                 )
                             }
                             items(group.products, key = { "${group.partnerName}-${it.id}" }) { product ->
-                                SponsoredProductCard(product = product, onClick = { onOpenProduct(product) })
+                                SponsoredImpression(
+                                    product = product,
+                                    surface = SponsoredEvent.Surface.SPONSORED_PARTNERS,
+                                    recorder = tracker
+                                ) {
+                                    SponsoredProductCard(
+                                        product = product,
+                                        onClick = {
+                                            tracker.recordClick(product, SponsoredEvent.Surface.SPONSORED_PARTNERS)
+                                            onOpenProduct(product)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -138,7 +161,11 @@ private fun SponsoredProductCard(product: MarketplaceProduct, onClick: () -> Uni
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.partners_open_product), onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(
+            onClickLabel = stringResource(R.string.partners_open_product),
+            role = Role.Button,
+            onClick = onClick
+        )
     ) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -203,14 +230,20 @@ private fun SponsoredMessage(title: String, body: String, actionLabel: String, o
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        // Title and body are read together when the message appears (nothing sponsored, an error).
+        Column(
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         Spacer(Modifier.height(20.dp))
         Button(onClick = onAction, shape = RoundedCornerShape(10.dp)) {
             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))

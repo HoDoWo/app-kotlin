@@ -42,6 +42,11 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLowest
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * Persistent Bottom Chat & Voice Repair Dock with Speech-to-Text hold-to-talk.
@@ -144,12 +149,28 @@ fun PersistentBottomChatDock(
                         label = MIC_SCALE_ANIMATION
                     )
 
+                    // Press and hold is hard with TalkBack: there a double tap starts dictation and
+                    // another one stops it, and the state says whether it is listening.
+                    val micState = stringResource(
+                        if (isListening) R.string.a11y_chat_mic_listening else R.string.a11y_chat_mic_not_listening
+                    )
+                    val micAction = stringResource(
+                        if (isListening) R.string.a11y_chat_mic_stop else R.string.a11y_chat_mic_start
+                    )
                     Surface(
                         shape = CircleShape,
                         color = animatedMicBg,
                         modifier = Modifier
                             .size(36.dp)
                             .scale(animatedMicScale)
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Button
+                                stateDescription = micState
+                                onClick(label = micAction) {
+                                    if (isListening) onMicRelease() else onMicPress()
+                                    true
+                                }
+                            }
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onPress = {
@@ -181,7 +202,7 @@ fun PersistentBottomChatDock(
                         shadowElevation = 1.dp,
                         modifier = Modifier
                             .size(36.dp)
-                            .clickable(enabled = text.isNotBlank() && !isSending && !isRateLimited) { onSend() }
+                            .clickable(enabled = text.isNotBlank() && !isSending && !isRateLimited, role = Role.Button) { onSend() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(

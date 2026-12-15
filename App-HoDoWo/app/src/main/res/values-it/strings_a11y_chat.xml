@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TalkBack labels for chat, guides, home and the control panel (#226). -->
+<resources>
+    <string name="a11y_chat_message_from_you">Hai detto: %1$s, %2$s</string>
+    <string name="a11y_chat_helpful">Risposta utile</string>
+    <string name="a11y_chat_not_helpful">Risposta non utile</string>
+    <string name="a11y_chat_mic_listening">In ascolto</string>
+    <string name="a11y_chat_mic_not_listening">Non in ascolto</string>
+    <string name="a11y_chat_mic_start">avvia la dettatura</string>
+    <string name="a11y_chat_mic_stop">interrompi la dettatura</string>
+    <string name="a11y_notification_new">Nuova</string>
+    <string name="a11y_home_show_list">mostra %1$s</string>
+    <string name="a11y_open_full_screen">apri a schermo intero</string>
+    <string name="a11y_guide_highlight_on_image">evidenzialo sull\'immagine</string>
+    <string name="a11y_guide_open_step">apri questo passo a schermo intero</string>
+    <string name="a11y_panel_control">%1$s, %2$s</string>
+    <string name="a11y_panel_show_control">mostra a cosa serve</string>
+</resources>
