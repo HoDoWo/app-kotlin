@@ -70,6 +70,8 @@ android {
         val excludes = listOf(
             "**/ui/**",
             "**/*MainActivity*.class",
+            "**/notifications/PhoneNotifier*.class",
+            "**/notifications/PhoneNotificationsWorker*.class",
             "**/*SkeletonScreen*.class",
             "**/*OpenRouterChatClient*.class",
             "**/*CameraScreen*.class",
@@ -155,6 +157,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // QR of the parcel collection code (encoder only, pure Java, no camera or Play Services).
     implementation("com.google.zxing:core:3.5.3")
+    // Hourly phone notifications (tip, energy advice, sales, parcels, sponsored).
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

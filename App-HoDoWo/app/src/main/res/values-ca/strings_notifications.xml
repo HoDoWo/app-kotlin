@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels of the phone notifications (docs/notifications.md). -->
+<resources>
+    <string name="notif_channel_energy">Consells i energia</string>
+    <string name="notif_channel_energy_body">El consell del dia i quan fer servir els teus electrodomèstics, actualitzat cada hora</string>
+    <string name="notif_channel_orders">Vendes i comandes</string>
+    <string name="notif_channel_orders_body">Vendes, diners disponibles i paquets per recollir</string>
+    <string name="notif_channel_messages">Missatges i ofertes</string>
+    <string name="notif_channel_messages_body">Missatges i ofertes nous als teus anuncis</string>
+    <string name="notif_channel_offers">Patrocinats i preus</string>
+    <string name="notif_channel_offers_body">Productes patrocinats per als teus electrodomèstics i canvis de preu a la cistella</string>
+</resources>

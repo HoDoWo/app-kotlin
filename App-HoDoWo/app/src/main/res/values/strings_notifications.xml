@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels of the phone notifications (docs/notifications.md). -->
+<resources>
+    <string name="notif_channel_energy">Tips and energy</string>
+    <string name="notif_channel_energy_body">The tip of the day and when to run your appliances, updated every hour</string>
+    <string name="notif_channel_orders">Sales and orders</string>
+    <string name="notif_channel_orders_body">Sales, money available and parcels to collect</string>
+    <string name="notif_channel_messages">Messages and offers</string>
+    <string name="notif_channel_messages_body">New messages and offers on your listings</string>
+    <string name="notif_channel_offers">Sponsored and prices</string>
+    <string name="notif_channel_offers_body">Sponsored products for your appliances and price changes in your cart</string>
+</resources>

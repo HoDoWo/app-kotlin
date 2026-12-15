@@ -169,4 +169,18 @@ class NotificationsViewModelTest {
         assertNull(vm.uiState.value.error)
         assertEquals(emptySet<String>(), store.seen())
     }
+
+    @Test
+    fun withACountryTheBellAlsoShowsTipAndEnergyAdvice() = runTest(dispatcher) {
+        coEvery { service.phoneNotifications("IT", listOf("pump")) } returns listOf(
+            notification("tip:d1", unread = false, kind = "tip"), notification("energy:IT:d1", unread = false, kind = "energy")
+        )
+        val vm = NotificationsViewModel(service, store, country = { "IT" }, searches = { listOf("pump") })
+
+        vm.load()
+        advanceUntilIdle()
+
+        assertEquals(listOf("tip", "energy"), vm.uiState.value.items.map { it.kind })
+        assertEquals(0, vm.uiState.value.badge)
+    }
 }
