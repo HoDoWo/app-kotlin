@@ -85,6 +85,46 @@ class AppPreferencesViewModelTest {
     }
 
     @Test
+    fun aTintPreviewIsShownAtOnceButNotStored() = runTest(dispatcher) {
+        val repository = UserPreferencesRepository(FakePreferencesDataStore())
+        val viewModel = AppPreferencesViewModel(repository)
+
+        viewModel.previewColourTint(BLUE_TINT, 0.6f)
+
+        val shown = viewModel.preferences.filterNotNull().first { it.colourTint == BLUE_TINT }
+        assertEquals(0.6f, shown.tintStrength, 0f)
+        assertEquals(UserPreferences.DEFAULT_TINT, repository.preferences.first().colourTint)
+    }
+
+    @Test
+    fun storingTheTintEndsThePreview() = runTest(dispatcher) {
+        val repository = UserPreferencesRepository(FakePreferencesDataStore())
+        val viewModel = AppPreferencesViewModel(repository)
+        viewModel.previewColourTint(BLUE_TINT, 0.6f)
+
+        viewModel.setColourTint(ROSE_TINT, 0.4f)
+        assertEquals(ROSE_TINT, repository.preferences.first().colourTint)
+        // A later change in the store shows through: the preview is gone.
+        repository.setColourTint(BLUE_TINT, 0.2f)
+        val shown = viewModel.preferences.filterNotNull().first { it.tintStrength == 0.2f }
+        assertEquals(BLUE_TINT, shown.colourTint)
+    }
+
+    @Test
+    fun turningTheTintOffGoesBackToNoFilterAndTheDefaultTint() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.setColourVisionMode(ColourVisionMode.TINT)
+        viewModel.setColourTint(BLUE_TINT, 0.6f)
+        viewModel.previewColourTint(ROSE_TINT, 0.5f)
+
+        viewModel.turnOffColourTint()
+
+        val off = viewModel.preferences.filterNotNull().first { it.colourVisionMode == ColourVisionMode.NONE }
+        assertEquals(UserPreferences.DEFAULT_TINT, off.colourTint)
+        assertEquals(UserPreferences.DEFAULT_TINT_STRENGTH, off.tintStrength, 0f)
+    }
+
+    @Test
     fun resetPublishesTheDefaults() = runTest(dispatcher) {
         val viewModel = createViewModel()
         viewModel.setHighContrast(true)
@@ -143,5 +183,10 @@ class AppPreferencesViewModelTest {
         val context: Context = mockk(relaxed = true)
         val factory = AppPreferencesViewModel.factory(context)
         assertNotNull(factory)
+    }
+
+    private companion object {
+        const val BLUE_TINT = 0xFF90CAF9.toInt()
+        const val ROSE_TINT = 0xFFF8BBD0.toInt()
     }
 }

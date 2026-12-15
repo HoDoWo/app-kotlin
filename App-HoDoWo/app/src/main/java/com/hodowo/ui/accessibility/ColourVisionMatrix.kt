@@ -137,8 +137,12 @@ object ColourVisionMatrix {
     internal fun grayscale(): FloatArray = FloatArray(9) { LUMA[it % 3] }
 
     /**
-     * (1 − s) · colour + s · luminance · tint: a blend towards a monochrome image in
-     * the tint colour. Null when there is nothing to blend (strength 0).
+     * The colour tint (#224): (1 − s) · colour + s · luminance · tint / luminance(tint).
+     * Every colour moves towards the tint's hue but keeps its luminance, and WCAG
+     * contrast depends only on luminance, so text keeps its contrast until a channel
+     * clips at 1 (near-white backgrounds). [TintSafety] caps the strength where that
+     * would take any text below AA. Null when there is nothing to blend (strength 0)
+     * or the tint has no light to normalise by (black).
      */
     internal fun tint(tintArgb: Int, strength: Float): FloatArray? {
         val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return null
@@ -148,10 +152,12 @@ object ColourVisionMatrix {
             (tintArgb shr 8 and 0xFF) / 255f,
             (tintArgb and 0xFF) / 255f
         )
+        val tintLuminance = LUMA[0] * tint[0] + LUMA[1] * tint[1] + LUMA[2] * tint[2]
+        if (tintLuminance <= 0f) return null
         return FloatArray(9) { index ->
             val row = index / 3
             val column = index % 3
-            (1 - s) * IDENTITY_3[index] + s * tint[row] * LUMA[column]
+            (1 - s) * IDENTITY_3[index] + s * tint[row] / tintLuminance * LUMA[column]
         }
     }
 

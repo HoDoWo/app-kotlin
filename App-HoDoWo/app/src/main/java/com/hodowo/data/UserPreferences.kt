@@ -15,7 +15,7 @@ data class UserPreferences(
     val dynamicColour: Boolean = false,
     val fontScale: Float = DEFAULT_FONT_SCALE,
     val colourVisionMode: ColourVisionMode = ColourVisionMode.NONE,
-    /** ARGB colour of the tint mode. */
+    /** ARGB colour of the tint mode; the default is the amber preset (TintSafety.Preset.AMBER, #224). */
     val colourTint: Int = DEFAULT_TINT,
     /** 0 (no tint) .. 1 (full tint). */
     val tintStrength: Float = DEFAULT_TINT_STRENGTH,
@@ -28,7 +28,7 @@ data class UserPreferences(
         const val DEFAULT_FONT_SCALE = 1f
         const val MIN_FONT_SCALE = 0.85f
         const val MAX_FONT_SCALE = 2f
-        const val DEFAULT_TINT = 0xFFFFC107.toInt()
+        const val DEFAULT_TINT = 0xFFFFCC80.toInt()
         const val DEFAULT_TINT_STRENGTH = 0.3f
     }
 }
