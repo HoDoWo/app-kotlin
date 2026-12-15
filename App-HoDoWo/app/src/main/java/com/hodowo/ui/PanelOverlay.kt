@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -380,13 +381,18 @@ private fun PanelPhotoWithOverlay(
                     size = size
                 )
 
-                // Outline, thicker while the control is selected.
+                // Outline, thicker while the control is selected. Its pattern also
+                // tells the kind apart, because some kinds look the same in grayscale
+                // or to colour-blind users (#223).
                 drawRect(
                     color = color,
                     topLeft = topLeft,
                     size = size,
                     style = Stroke(
-                        width = if (isSelected) 6f else 3f
+                        width = if (isSelected) 6f else 3f,
+                        pathEffect = control.type.outlinePattern()?.let { intervals ->
+                            PathEffect.dashPathEffect(FloatArray(intervals.size) { intervals[it].dp.toPx() })
+                        }
                     )
                 )
             }
@@ -445,6 +451,19 @@ private fun ControlType.label(): String = stringResource(
         ControlType.OTHER -> R.string.panel_type_other
     }
 )
+
+/**
+ * Dash pattern of a control's outline in dp (on, off, ...), one per kind, or null for a
+ * solid line (#223). Colour alone is not enough: dial and display, for instance, are
+ * nearly the same grey in grayscale.
+ */
+internal fun ControlType.outlinePattern(): FloatArray? = when (this) {
+    ControlType.BUTTON -> null
+    ControlType.DIAL -> floatArrayOf(10f, 5f)
+    ControlType.SWITCH -> floatArrayOf(4f, 4f)
+    ControlType.DISPLAY -> floatArrayOf(10f, 4f, 2f, 4f)
+    ControlType.OTHER -> floatArrayOf(1.5f, 4f)
+}
 
 /** Colour used to draw a control, one per kind (#214: from the theme, light and dark). */
 @Composable
