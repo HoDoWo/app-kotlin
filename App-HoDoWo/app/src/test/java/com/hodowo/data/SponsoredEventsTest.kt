@@ -1,7 +1,14 @@
 package com.hodowo.data
 
+import android.content.SharedPreferences
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -294,6 +301,236 @@ class SponsoredEventsTest {
     @Test
     fun emptyBatchDoesNotCallTheBackend() = runTest {
         remoteService().send(emptyList())
+        assertEquals(0, server.requestCount)
+    }
+
+    // ---------------------------------------------------------------
+    // Corners the happy path does not reach (coverage of #298)
+    // ---------------------------------------------------------------
+
+    private class CapturingRecorder : SponsoredEventRecorder {
+        val events = mutableListOf<SponsoredEvent>()
+
+        override fun recordImpression(
+            productId: String,
+            partnerName: String?,
+            campaignId: String?,
+            surface: SponsoredEvent.Surface
+        ) {
+            events += SponsoredEvent(SponsoredEvent.Type.IMPRESSION, productId, partnerName, campaignId, surface, 0)
+        }
+
+        override fun recordClick(
+            productId: String,
+            partnerName: String?,
+            campaignId: String?,
+            surface: SponsoredEvent.Surface
+        ) {
+            events += SponsoredEvent(SponsoredEvent.Type.CLICK, productId, partnerName, campaignId, surface, 0)
+        }
+    }
+
+    @Test
+    fun theNoOpRecorderAcceptsEverything() {
+        val recorder: SponsoredEventRecorder = NoSponsoredEventRecorder
+
+        // No campaign given: the interface default (null) is used.
+        recorder.recordImpression("p1", null, surface = SponsoredEvent.Surface.SEARCH)
+        recorder.recordClick("p1", null, surface = SponsoredEvent.Surface.SEARCH)
+    }
+
+    @Test
+    fun productExtensionsReportThePartnerAndCampaign() {
+        val recorder = CapturingRecorder()
+        val sponsored = MarketplaceProduct(
+            id = "p1",
+            title = "Washer",
+            description = "",
+            partnerName = "Bosch",
+            sellerName = "Ana",
+            campaignId = "spring",
+            sponsored = true
+        )
+        val community = MarketplaceProduct(
+            id = "p2",
+            title = "Pump",
+            description = "",
+            partnerName = null,
+            sellerName = "Ana"
+        )
+
+        recorder.recordImpression(sponsored, SponsoredEvent.Surface.SEARCH)
+        recorder.recordClick(sponsored, SponsoredEvent.Surface.MARKET_HOME)
+        recorder.recordClick(community, SponsoredEvent.Surface.NOTIFICATIONS)
+
+        assertEquals(3, recorder.events.size)
+        assertEquals(SponsoredEvent.Type.IMPRESSION, recorder.events[0].type)
+        assertEquals("Bosch", recorder.events[0].partnerName)
+        assertEquals("spring", recorder.events[0].campaignId)
+        assertEquals(SponsoredEvent.Type.CLICK, recorder.events[1].type)
+        // Without a partner the seller is reported, and there is no campaign.
+        assertEquals("Ana", recorder.events[2].partnerName)
+        assertEquals(null, recorder.events[2].campaignId)
+    }
+
+    @Test
+    fun zeroHeightOrSidewaysItemsAreNotVisible() {
+        // Zero height, of the item and of the window.
+        assertEquals(0f, SponsoredVisibility.visibleFraction(0f, 0f, 100f, 0f, 1000f, 1000f), 0.001f)
+        assertEquals(0f, SponsoredVisibility.visibleFraction(0f, 0f, 100f, 100f, 1000f, 0f), 0.001f)
+        // Completely to the right of the window.
+        assertEquals(0f, SponsoredVisibility.visibleFraction(1200f, 0f, 1300f, 100f, 1000f, 1000f), 0.001f)
+    }
+
+    @Test
+    fun eventsWithoutPartnerOrCampaignRoundTripThroughJson() {
+        val without = event().copy(partnerName = null, campaignId = null)
+        val json = without.toJson()
+
+        assertTrue(json.isNull("partner"))
+        assertTrue(json.isNull("campaign"))
+        assertEquals(without, SponsoredEvent.fromJson(json))
+        assertEquals(null, SponsoredEvent.fromJson(JSONObject("""{"type":"view"}""")))
+    }
+
+    @Test
+    fun corruptOrInvalidStoredEventsAreSkipped() {
+        assertTrue(decodeSponsoredEvents("not json").isEmpty())
+        assertTrue(decodeSponsoredEvents("[]").isEmpty())
+
+        val raw = """
+            [42,
+             {"type":"view","product_id":"p1","surface":"search","timestamp":1},
+             {"type":"impression","product_id":"p1","surface":"nowhere","timestamp":1},
+             {"type":"impression","product_id":"  ","surface":"search","timestamp":1},
+             {"type":"click","product_id":"p2","surface":"search","partner":null,"campaign":null,"timestamp":7}]
+        """.trimIndent()
+        val decoded = decodeSponsoredEvents(raw)
+
+        assertEquals(1, decoded.size)
+        assertEquals("p2", decoded.single().productId)
+        assertEquals(null, decoded.single().partnerName)
+        assertEquals(null, decoded.single().campaignId)
+        assertEquals(7L, decoded.single().timestamp)
+    }
+
+    @Test
+    fun prefsStoreIsEmptyWhenNothingWasSaved() {
+        val prefs = mockk<SharedPreferences>()
+        every { prefs.getString("pending_sponsored_events", null) } returns null
+
+        assertTrue(PrefsSponsoredEventStore(prefs).load().isEmpty())
+    }
+
+    @Test
+    fun prefsStoreKeepsTheQueueBetweenRestarts() {
+        val prefs = mockk<SharedPreferences>()
+        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+        val saved = slot<String>()
+        every { prefs.getString("pending_sponsored_events", null) } returns encodeSponsoredEvents(listOf(event()))
+        every { prefs.edit() } returns editor
+        every { editor.putString("pending_sponsored_events", capture(saved)) } returns editor
+        val store = PrefsSponsoredEventStore(prefs)
+
+        assertEquals(listOf(event()), store.load())
+
+        store.save(listOf(event("p2", SponsoredEvent.Type.CLICK)))
+        assertEquals(listOf(event("p2", SponsoredEvent.Type.CLICK)), decodeSponsoredEvents(saved.captured))
+        verify { editor.apply() }
+    }
+
+    @Test
+    fun eventsFromTheFutureAreNotRestored() = runTest {
+        val store = InMemorySponsoredEventStore(listOf(event(timestamp = 2_000)))
+        val tracker = SponsoredEventTracker(
+            sender = RecordingSender(),
+            store = store,
+            clock = { 1_000 },
+            scope = this
+        )
+
+        assertEquals(0, tracker.pendingCount())
+    }
+
+    @Test
+    fun recordingPrunesEventsThatAgedOutOfTheQueue() = runTest {
+        var now = 1_000L
+        val sender = RecordingSender()
+        val tracker = SponsoredEventTracker(sender, InMemorySponsoredEventStore(), clock = { now }, scope = this)
+
+        tracker.recordImpression("old", "Bosch", null, SponsoredEvent.Surface.SEARCH)
+        now += SponsoredEventTracker.DEFAULT_MAX_AGE_MILLIS + 1
+        tracker.recordClick("fresh", "Bosch", null, SponsoredEvent.Surface.SEARCH)
+        tracker.flush()
+
+        assertEquals(1, sender.batches.single().size)
+        assertEquals("fresh", sender.batches.single().single().productId)
+    }
+
+    @Test
+    fun aFailedFlushReportsTheErrorAndKeepsTheEvents() = runTest {
+        val errors = mutableListOf<Throwable>()
+        val sender = RecordingSender().apply { failNext = true }
+        val tracker = SponsoredEventTracker(
+            sender = sender,
+            store = InMemorySponsoredEventStore(),
+            clock = { 1_000 },
+            scope = this,
+            onError = { errors += it }
+        )
+
+        tracker.recordClick("p1", "Bosch", null, SponsoredEvent.Surface.SEARCH)
+        tracker.flush()
+
+        assertEquals(1, errors.size)
+        assertTrue(errors.single() is IOException)
+        assertEquals(1, tracker.pendingCount())
+    }
+
+    @Test
+    fun startFlushesEveryIntervalAndStopEndsTheLoop() = runTest {
+        val sender = RecordingSender()
+        val tracker = SponsoredEventTracker(
+            sender = sender,
+            store = InMemorySponsoredEventStore(),
+            clock = { 1_000 },
+            scope = this,
+            batchIntervalMillis = 5_000
+        )
+
+        tracker.start()
+        tracker.start() // Already running: no second loop.
+        val recorder: SponsoredEventRecorder = tracker
+        recorder.recordClick("p1", "Bosch", surface = SponsoredEvent.Surface.SEARCH)
+
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(1, sender.batches.size)
+        assertEquals(null, sender.batches.single().single().campaignId)
+
+        tracker.recordClick("p2", "Bosch", null, SponsoredEvent.Surface.SEARCH)
+        tracker.stop()
+        tracker.stop() // No loop running: stopping again does nothing.
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(1, sender.batches.size)
+        assertEquals(1, tracker.pendingCount())
+    }
+
+    @Test(expected = IOException::class)
+    fun aBlankTokenThrowsAndSendsNothing() = runTest {
+        remoteService(token = "  ").send(listOf(event()))
+    }
+
+    @Test
+    fun theDefaultHttpClientIsBuiltWhenNoneIsGiven() = runTest {
+        val service = RemoteSponsoredEventsService(
+            backendUrl = server.url("/").toString(),
+            tokenProvider = { null }
+        )
+
+        service.send(emptyList())
+
         assertEquals(0, server.requestCount)
     }
 }
