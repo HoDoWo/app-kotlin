@@ -6,6 +6,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.hodowo.ui.components.AppModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -54,7 +55,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -104,7 +110,12 @@ fun parcelSizeName(id: String?): String =
 @Composable
 fun ParcelSizePicker(selected: String?, onSelect: (String) -> Unit, showError: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.ship_parcel_size_title), style = MaterialTheme.typography.labelLarge, color = OnSurface)
+        Text(
+            stringResource(R.string.ship_parcel_size_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = OnSurface,
+            modifier = Modifier.semantics { heading() }
+        )
         Text(stringResource(R.string.ship_parcel_size_hint), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
         PARCEL_SIZES.forEach { size ->
             val isSelected = size.id == selected
@@ -130,7 +141,12 @@ fun ParcelSizePicker(selected: String?, onSelect: (String) -> Unit, showError: B
             }
         }
         if (showError) {
-            Text(stringResource(R.string.ship_size_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(R.string.ship_size_required),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
         }
     }
 }
@@ -191,7 +207,7 @@ fun TrackingSection(shipment: Shipment, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
             Icon(serviceIcon(shipment.service), contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
@@ -204,7 +220,7 @@ fun TrackingSection(shipment: Shipment, modifier: Modifier = Modifier) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(stringResource(R.string.track_number), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
                 Text(shipment.trackingNumber, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
@@ -238,10 +254,18 @@ fun TrackingSection(shipment: Shipment, modifier: Modifier = Modifier) {
 private fun TrackingTimeline(shipment: Shipment) {
     val reached = shipment.events.associate { it.code to it.at }
     val format = SimpleDateFormat("d MMM, HH:mm", currentLocale())
+    val doneText = stringResource(R.string.a11y_track_step_done)
+    val pendingText = stringResource(R.string.a11y_track_step_pending)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         allSteps(shipment.service).forEach { code ->
             val at = reached[code]
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The dot shows only by colour whether the step is reached, so say it.
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    stateDescription = if (at != null) doneText else pendingText
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     Modifier.size(12.dp).background(if (at != null) Primary else OutlineVariant, CircleShape)
                 )
@@ -313,11 +337,12 @@ fun PickupPointSheet(
 ) {
     var zip by rememberSaveable { mutableStateOf(startZip) }
     LaunchedEffect(Unit) { if (zip.isNotBlank()) onSearch(zip) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    AppModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 stringResource(if (service == SERVICE_LOCKER) R.string.ship_lockers_title else R.string.ship_points_title),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -336,13 +361,17 @@ fun PickupPointSheet(
                 isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                failed -> Text(stringResource(R.string.ship_points_error), color = MaterialTheme.colorScheme.error)
+                failed -> Text(
+                    stringResource(R.string.ship_points_error),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                     items(points, key = { it.id }) { point ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .selectable(selected = false, role = Role.Button, onClick = { onPick(point) })
+                                .clickable(role = Role.Button, onClick = { onPick(point) })
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

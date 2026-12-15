@@ -19,6 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,8 +99,9 @@ fun PublicProfileScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            ProfileAvatar(name = sellerName, size = 64, photoUrl = null)
-                            Column(modifier = Modifier.weight(1f)) {
+                            // Only the seller's initial, and the name is read right after.
+                            ProfileAvatar(name = sellerName, modifier = Modifier.clearAndSetSemantics {}, size = 64, photoUrl = null)
+                            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                                 Text(
                                     text = sellerName,
                                     style = MaterialTheme.typography.titleLarge,
@@ -144,7 +149,8 @@ fun PublicProfileScreen(
                     Text(
                         text = stringResource(R.string.profile_public_listings_by, sellerName),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = stringResource(R.string.profile_public_listings_body),
@@ -189,7 +195,7 @@ private fun RealProductListingCard(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onClick() }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -199,7 +205,8 @@ private fun RealProductListingCard(
             if (!product.imageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = imageData(product.imageUrl),
-                    contentDescription = product.title,
+                    // The title is read right after, as part of the same card.
+                    contentDescription = null,
                     modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )

@@ -85,6 +85,11 @@ import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.PrimaryFixed
 import com.hodowo.viewmodel.ManualGuide
 import com.hodowo.viewmodel.ManualStep
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 
 private const val VIEWER_MAX_ZOOM = 5f
 private const val VIEWER_DOUBLE_TAP_ZOOM = 2.5f
@@ -215,7 +220,7 @@ private fun ViewerTopBar(
             fontSize = 16.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).semantics { heading() }
         )
         if (toggleLabel != null) {
             TextButton(onClick = onToggle) {
@@ -353,6 +358,7 @@ private fun ZoomableGuideImage(
                 )
                 // Pins only once the proportions are known, so they land on the right control.
                 if (imageRatio != null) {
+                    val openStepLabel = stringResource(R.string.a11y_guide_open_step)
                     PinLines(pinMarkers, selectedIndex = selected, modifier = Modifier.fillMaxSize(), zoom = scale)
                     pinMarkers.forEach { pin ->
                         val index = pin.index
@@ -373,8 +379,11 @@ private fun ZoomableGuideImage(
                                     scaleY = 1f / scale
                                 }
                                 .clip(CircleShape)
-                                .clickable { onSelect(index) }
-                                .semantics { contentDescription = pinDescription }
+                                .clickable(onClickLabel = openStepLabel, role = Role.Button) { onSelect(index) }
+                                .semantics {
+                                    contentDescription = pinDescription
+                                    this.selected = isSelected
+                                }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -395,7 +404,7 @@ private fun ZoomableGuideImage(
 
 /** The steps, the only part that scrolls; it follows the pin chosen on the image. */
 @Composable
-private fun StepsPane(guide: ManualGuide, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun StepsPane(guide: ManualGuide, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     // The header is the first item of the list, so the steps start at position 1.
     LaunchedEffect(selected) {
@@ -445,6 +454,7 @@ private fun StepsPane(guide: ManualGuide, selected: Int?, onSelect: (Int) -> Uni
 
 @Composable
 private fun StepRow(step: ManualStep, isSelected: Boolean, onClick: () -> Unit) {
+    val highlightLabel = stringResource(R.string.a11y_guide_highlight_on_image)
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
@@ -452,7 +462,12 @@ private fun StepRow(step: ManualStep, isSelected: Boolean, onClick: () -> Unit) 
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(if (isSelected) PrimaryFixed else Color.Transparent)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = highlightLabel, role = Role.Button, onClick = onClick)
+            // One item per step, a heading to jump from step to step.
+            .semantics {
+                heading()
+                selected = isSelected
+            }
             .padding(10.dp)
     ) {
         StepNumber(step.number)
@@ -517,7 +532,11 @@ private fun StepCallout(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    // Previous / Next change the step: TalkBack reads the new title.
+                    modifier = Modifier.weight(1f).semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    }
                 )
                 IconButton(onClick = onClose) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.guide_close_step))

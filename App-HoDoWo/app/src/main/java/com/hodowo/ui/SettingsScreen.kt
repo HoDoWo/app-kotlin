@@ -50,6 +50,7 @@ import com.hodowo.R
 import com.hodowo.data.ColourVisionMode
 import com.hodowo.data.ThemeMode
 import com.hodowo.data.UserPreferences
+import com.hodowo.ui.accessibility.TintSafety
 import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.viewmodel.APP_LANGUAGES
 import com.hodowo.viewmodel.AppPreferencesViewModel
@@ -58,6 +59,7 @@ import com.hodowo.viewmodel.TextSizeOption
 import com.hodowo.viewmodel.languageOptionFor
 import com.hodowo.viewmodel.textSizeOptionFor
 import com.hodowo.viewmodel.textSizePercent
+import kotlin.math.roundToInt
 
 private val ROW_MIN_HEIGHT = 56.dp
 private val SCREEN_PADDING = 16.dp
@@ -77,12 +79,28 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
     val current = preferences ?: UserPreferences()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     var showTextSize by rememberSaveable { mutableStateOf(false) }
+    var showTint by rememberSaveable { mutableStateOf(false) }
     if (showTextSize) {
         BackHandler { showTextSize = false }
         TextSizeScreen(
             storedScale = current.fontScale,
             onScaleChosen = viewModel::setFontScale,
             onBack = { showTextSize = false }
+        )
+        return
+    }
+    if (showTint) {
+        BackHandler { showTint = false }
+        ColourTintScreen(
+            storedTint = current.colourTint,
+            storedStrength = current.tintStrength,
+            onPreview = viewModel::previewColourTint,
+            onChosen = viewModel::setColourTint,
+            onTurnOff = {
+                viewModel.turnOffColourTint()
+                showTint = false
+            },
+            onBack = { showTint = false }
         )
         return
     }
@@ -147,6 +165,15 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
                     onClick = { dialog = SettingsDialog.COLOUR_FILTER }
                 )
             }
+            if (current.colourVisionMode == ColourVisionMode.TINT) {
+                item {
+                    ValueRow(
+                        title = stringResource(R.string.settings_tint_row),
+                        value = tintLabel(current.colourTint, current.tintStrength),
+                        onClick = { showTint = true }
+                    )
+                }
+            }
 
             item { SectionHeader(R.string.settings_section_language) }
             item {
@@ -182,7 +209,12 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
             title = stringResource(R.string.settings_colour_filter),
             options = ColourVisionMode.entries.map { it to stringResource(it.label()) },
             selected = current.colourVisionMode,
-            onSelect = { viewModel.setColourVisionMode(it); close() },
+            onSelect = {
+                viewModel.setColourVisionMode(it)
+                close()
+                // The tint needs a colour and an intensity: choose them right away (#224).
+                if (it == ColourVisionMode.TINT) showTint = true
+            },
             onDismiss = close,
             summaries = ColourVisionMode.entries
                 .mapNotNull { mode -> mode.summary()?.let { mode to stringResource(it) } }
@@ -355,14 +387,15 @@ internal fun ColourVisionMode.label(): Int = when (this) {
     ColourVisionMode.TINT -> R.string.settings_colour_filter_tint
 }
 
-/** One sentence on what the filter does; tint gets its own in #224. */
+/** One sentence on what the filter does; Off needs none. */
 @StringRes
 private fun ColourVisionMode.summary(): Int? = when (this) {
     ColourVisionMode.PROTANOPIA -> R.string.settings_colour_filter_protanopia_summary
     ColourVisionMode.DEUTERANOPIA -> R.string.settings_colour_filter_deuteranopia_summary
     ColourVisionMode.TRITANOPIA -> R.string.settings_colour_filter_tritanopia_summary
     ColourVisionMode.GRAYSCALE -> R.string.settings_colour_filter_grayscale_summary
-    else -> null
+    ColourVisionMode.TINT -> R.string.settings_colour_filter_tint_summary
+    ColourVisionMode.NONE -> null
 }
 
 @StringRes
@@ -371,6 +404,19 @@ internal fun TextSizeOption.label(): Int = when (this) {
     TextSizeOption.DEFAULT -> R.string.settings_text_size_default
     TextSizeOption.LARGE -> R.string.settings_text_size_large
     TextSizeOption.EXTRA_LARGE -> R.string.settings_text_size_extra_large
+}
+
+/** "Amber · 30 %": the tint's preset (or Custom) and the strength actually applied. */
+@Composable
+private fun tintLabel(tint: Int, strength: Float): String {
+    val name = when (TintSafety.presetOf(tint)) {
+        TintSafety.Preset.AMBER -> R.string.settings_tint_amber
+        TintSafety.Preset.BLUE -> R.string.settings_tint_blue
+        TintSafety.Preset.ROSE -> R.string.settings_tint_rose
+        null -> R.string.settings_tint_custom
+    }
+    val percent = (TintSafety.safeStrength(tint, strength) * 100).roundToInt()
+    return stringResource(R.string.settings_tint_row_value, stringResource(name), percent)
 }
 
 @Composable

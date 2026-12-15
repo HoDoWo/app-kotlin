@@ -33,7 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.hodowo.ui.components.AppModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.AppNotification
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.NotificationTarget
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.Primary
@@ -55,6 +61,10 @@ import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.viewmodel.NotificationsUiState
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -66,15 +76,18 @@ import androidx.compose.ui.res.stringResource
 fun NotificationsSheet(
     state: NotificationsUiState,
     onOpen: (AppNotification) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.windowColourVisionFilter()) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.windowColourVisionFilter()) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.notifications_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .semantics { heading() }
             )
             when {
                 state.items.isEmpty() && state.isLoading -> Box(
@@ -89,12 +102,33 @@ fun NotificationsSheet(
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         items(state.items, key = { it.id }) { item ->
-                            NotificationRow(
-                                item = item,
-                                isNew = state.isNew(item),
-                                time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
-                                onClick = { onOpen(item) }
-                            )
+                            val sponsored = (item.target as? NotificationTarget.Product)
+                                ?.product
+                                ?.takeIf { it.sponsored }
+                            if (sponsored != null) {
+                                SponsoredImpression(
+                                    product = sponsored,
+                                    surface = SponsoredEvent.Surface.NOTIFICATIONS,
+                                    recorder = tracker
+                                ) {
+                                    NotificationRow(
+                                        item = item,
+                                        isNew = state.isNew(item),
+                                        time = null,
+                                        onClick = {
+                                            tracker.recordClick(sponsored, SponsoredEvent.Surface.NOTIFICATIONS)
+                                            onOpen(item)
+                                        }
+                                    )
+                                }
+                            } else {
+                                NotificationRow(
+                                    item = item,
+                                    isNew = state.isNew(item),
+                                    time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
+                                    onClick = { onOpen(item) }
+                                )
+                            }
                         }
                     }
                 }
@@ -133,10 +167,13 @@ private fun EmptyNotifications(error: String?) {
 
 @Composable
 private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
+    val newText = stringResource(R.string.a11y_notification_new)
+    // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (isNew) stateDescription = newText }
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

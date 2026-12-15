@@ -57,6 +57,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -182,7 +187,7 @@ private fun SaleCard(
     Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             sale.items.forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Inventory2, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(item.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -234,7 +239,11 @@ private fun SaleCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.sales_handed_over_done), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.sales_handed_over_done),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
                     }
                 }
             }
@@ -274,21 +283,26 @@ private fun HandoverDialog(
                     enabled = !handover.locked,
                     isError = error != null,
                     supportingText = if (error != null) {
-                        { Text(error) }
+                        { Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                     } else {
                         null
                     },
                     textStyle = MaterialTheme.typography.headlineSmall.copy(letterSpacing = CODE_SPACING),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onConfirm() }),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { if (error != null) error(error) }
                 )
             }
         },
         confirmButton = {
             Button(onClick = onConfirm, enabled = handover.canConfirm) {
                 if (handover.isChecking) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    // Keeps the button named while the spinner replaces its text.
+                    val confirmLabel = stringResource(R.string.sales_handover_confirm)
+                    CircularProgressIndicator(
+                        Modifier.size(18.dp).semantics { contentDescription = confirmLabel },
+                        strokeWidth = 2.dp
+                    )
                 } else {
                     Text(stringResource(R.string.sales_handover_confirm))
                 }
@@ -309,7 +323,11 @@ private fun LabelDialog(label: LabelState, onShare: () -> Unit, onDismiss: () ->
             Box(Modifier.fillMaxWidth().aspectRatio(LABEL_RATIO), contentAlignment = Alignment.Center) {
                 when {
                     label.isLoading -> CircularProgressIndicator()
-                    bitmap == null -> Text(stringResource(R.string.sales_label_failed), textAlign = TextAlign.Center)
+                    bitmap == null -> Text(
+                        stringResource(R.string.sales_label_failed),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                     else -> Image(
                         bitmap = bitmap,
                         contentDescription = stringResource(R.string.sales_label_title),
@@ -339,7 +357,12 @@ private fun SalesMessage(text: String, action: String?, onAction: () -> Unit) {
     ) {
         Icon(Icons.Default.Inventory2, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(48.dp))
         Spacer(Modifier.size(12.dp))
-        Text(text, textAlign = TextAlign.Center, color = OnSurfaceVariant)
+        Text(
+            text,
+            textAlign = TextAlign.Center,
+            color = OnSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
         if (action != null) {
             Spacer(Modifier.size(12.dp))
             Button(onClick = onAction) { Text(action) }

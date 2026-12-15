@@ -9,7 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +54,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -322,7 +327,8 @@ fun ChatScreen(
                             text = chatText(err),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f)
+                            // Announced by TalkBack when it appears.
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
                         )
                         IconButton(onClick = { viewModel.clearError() }, modifier = Modifier.size(24.dp)) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_dismiss), modifier = Modifier.size(16.dp))
@@ -350,7 +356,8 @@ fun ChatScreen(
                                 modifier = Modifier.padding(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LocalThumbnail(uri = uri, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
+                                // The visible "Photo attached" text next to it already says it (#226).
+                                LocalThumbnail(uri = uri, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.chat_photo_attached),
@@ -537,7 +544,9 @@ private fun ActiveApplianceTelemetryHeader(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (statusText.contains("Error", ignoreCase = true)) MaterialTheme.colorScheme.error
                     else Primary,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    // "Analyzing..." and the issue found are announced when they change.
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
 
@@ -560,7 +569,9 @@ fun FeedbackPill(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     isSelected: Boolean,
     selectedColor: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    /** What TalkBack says instead of [text], when [text] alone is unclear ("Yes" with no question). */
+    accessibilityLabel: String? = null
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -569,7 +580,13 @@ fun FeedbackPill(
             1.dp,
             if (isSelected) selectedColor else SurfaceContainerHigh
         ),
-        modifier = Modifier.clickable { onClick() }
+        // A choice: TalkBack says whether it is selected.
+        modifier = Modifier
+            .selectable(selected = isSelected, role = Role.Button, onClick = onClick)
+            .then(
+                if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel }
+                else Modifier
+            )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

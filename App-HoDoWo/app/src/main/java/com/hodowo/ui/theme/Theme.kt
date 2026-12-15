@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import com.hodowo.data.UserPreferences
 import com.hodowo.data.appFontScale
 import com.hodowo.data.isDark
+import com.hodowo.ui.components.LocalAppDensity
 
 /** The app theme from the stored choices (#212): theme mode, dynamic colour and text size. */
 @Composable
@@ -55,7 +56,11 @@ fun HoDoWoTheme(
 
     val density = LocalDensity.current
     val scaled = Density(density.density, appFontScale(density.fontScale, fontScale))
-    CompositionLocalProvider(LocalDensity provides scaled, LocalHighContrast provides highContrast) {
+    CompositionLocalProvider(
+        LocalDensity provides scaled,
+        LocalAppDensity provides scaled,
+        LocalHighContrast provides highContrast
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography

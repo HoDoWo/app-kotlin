@@ -10,7 +10,6 @@ import com.hodowo.R
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +70,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -189,6 +197,7 @@ private fun AuthHeader() {
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = OnOverlay,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 stringResource(R.string.auth_tagline),
@@ -242,6 +251,9 @@ private fun AuthFormCard(
     val emailError = state.emailError
     val passwordError = state.passwordError
     val confirmError = state.confirmError
+    val emailErrorText = emailError?.let { authMessage(it) }
+    val passwordErrorText = passwordError?.let { authMessage(it) }
+    val confirmErrorText = confirmError?.let { authMessage(it) }
 
     Card(
         modifier = modifier,
@@ -260,7 +272,7 @@ private fun AuthFormCard(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 4.dp).semantics { heading() },
             )
             Text(
                 if (isRegister) {
@@ -275,14 +287,14 @@ private fun AuthFormCard(
             OutlinedTextField(
                 value = state.email,
                 onValueChange = onEmailChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { emailErrorText?.let { error(it) } },
                 label = { Text(stringResource(R.string.auth_email)) },
                 leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
                 singleLine = true,
                 enabled = !state.isLoading,
                 isError = emailError != null,
                 supportingText = if (emailError != null) {
-                    { Text(authMessage(emailError)) }
+                    { Text(emailErrorText.orEmpty()) }
                 } else {
                     null
                 },
@@ -295,14 +307,14 @@ private fun AuthFormCard(
             OutlinedTextField(
                 value = state.password,
                 onValueChange = onPasswordChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { passwordErrorText?.let { error(it) } },
                 label = { Text(stringResource(R.string.auth_password)) },
                 leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                 singleLine = true,
                 enabled = !state.isLoading,
                 isError = passwordError != null,
                 supportingText = if (passwordError != null) {
-                    { Text(authMessage(passwordError)) }
+                    { Text(passwordErrorText.orEmpty()) }
                 } else {
                     null
                 },
@@ -331,14 +343,14 @@ private fun AuthFormCard(
                 OutlinedTextField(
                     value = state.confirmPassword,
                     onValueChange = onConfirmPasswordChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { confirmErrorText?.let { error(it) } },
                     label = { Text(stringResource(R.string.auth_confirm_password)) },
                     leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                     singleLine = true,
                     enabled = !state.isLoading,
                     isError = confirmError != null,
                     supportingText = if (confirmError != null) {
-                        { Text(authMessage(confirmError)) }
+                        { Text(confirmErrorText.orEmpty()) }
                     } else {
                         null
                     },
@@ -364,7 +376,10 @@ private fun AuthFormCard(
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(12.dp),
+                        // Sign-in failed: the user cannot go on until they read it.
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 }
             }
@@ -376,15 +391,17 @@ private fun AuthFormCard(
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
+                val submitLabel = if (isRegister) stringResource(R.string.auth_create_account) else stringResource(R.string.auth_log_in)
                 if (state.isLoading) {
+                    // Keeps the button named while the spinner replaces its text.
                     CircularProgressIndicator(
-                        Modifier.size(20.dp),
+                        Modifier.size(20.dp).semantics { contentDescription = submitLabel },
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
                     Text(
-                        if (isRegister) stringResource(R.string.auth_create_account) else stringResource(R.string.auth_log_in),
+                        submitLabel,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -441,7 +458,8 @@ private fun ModeSwitch(isRegister: Boolean, enabled: Boolean, onModeChange: (Aut
             .fillMaxWidth()
             .clip(CircleShape)
             .background(SurfaceContainerLow)
-            .padding(4.dp),
+            .padding(4.dp)
+            .selectableGroup(),
     ) {
         ModeTab(stringResource(R.string.auth_log_in), selected = !isRegister, enabled = enabled, modifier = Modifier.weight(1f)) {
             onModeChange(AuthMode.LOGIN)
@@ -458,7 +476,7 @@ private fun ModeTab(label: String, selected: Boolean, enabled: Boolean, modifier
         modifier = modifier
             .clip(CircleShape)
             .background(if (selected) Primary else Color.Transparent)
-            .clickable(enabled = enabled && !selected, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled && !selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

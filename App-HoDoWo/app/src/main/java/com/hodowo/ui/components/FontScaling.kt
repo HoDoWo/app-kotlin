@@ -1,9 +1,12 @@
 package com.hodowo.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
@@ -65,3 +68,17 @@ fun isLargeFontScale(): Boolean = isLargeFontScale(LocalDensity.current.fontScal
 @ReadOnlyComposable
 fun TextStyle.cappedTo(maxScale: Float = MAX_BADGE_SCALE): TextStyle =
     copy(fontSize = cappedFontSize(fontSize, maxScale), lineHeight = cappedFontSize(lineHeight, maxScale))
+
+/** The density with the in-app "Text size", set by the theme; null outside it. */
+val LocalAppDensity = staticCompositionLocalOf<Density?> { null }
+
+/**
+ * Content of a bottom sheet or dialog with the in-app "Text size" (#218). Such a window
+ * starts again from the system's density, so without this its text ignored the setting
+ * and stayed small while the rest of the app was at 200%.
+ */
+@Composable
+fun WithAppTextSize(content: @Composable () -> Unit) {
+    val density = LocalAppDensity.current
+    if (density == null) content() else CompositionLocalProvider(LocalDensity provides density, content = content)
+}

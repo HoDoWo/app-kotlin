@@ -23,6 +23,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -202,8 +208,11 @@ fun ProfileScreen(
                 actions = {
                     SettingsIconButton(onClick = onOpenSettings)
                     NotificationIconButton()
+                    val editProfileLabel = stringResource(R.string.profile_edit)
                     ProfileAvatar(
                         name = defaultName,
+                        // The avatar alone does not say what tapping it does.
+                        modifier = Modifier.semantics { contentDescription = editProfileLabel },
                         size = 34,
                         photoUrl = photoUrl,
                         onClick = {
@@ -235,7 +244,7 @@ fun ProfileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(modifier = Modifier.size(64.dp).clip(CircleShape).clickable { pickPhoto() }) {
+                        Box(modifier = Modifier.size(64.dp).clip(CircleShape).clickable(role = Role.Button) { pickPhoto() }) {
                             ProfileAvatar(name = defaultName, size = 64, photoUrl = photoUrl)
                             if (uploadingPhoto) {
                                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center).size(28.dp), strokeWidth = 2.dp)
@@ -309,7 +318,7 @@ fun ProfileScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(stringResource(R.string.profile_saved_manuals), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.profile_saved_manuals), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                                 Text(stringResource(R.string.profile_saved_manuals_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(pluralStringResource(R.plurals.profile_saved_count, bookmarkedGuides.size, bookmarkedGuides.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -325,13 +334,16 @@ fun ProfileScreen(
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         // The title takes what is left, so the button keeps its word on one line.
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(stringResource(R.string.profile_owned_appliances), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.profile_owned_appliances), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                             Text(stringResource(R.string.profile_owned_appliances_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(
+                                onClickLabel = stringResource(R.string.profile_add_appliance),
+                                role = Role.Button
+                            ) {
                                 newApplianceName = ""; newApplianceBrand = ""; newApplianceRoom = ""
                                 showAddApplianceDialog = true
                             }
@@ -397,13 +409,13 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.profile_listings), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.profile_listings), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                             Text(stringResource(R.string.profile_listings_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.clickable { onPostProduct() }
+                            modifier = Modifier.clickable(role = Role.Button) { onPostProduct() }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -422,7 +434,7 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                modifier = Modifier.fillMaxWidth().clickable { onOpenAuth() }
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenAuth() }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -452,7 +464,8 @@ fun ProfileScreen(
                                 Text(
                                     stringResource(R.string.profile_loading_listings),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
                         }
@@ -462,7 +475,7 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                modifier = Modifier.fillMaxWidth().clickable { onPostProduct() }
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPostProduct() }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -500,7 +513,7 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                modifier = Modifier.fillMaxWidth().clickable { onOpenMyListings() }
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenMyListings() }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -527,7 +540,7 @@ fun ProfileScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenOrders() }
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenOrders() }
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -573,7 +586,7 @@ fun ProfileScreen(
                     ) {
                         Column {
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { showAccountDialog = true }.padding(16.dp),
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { showAccountDialog = true }.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
@@ -590,7 +603,7 @@ fun ProfileScreen(
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { showSignOutConfirm = true }.padding(16.dp),
+                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { showSignOutConfirm = true }.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
@@ -617,7 +630,12 @@ fun ProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(modifier = Modifier.clip(CircleShape).clickable { pickPhoto() }) {
+                        Box(
+                            modifier = Modifier.clip(CircleShape).clickable(
+                                onClickLabel = stringResource(R.string.profile_change_photo),
+                                role = Role.Button
+                            ) { pickPhoto() }
+                        ) {
                             ProfileAvatar(name = editNameInput.ifBlank { defaultName }, size = 56, photoUrl = photoUrl)
                             if (uploadingPhoto) CircularProgressIndicator(modifier = Modifier.align(Alignment.Center).size(24.dp), strokeWidth = 2.dp)
                         }
@@ -798,7 +816,7 @@ internal fun BookmarkedGuideCard(guide: ManualGuide, onClick: () -> Unit) {
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onClick() }
     ) {
         if (isWide && imageUrl != null) {
             // Landscape: image on the right, text on the left
@@ -869,7 +887,7 @@ fun ApplianceCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(role = Role.Button) { onClick() }
     ) {
         Row(
             modifier = Modifier
@@ -985,7 +1003,7 @@ private fun ProfileListingCard(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onClick() }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -995,7 +1013,8 @@ private fun ProfileListingCard(
             if (!listing.imageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = imageData(listing.imageUrl),
-                    contentDescription = listing.title,
+                    // The title is read right after, as part of the same card.
+                    contentDescription = null,
                     modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )
@@ -1063,7 +1082,7 @@ private fun ProfileLinkCard(icon: ImageVector, title: String, body: String, onCl
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),

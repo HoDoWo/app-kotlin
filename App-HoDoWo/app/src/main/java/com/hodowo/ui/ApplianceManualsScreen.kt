@@ -24,6 +24,8 @@ import com.hodowo.viewmodel.Appliance
 import com.hodowo.viewmodel.ChatViewModel
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Shows one appliance and every manual / AI guide related to it.
@@ -109,7 +111,12 @@ fun ApplianceManualsScreen(
                             }
                         }
                         Column {
-                            Text(ap.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(
+                                ap.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.semantics { heading() }
+                            )
                             val details = listOfNotNull(ap.brand, ap.model).joinToString(" • ")
                             if (details.isNotBlank()) {
                                 Text(
@@ -183,9 +190,9 @@ fun ApplianceManualsScreen(
                     }
                 }
 
-                // Manuals
+                // Manuals: one heading for TalkBack, so the count is read with its title.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

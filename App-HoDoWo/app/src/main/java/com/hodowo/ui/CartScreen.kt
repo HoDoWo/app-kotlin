@@ -71,7 +71,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -374,7 +380,8 @@ private fun CartTopBar(onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 color = OnSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
             )
         }
     }
@@ -391,23 +398,28 @@ private fun CartMetaRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // The number and the label are read as one ("2 Items in Cart"), and again when it changes.
+            val itemsLabel = pluralStringResource(R.plurals.cart_items_label, itemCount)
             Box(
-                modifier = Modifier.size(24.dp).background(PrimaryFixed, CircleShape),
+                modifier = Modifier.size(24.dp).background(PrimaryFixed, CircleShape).clearAndSetSemantics {},
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "$itemCount", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Primary)
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = pluralStringResource(R.plurals.cart_items_label, itemCount),
+                text = itemsLabel,
                 style = MaterialTheme.typography.titleSmall,
                 color = OnSurface,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics {
+                    contentDescription = "$itemCount $itemsLabel"
+                    liveRegion = LiveRegionMode.Polite
+                }
             )
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = enabled, onClick = onEmptyCart)
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onEmptyCart)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -453,7 +465,8 @@ private fun GroupHeader(group: CartGroup) {
                 Text(
                     text = stringResource(if (community) R.string.cart_community_seller else R.string.cart_partner_shipment),
                     style = MaterialTheme.typography.titleSmall,
-                    color = OnSurface
+                    color = OnSurface,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
             if (!community) Pill(text = group.sellerName, background = PrimaryFixed, color = Primary)
@@ -465,8 +478,9 @@ private fun GroupHeader(group: CartGroup) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // The initials repeat the seller's name next to them.
                 Box(
-                    modifier = Modifier.size(24.dp).background(SecondaryContainer, CircleShape),
+                    modifier = Modifier.size(24.dp).background(SecondaryContainer, CircleShape).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -506,7 +520,13 @@ private fun CartMessage(text: String, buttonLabel: String, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Icon(imageVector = Icons.Default.ShoppingCart, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(48.dp))
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = OnSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = OnSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
         OutlinedButton(onClick = onClick) { Text(buttonLabel) }
     }
 }
@@ -526,7 +546,8 @@ private fun UnavailableBanner() {
         Text(
             text = stringResource(R.string.cart_unavailable_banner),
             style = MaterialTheme.typography.bodyMedium,
-            color = OnErrorContainer
+            color = OnErrorContainer,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }
@@ -550,6 +571,7 @@ private fun CartLineCard(
             else -> R.string.cart_badge_new
         }
     )
+    val lineTitle = line.title.ifBlank { stringResource(R.string.cart_product) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -560,11 +582,13 @@ private fun CartLineCard(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // The tick says which product it buys, not just "checkbox".
             Checkbox(
                 checked = line.selected,
                 onCheckedChange = { onToggle() },
                 enabled = line.available && !isUpdating,
-                colors = CheckboxDefaults.colors(checkedColor = Primary)
+                colors = CheckboxDefaults.colors(checkedColor = Primary),
+                modifier = Modifier.semantics { contentDescription = lineTitle }
             )
             Row(
                 modifier = Modifier
@@ -660,7 +684,8 @@ private fun LineNotes(line: CartLine, currency: String) {
 }
 
 @Composable
-private fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+internal fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+    val quantityDescription = stringResource(R.string.a11y_quantity, quantity)
     Row(
         modifier = Modifier.background(SurfaceContainerLow, RoundedCornerShape(8.dp)).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -672,7 +697,10 @@ private fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () 
             fontWeight = FontWeight.SemiBold,
             color = OnSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(24.dp)
+            modifier = Modifier.width(24.dp).semantics {
+                contentDescription = quantityDescription
+                liveRegion = LiveRegionMode.Polite
+            }
         )
         StepperButton(icon = Icons.Default.Add, description = stringResource(R.string.cart_increase), enabled = canIncrease, onClick = onIncrease)
     }
@@ -681,7 +709,7 @@ private fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () 
 @Composable
 private fun StepperButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, onClick = onClick),
+        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -709,7 +737,13 @@ private fun DeliveryCard(
         modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(text = stringResource(R.string.cart_delivery), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = OnSurface)
+        Text(
+            text = stringResource(R.string.cart_delivery),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = OnSurface,
+            modifier = Modifier.semantics { heading() }
+        )
         if (group.selectedCount == 0) {
             Text(
                 text = stringResource(R.string.cart_tick_to_buy, group.sellerName),
@@ -743,7 +777,12 @@ private fun ShippingAddressCard(address: ShippingAddress, needsStreet: Boolean, 
         modifier = Modifier.fillMaxWidth().background(SurfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(stringResource(R.string.ship_address_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.ship_address_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
+        )
         AddressField(address.name, R.string.ship_address_name, KeyboardType.Text) { onChange(address.copy(name = it)) }
         if (needsStreet) {
             AddressField(address.street, R.string.ship_address_street, KeyboardType.Text) { onChange(address.copy(street = it)) }
@@ -842,7 +881,12 @@ private fun OrderSummary(summary: CartSummary, currency: String) {
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = stringResource(R.string.cart_order_summary), style = MaterialTheme.typography.titleSmall, color = OnSurface)
+            Text(
+                text = stringResource(R.string.cart_order_summary),
+                style = MaterialTheme.typography.titleSmall,
+                color = OnSurface,
+                modifier = Modifier.semantics { heading() }
+            )
             SummaryRow(
                 label = pluralStringResource(R.plurals.cart_subtotal, count, count),
                 value = priceText(summary.subtotalCents, currency)
@@ -853,7 +897,11 @@ private fun OrderSummary(summary: CartSummary, currency: String) {
                 highlight = summary.shippingCents == 0
             )
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(SurfaceContainerHigh))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // "Total, VAT included, 120 €" as one item, read again when the quote changes it.
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = stringResource(R.string.cart_total), style = MaterialTheme.typography.titleMedium, color = OnSurface)
                     Text(
@@ -875,7 +923,7 @@ private fun OrderSummary(summary: CartSummary, currency: String) {
 
 @Composable
 private fun SummaryRow(label: String, value: String, highlight: Boolean = false) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
         Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
             color = if (highlight) Primary else OnSurface)
@@ -902,7 +950,12 @@ private val PAYMENT_CHOICES = mapOf(
 @Composable
 private fun PaymentMethods(methods: List<String>, chosen: String, onChoose: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(text = stringResource(R.string.cart_select_payment), style = MaterialTheme.typography.titleSmall, color = OnSurface)
+        Text(
+            text = stringResource(R.string.cart_select_payment),
+            style = MaterialTheme.typography.titleSmall,
+            color = OnSurface,
+            modifier = Modifier.semantics { heading() }
+        )
         methods.mapNotNull { method -> PAYMENT_CHOICES[method]?.let { method to it } }.forEach { (method, choice) ->
             val selected = method == chosen
             Card(
@@ -967,7 +1020,8 @@ private fun CheckoutBar(
                         is ShippingProblem.Point -> stringResource(R.string.ship_missing_point, problem.sellerName)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
             Button(

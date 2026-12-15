@@ -32,6 +32,8 @@ import com.hodowo.ui.theme.Primary
 import com.hodowo.viewmodel.Message
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 
 /**
  * User Outgoing Message Bubble.
@@ -49,43 +51,53 @@ fun UserMessageItem(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.End
     ) {
-        Surface(
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-            color = Primary,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth(0.85f)
+        // TalkBack reads the bubble and its time as one message: "You said: … , 8:50 PM".
+        val photoText = stringResource(R.string.chat_photo_attached)
+        val body = listOfNotNull(message.text?.takeIf { it.isNotBlank() }, message.imageUri?.let { photoText })
+            .joinToString(". ")
+        val messageDescription = stringResource(R.string.a11y_chat_message_from_you, body, formatTime(message.timestamp))
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = messageDescription }
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                message.text?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = 16.sp,
-                        color = OnPrimary,
-                        lineHeight = 23.sp
-                    )
-                }
+            Surface(
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
+                color = Primary,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth(0.85f)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    message.text?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontSize = 16.sp,
+                            color = OnPrimary,
+                            lineHeight = 23.sp
+                        )
+                    }
 
-                message.imageUri?.let { uri ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LocalThumbnail(
-                        uri = uri,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .clip(RoundedCornerShape(12.dp))
-                    )
+                    message.imageUri?.let { uri ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LocalThumbnail(
+                            uri = uri,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = formatTime(message.timestamp),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.padding(end = 4.dp)
-        )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = formatTime(message.timestamp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.padding(end = 4.dp)
+            )
+        }
 
         if (onRegenerate != null || onEdit != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

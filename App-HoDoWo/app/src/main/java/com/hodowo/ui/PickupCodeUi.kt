@@ -29,7 +29,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +78,11 @@ fun PickupCodeSection(
             !pickup.isReady -> StatusLine(Icons.Default.HourglassTop, stringResource(R.string.pickup_code_waiting))
             else -> {
                 val code = pickup.code.orEmpty()
-                Text(stringResource(R.string.pickup_code_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.pickup_code_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
                 pickup.qr?.let { content ->
                     QrCode(
                         content = content,
@@ -123,7 +130,12 @@ fun PickupCodeSection(
                             scan.attemptsLeft != null -> stringResource(R.string.pickup_code_wrong, scan.attemptsLeft)
                             else -> stringResource(R.string.payouts_failed)
                         }
-                        Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text(
+                            error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
                     }
                 }
             }
@@ -136,7 +148,11 @@ private fun StatusLine(icon: androidx.compose.ui.graphics.vector.ImageVector, te
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
     }
 }
 

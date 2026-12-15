@@ -33,6 +33,8 @@ data class MarketplaceProduct(
     val sellerName: String = "Community seller",
     val partnerName: String? = null,
     val sponsored: Boolean = false,
+    /** Campaign of a sponsored placement, when the backend sends one (#275). */
+    val campaignId: String? = null,
     val imageUrl: String? = null,
     val category: String? = null,
     val brand: String? = null,
@@ -489,6 +491,7 @@ class RemoteMarketplaceService(
             sellerName = item.textOrNull("seller_name") ?: "Community seller",
             partnerName = item.textOrNull("partner_name"),
             sponsored = item.optBoolean("sponsored", false),
+            campaignId = item.textOrNull("campaign") ?: item.textOrNull("campaign_id"),
             imageUrl = imageUrl,
             category = item.textOrNull("category"),
             brand = item.textOrNull("brand"),
