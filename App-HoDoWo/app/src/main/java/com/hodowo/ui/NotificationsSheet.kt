@@ -47,6 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.AppNotification
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.NotificationTarget
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.Primary
@@ -70,7 +76,8 @@ import androidx.compose.ui.semantics.stateDescription
 fun NotificationsSheet(
     state: NotificationsUiState,
     onOpen: (AppNotification) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.windowColourVisionFilter()) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -95,12 +102,33 @@ fun NotificationsSheet(
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         items(state.items, key = { it.id }) { item ->
-                            NotificationRow(
-                                item = item,
-                                isNew = state.isNew(item),
-                                time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
-                                onClick = { onOpen(item) }
-                            )
+                            val sponsored = (item.target as? NotificationTarget.Product)
+                                ?.product
+                                ?.takeIf { it.sponsored }
+                            if (sponsored != null) {
+                                SponsoredImpression(
+                                    product = sponsored,
+                                    surface = SponsoredEvent.Surface.NOTIFICATIONS,
+                                    recorder = tracker
+                                ) {
+                                    NotificationRow(
+                                        item = item,
+                                        isNew = state.isNew(item),
+                                        time = null,
+                                        onClick = {
+                                            tracker.recordClick(sponsored, SponsoredEvent.Surface.NOTIFICATIONS)
+                                            onOpen(item)
+                                        }
+                                    )
+                                }
+                            } else {
+                                NotificationRow(
+                                    item = item,
+                                    isNew = state.isNew(item),
+                                    time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
+                                    onClick = { onOpen(item) }
+                                )
+                            }
                         }
                     }
                 }
