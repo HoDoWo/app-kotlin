@@ -41,6 +41,7 @@
     <string name="settings_colour_filter_deuteranopia">Deuteranopia (green/red)</string>
     <string name="settings_colour_filter_deuteranopia_summary">For weak green vision: moves red and green differences into brightness and blue, so errors, warnings and confirmations look different.</string>
     <string name="settings_colour_filter_tritanopia">Tritanopia (blue/yellow)</string>
+    <string name="settings_colour_filter_tritanopia_summary">For weak blue vision: moves blue and yellow differences into red and green, so links, highlights and labels stand out from text.</string>
     <string name="settings_colour_filter_grayscale">Grayscale</string>
     <string name="settings_colour_filter_tint">Colour tint</string>
     <string name="settings_colour_filter_note">Applied to the whole app. The AR camera view is not filtered.</string>

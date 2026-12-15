@@ -1,7 +1,8 @@
-"""Tune the red/green correction matrices for HoDoWo (#220 protanopia, #221 deuteranopia).
+"""Tune the colour-vision correction matrices for HoDoWo (#220 protanopia,
+#221 deuteranopia, #222 tritanopia).
 
-Reproduces ColourVisionMatrix.PROTANOPIA_CORRECTION and DEUTERANOPIA_CORRECTION.
-Run: python3 tune_correction.py [protanopia|deuteranopia]  (default protanopia, needs numpy).
+Reproduces ColourVisionMatrix.PROTANOPIA_, DEUTERANOPIA_ and TRITANOPIA_CORRECTION.
+Run: python3 tune_correction.py [protanopia|deuteranopia|tritanopia]  (default protanopia, needs numpy).
 Pipeline evaluated, as on the phone:
   app colour (sRGB) -> filter matrix on sRGB values, clamped (GPU ColorMatrix)
   -> what the viewer sees: Machado 2009 simulation in linear RGB
@@ -24,9 +25,12 @@ SIMULATIONS = {
     'deuteranopia': np.array([[0.367322, 0.860646, -0.227968],
                               [0.280085, 0.672501, 0.047413],
                               [-0.011820, 0.042940, 0.968881]]),
+    'tritanopia': np.array([[1.255528, -0.076749, -0.178779],
+                            [-0.078411, 0.930809, 0.147602],
+                            [0.004733, 0.691367, 0.303900]]),
 }
 # Seed of the confusion pairs: the issue number, so each result is reproducible.
-SEEDS = {'protanopia': 220, 'deuteranopia': 221}
+SEEDS = {'protanopia': 220, 'deuteranopia': 221, 'tritanopia': 222}
 DEFICIENCY = sys.argv[1] if len(sys.argv) > 1 else 'protanopia'
 if DEFICIENCY not in SIMULATIONS:
     sys.exit(f'usage: tune_correction.py [{"|".join(SIMULATIONS)}]')
@@ -84,6 +88,11 @@ def daltonise(a, b):
     shift = np.array([[0, 0, 0], [a, 1, 0], [b, 0, 1]])
     return I + shift @ (I - SIM)
 
+# #219's blue/yellow daltonisation (ColourVisionMatrix.BLUE_YELLOW_SHIFT), the baseline for tritanopia.
+def daltonise_blue_yellow():
+    shift = np.array([[1, 0, 0.7], [0, 1, 0.7], [0, 0, 0]])
+    return I + shift @ (I - SIM)
+
 # The app's real pairs that a protanope or deuteranope must tell apart (Palette.kt, ExtendedColors.kt).
 PAIRS = {
     'error/success light':   ('#BA1A1A', '#1B8A3A'),
@@ -129,6 +138,56 @@ if DEFICIENCY == 'deuteranopia':
         'warning on light surface': ('#825100', '#F8F9FF'),
         'warning on dark surface':  ('#FFB95F', '#0E141B'),
     })
+
+# Tritanopia (#222) confuses blue with green and violet with grey, not red with green,
+# so it has its own pairs. Links, the verified partner name and the sponsored label
+# are the brand violet (primary), which in the dark theme is a pale lavender that a
+# tritanope sees as the grey of body text. PAIRS are maximised and never made worse;
+# GUARD_PAIRS are only never made worse: most are already clear to a tritanope, and
+# the last four cannot be pulled apart by any matrix that keeps the rest (lavender
+# link against grey text in the dark theme reaches ~12 only by bringing the light
+# panel's blue button and purple switch from 52 down to 24). Maximising them kept
+# the search at the identity. Those rely on the link underline and icons (#229).
+if DEFICIENCY == 'tritanopia':
+    PAIRS = {
+        'link/onSurface light':     ('#583AE2', '#0B1C30'),
+        'link/onSurfaceVar light':  ('#583AE2', '#3F4850'),
+        'success/link light':       ('#146E35', '#583AE2'),
+        'button/display light':     ('#1976D2', '#2E7D32'),
+        'button/display dark':      ('#90CAF9', '#A5D6A7'),
+        'dial/switch dark':         ('#FFB74D', '#CE93D8'),
+        'warning/error light':      ('#825100', '#BA1A1A'),
+        'error/link dark':          ('#FFB4AB', '#C8BFFF'),
+    }
+    STATUS_PAIRS = {}
+    GUARD_PAIRS = {
+        'sponsored label/strip light': ('#FFDDB8', '#583AE2'),
+        'discount badge/surface':      ('#FFDDB8', '#F8F9FF'),
+        'star/onSurfaceVar light':     ('#A36700', '#3F4850'),
+        'warning/link light':          ('#825100', '#583AE2'),
+        'warning/success light':       ('#825100', '#146E35'),
+        'error/link light':            ('#BA1A1A', '#583AE2'),
+        'button/switch light':         ('#1976D2', '#8E24AA'),
+        'primaryFixed/surface':        ('#E5DEFF', '#F8F9FF'),
+        'secondaryContainer/surface':  ('#DAE2FD', '#F8F9FF'),
+        'link/onSurface dark':         ('#C8BFFF', '#DDE3EE'),
+        'link/onSurfaceVar dark':      ('#C8BFFF', '#BFC7D2'),
+        'warning/error dark':          ('#FFB95F', '#FFB4AB'),
+        'success/button dark':         ('#7DDC93', '#90CAF9'),
+    }
+    TEXT = {
+        'link on light surface':    ('#583AE2', '#F8F9FF'),
+        'link on dark surface':     ('#C8BFFF', '#0E141B'),
+        'sponsored on strip light': ('#FFDDB8', '#583AE2'),
+        'sponsored on strip dark':  ('#E5DEFF', '#4126C9'),
+        'discount badge':           ('#2A1700', '#FFDDB8'),
+        'white on brand':           ('#FFFFFF', '#583AE2'),
+        'error on white':           ('#BA1A1A', '#FFFFFF'),
+        'success on white':         ('#146E35', '#FFFFFF'),
+        'warning on light surface': ('#825100', '#F8F9FF'),
+        'warning on dark surface':  ('#FFB95F', '#0E141B'),
+        'error on dark surface':    ('#FFB4AB', '#141218'),
+    }
 BRAND = ['#583AE2', '#7258FC', '#26008C']
 
 def evaluate(filt):
@@ -222,7 +281,10 @@ def show(name, m):
 
 if __name__ == '__main__':
     show('no filter', None)
-    show('#219 daltonise 0.7/0.7', daltonise(0.7, 0.7))
+    if DEFICIENCY == 'tritanopia':
+        show('#219 blue/yellow daltonise', daltonise_blue_yellow())
+    else:
+        show('#219 daltonise 0.7/0.7', daltonise(0.7, 0.7))
     rng = np.random.default_rng(7)
     best_p, best_s = np.zeros(6), score(np.zeros(6))
     for restart in range(10):
