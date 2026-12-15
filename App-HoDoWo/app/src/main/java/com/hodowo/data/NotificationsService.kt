@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -25,12 +26,23 @@ sealed interface NotificationTarget {
 
     /** My listings, where the seller sees what was sold. */
     data object MyListings : NotificationTarget
+
+    /** My orders: a parcel ready at the pickup point, with its collection code. */
+    data object Orders : NotificationTarget
+
+    /** Payouts: the money of a sale became available. */
+    data object Payouts : NotificationTarget
+
+    /** Home: the tip of the day and the off-peak card. */
+    data object Home : NotificationTarget
 }
 
 /**
- * One notification of the bell. [kind] is "message", "offer", "offer_accepted",
- * "offer_declined", "price_drop", "price_change" or "sponsored". [unread] is
- * false for the sponsored product; a new one still counts on the bell once.
+ * One notification of the bell and of the phone's notification bar. [kind] is "message",
+ * "offer", "offer_accepted", "offer_declined", "price_drop", "price_change", "sale",
+ * "money_available", "parcel_ready", "tip", "energy" or "sponsored" (Backend
+ * docs/notifications.md). [unread] is false for the tip, the energy advice and the
+ * sponsored product; a new one still counts on the bell once.
  */
 data class AppNotification(
     val id: String,
@@ -46,6 +58,14 @@ data class AppNotification(
 /** The notifications of the signed-in user, newest first. */
 interface NotificationsService {
     suspend fun notifications(): List<AppNotification>
+
+    /**
+     * What the phone's notification bar shows: the same list plus the tip of the day and
+     * the energy advice for [country] (ES or IT), and a sponsored product chosen with the
+     * user's appliances or last [searches].
+     */
+    suspend fun phoneNotifications(country: String, searches: List<String>): List<AppNotification> =
+        notifications()
 }
 
 /** Without a backend there is nothing to notify. */
@@ -58,15 +78,27 @@ class RemoteNotificationsService(
     private val backendUrl: String,
     private val tokenProvider: suspend () -> String?,
     private val httpClient: OkHttpClient = defaultClient(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** The app language: the tip, the energy advice and the parcels come in it. */
+    private val language: () -> String = { requestLanguage() }
 ) : NotificationsService {
 
-    override suspend fun notifications(): List<AppNotification> {
+    override suspend fun notifications(): List<AppNotification> = fetch(emptyMap(), emptyList())
+
+    override suspend fun phoneNotifications(country: String, searches: List<String>): List<AppNotification> =
+        fetch(mapOf("country" to country), searches.take(MAX_SEARCHES))
+
+    private suspend fun fetch(params: Map<String, String>, searches: List<String>): List<AppNotification> {
         // Signed out there is nobody to notify.
         val token = tokenProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val url = "${backendUrl.trimEnd('/')}$PATH".toHttpUrl().newBuilder().apply {
+            params.forEach { (key, value) -> addQueryParameter(key, value) }
+            searches.forEach { addQueryParameter("q", it) }
+        }.build()
         val request = Request.Builder()
-            .url("${backendUrl.trimEnd('/')}$PATH")
+            .url(url)
             .header("Authorization", "Bearer $token")
+            .header(AcceptLanguageInterceptor.HEADER, language())
             .get()
             .build()
         val text = withContext(ioDispatcher) {
@@ -84,6 +116,7 @@ class RemoteNotificationsService(
 
     companion object {
         internal const val PATH = "/api/notifications"
+        internal const val MAX_SEARCHES = 5
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15L, TimeUnit.SECONDS)
@@ -112,6 +145,9 @@ class RemoteNotificationsService(
             "conversation" -> json.textOrNull("id")?.let { NotificationTarget.Conversation(it) }
             "cart" -> NotificationTarget.Cart
             "my_listings" -> NotificationTarget.MyListings
+            "order" -> NotificationTarget.Orders
+            "payouts" -> NotificationTarget.Payouts
+            "home" -> NotificationTarget.Home
             "product" -> json.optJSONObject("product")?.let { NotificationTarget.Product(parseProduct(it)) }
             else -> null
         }

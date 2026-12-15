@@ -108,6 +108,7 @@ import com.hodowo.ui.theme.SurfaceContainer
 import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLow
 import com.hodowo.ui.theme.SurfaceContainerLowest
+import com.hodowo.ui.theme.isDarkScheme
 import com.hodowo.viewmodel.CartUiState
 import com.hodowo.viewmodel.CartViewModel
 import com.hodowo.viewmodel.CheckoutViewModel
@@ -156,10 +157,13 @@ fun CartScreen(
     }
     val paymentSheet = remember(paymentCallback) { PaymentSheet.Builder(paymentCallback) }.build()
 
+    // The app's own theme choice (light, dark, system), not only the phone's (#215).
+    val darkTheme = isDarkScheme
     LaunchedEffect(checkout.paymentToPresent) {
         val request = checkout.paymentToPresent ?: return@LaunchedEffect
         PaymentConfiguration.init(context, request.publishableKey)
         val configuration = PaymentSheet.Configuration.Builder(merchantDisplayName = "Howdowo").apply {
+            appearance(paymentSheetAppearance(darkTheme))
             if (request.paymentMethod == PAYMENT_GOOGLE_PAY) {
                 googlePay(
                     PaymentSheet.GooglePayConfiguration(
@@ -1024,4 +1028,14 @@ private fun PaymentSheetResult.toOutcome(): PaymentOutcome = when (this) {
     is PaymentSheetResult.Canceled -> PaymentOutcome.Canceled
     is PaymentSheetResult.Failed -> PaymentOutcome.Failed(error.message)
     else -> PaymentOutcome.Failed(null)
+}
+
+/**
+ * Stripe follows the phone's dark mode, not the theme chosen in the app's settings, so with
+ * the app in dark mode and the phone in light mode the payment sheet was white (#215). The
+ * same palette is given for both of Stripe's modes, so it always matches the app.
+ */
+private fun paymentSheetAppearance(dark: Boolean): PaymentSheet.Appearance {
+    val colors = if (dark) PaymentSheet.Colors.defaultDark else PaymentSheet.Colors.defaultLight
+    return PaymentSheet.Appearance(colorsLight = colors, colorsDark = colors)
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels of the phone notifications (docs/notifications.md). -->
+<resources>
+    <string name="notif_channel_energy">Consigli ed energia</string>
+    <string name="notif_channel_energy_body">Il consiglio del giorno e quando usare i tuoi elettrodomestici, aggiornato ogni ora</string>
+    <string name="notif_channel_orders">Vendite e ordini</string>
+    <string name="notif_channel_orders_body">Vendite, soldi disponibili e pacchi da ritirare</string>
+    <string name="notif_channel_messages">Messaggi e offerte</string>
+    <string name="notif_channel_messages_body">Nuovi messaggi e offerte sui tuoi annunci</string>
+    <string name="notif_channel_offers">Sponsorizzati e prezzi</string>
+    <string name="notif_channel_offers_body">Prodotti sponsorizzati per i tuoi elettrodomestici e cambi di prezzo nel carrello</string>
+</resources>
