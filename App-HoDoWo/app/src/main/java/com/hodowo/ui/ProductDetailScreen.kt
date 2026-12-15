@@ -28,6 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
@@ -58,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -630,11 +634,18 @@ private fun PartSection(product: ProductDetail.Part) {
 
 @Composable
 internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: String? = null) {
-    val (color, label) = when (compatibility) {
-        PartCompatibility.FITS -> Success to stringResource(R.string.product_fits)
-        PartCompatibility.DOES_NOT_FIT -> Error to stringResource(R.string.product_does_not_fit)
-        PartCompatibility.UNKNOWN -> OutlineVariant to stringResource(R.string.product_fit_unknown)
+    val color = when (compatibility) {
+        PartCompatibility.FITS -> Success
+        PartCompatibility.DOES_NOT_FIT -> Error
+        PartCompatibility.UNKNOWN -> OutlineVariant
     }
+    val label = stringResource(
+        when (compatibility) {
+            PartCompatibility.FITS -> R.string.product_fits
+            PartCompatibility.DOES_NOT_FIT -> R.string.product_does_not_fit
+            PartCompatibility.UNKNOWN -> R.string.product_fit_unknown
+        }
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.12f)) {
@@ -643,7 +654,9 @@ internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: Stri
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
+                // A different icon for each state, not only a different colour (#223): in
+                // grayscale or for colour-blind users the colours can look the same.
+                Icon(compatibility.icon(), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
                 Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
             }
         }
@@ -651,6 +664,13 @@ internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: Stri
             Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** The icon that tells the compatibility states apart without colour (#223). */
+internal fun PartCompatibility.icon(): ImageVector = when (this) {
+    PartCompatibility.FITS -> Icons.Filled.CheckCircle
+    PartCompatibility.DOES_NOT_FIT -> Icons.Filled.Cancel
+    PartCompatibility.UNKNOWN -> Icons.AutoMirrored.Filled.HelpOutline
 }
 
 // ---------- Bottom action bar ----------
