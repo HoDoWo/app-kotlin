@@ -161,6 +161,7 @@
     <string name="notifications_title">Notificacions</string>
     <string name="notifications_empty">Ja estàs al dia</string>
     <string name="notifications_empty_body">Aquí apareixeran els missatges, les ofertes sobre els teus anuncis i els canvis de preu del cistell.</string>
+    <string name="notifications_sponsored_cta">Veure i comprar</string>
     <plurals name="time_minutes_ago">
         <item quantity="one">fa %d min</item>
         <item quantity="other">fa %d min</item>

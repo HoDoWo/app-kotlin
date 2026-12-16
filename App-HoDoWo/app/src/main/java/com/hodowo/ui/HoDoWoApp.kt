@@ -283,6 +283,8 @@ fun HoDoWoApp(
 
     /** Opens what a notification is about, from any section. */
     fun openNotification(notification: AppNotification) {
+        // The tip and the energy advice have nothing to open: the list stays open.
+        if (!notification.opensScreen) return
         notificationsViewModel.close()
         val target = notification.target ?: return
         showApplianceManuals = false
@@ -320,7 +322,7 @@ fun HoDoWoApp(
                 showPayouts = true
                 currentTab = AppNavTab.PROFILE
             }
-            NotificationTarget.Home -> currentTab = AppNavTab.HOME
+            NotificationTarget.Home -> Unit
         }
     }
 

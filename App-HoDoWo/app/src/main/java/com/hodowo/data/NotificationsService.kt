@@ -53,7 +53,14 @@ data class AppNotification(
     val createdAt: Long?,
     val unread: Boolean,
     val target: NotificationTarget?
-)
+) {
+    /**
+     * True when tapping it opens another screen. The tip and the energy advice only
+     * inform: they are read in the list, so a tap does not close it.
+     */
+    val opensScreen: Boolean
+        get() = target != null && target != NotificationTarget.Home
+}
 
 /** The notifications of the signed-in user, newest first. */
 interface NotificationsService {
