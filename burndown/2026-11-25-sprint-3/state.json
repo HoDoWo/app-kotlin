@@ -1,4 +1,10 @@
 {
+ "PVTI_lADOFCkyKM4Bl88jzg-7q9o": {
+  "c": 0.0,
+  "done": true,
+  "issue": 14,
+  "title": "Create Project Documentation - Sprint 3"
+ },
  "PVTI_lADOFCkyKM4Bl88jzhJ4mEA": {
   "c": 0.0,
   "done": true,
@@ -58,12 +64,6 @@
   "done": true,
   "issue": 18,
   "title": "ARcore implementation"
- },
- "PVTI_lADOFCkyKM4Bl88jzg-7q9o": {
-  "c": 0.0,
-  "done": true,
-  "issue": 14,
-  "title": "Create Project Documentation - Sprint 3"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q-0": {
   "c": 0.0,
@@ -192,8 +192,8 @@
   "title": "WCAG AA contrast audit across light, dark, high-contrast and colour filters"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4jJc": {
-  "c": 2.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 229,
   "title": "Never rely on colour alone for status, errors and labels"
  },
