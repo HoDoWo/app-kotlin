@@ -54,8 +54,8 @@
   "title": "Font scaling audit and fixes: Home, Chat, Camera and Guides"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4l64": {
-  "c": 5.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 2,
   "title": "Landing page design system: responsive, dark mode and WCAG AA"
  },
@@ -168,8 +168,8 @@
   "title": "Colour tint mode with selectable tint and intensity"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4imM": {
-  "c": 1.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 225,
   "title": "Colour-vision preview screen and accessibility statement"
  },
@@ -180,14 +180,14 @@
   "title": "TalkBack audit: meaningful content descriptions and semantics"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4i4Y": {
-  "c": 2.5,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 227,
   "title": "Touch targets, focus order and keyboard navigation"
  },
  "PVTI_lADOFCkyKM4Bl88jzhJ4jA8": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 228,
   "title": "WCAG AA contrast audit across light, dark, high-contrast and colour filters"
  },

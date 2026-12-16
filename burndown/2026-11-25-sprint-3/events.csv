@@ -96,3 +96,7 @@ timestamp,issue,title,type,delta_hours
 2026-12-15T17:40:51+00:00,276,Upgrade Espresso and androidx.test so device tests run on API 35+,completed,-2.0
 2026-12-15T18:41:51+00:00,275,Sponsored product impression and click events,completed,-3.0
 2026-12-16T12:05:18+00:00,229,"Never rely on colour alone for status, errors and labels",completed,-2.0
+2026-12-16T17:47:43+00:00,2,"Landing page design system: responsive, dark mode and WCAG AA",completed,-5.0
+2026-12-16T17:15:26+00:00,225,Colour-vision preview screen and accessibility statement,completed,-1.5
+2026-12-16T17:39:08+00:00,227,"Touch targets, focus order and keyboard navigation",completed,-2.5
+2026-12-16T17:28:32+00:00,228,"WCAG AA contrast audit across light, dark, high-contrast and colour filters",completed,-3.0
