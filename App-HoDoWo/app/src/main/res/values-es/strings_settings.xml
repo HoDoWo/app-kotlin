@@ -72,4 +72,22 @@
     <string name="settings_cancel">Cancelar</string>
     <string name="settings_on">Activado</string>
     <string name="settings_off">Desactivado</string>
+
+    <!-- Colour filter preview and comfort-aid note (#225). -->
+    <string name="colour_sample_brand">Marca</string>
+    <string name="colour_sample_error">Error</string>
+    <string name="colour_sample_ok">Correcto</string>
+    <string name="colour_sample_rating">Estrellas</string>
+    <string name="colour_preview_intro">Prueba cada filtro en la muestra de abajo antes de aplicarlo. El filtro que usas ahora se pausa en esta pantalla para que puedas comparar.</string>
+    <string name="colour_preview_compare">Comparar lado a lado</string>
+    <string name="colour_preview_without">Sin filtro</string>
+    <string name="colour_preview_with">Con: %1$s</string>
+    <string name="colour_preview_sample_description">Muestra de la app. %1$s</string>
+    <string name="colour_preview_apply">Aplicar este filtro</string>
+    <string name="colour_preview_turn_off">Desactivar el filtro</string>
+    <string name="colour_preview_in_use">En uso</string>
+    <string name="colour_preview_aid_title">Una ayuda de comodidad, no un dispositivo médico</string>
+    <string name="colour_preview_aid_body">Estos filtros cambian el aspecto de HoDoWo para que los colores se distingan mejor. No diagnostican, tratan ni corrigen el daltonismo, y solo funcionan dentro de esta app. Para todo el teléfono, usa la Corrección de color de los ajustes de accesibilidad de Android.</string>
+    <string name="colour_preview_open_correction">Abrir la corrección de color de Android</string>
+    <string name="colour_preview_open_accessibility">Abrir los ajustes de accesibilidad de Android</string>
 </resources>

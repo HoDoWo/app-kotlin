@@ -180,7 +180,7 @@ fun ColourTintScreen(
             }
 
             SectionTitle(stringResource(R.string.settings_tint_preview_title))
-            TintPreview()
+            ColourSampleCard()
             Text(
                 stringResource(R.string.settings_tint_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -268,50 +268,6 @@ private fun CapNote(maxPercent: Int, atCap: Boolean) {
                 )
             }
         }
-    }
-}
-
-/** A sample of the app: text, a link, an error, a confirmation, a photo-like gradient and a button. */
-@Composable
-private fun TintPreview() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(72.dp)
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFF1976D2), Color(0xFF2E7D32), Color(0xFFE65100))),
-                        RoundedCornerShape(8.dp)
-                    )
-            )
-            Text(stringResource(R.string.settings_tint_preview_heading), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_tint_preview_body), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.settings_tint_preview_secondary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                stringResource(R.string.settings_tint_preview_link),
-                style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
-                color = MaterialTheme.colorScheme.primary
-            )
-            StatusLine(Icons.Default.Error, MaterialTheme.colorScheme.error, stringResource(R.string.settings_tint_preview_error))
-            StatusLine(Icons.Default.CheckCircle, Success, stringResource(R.string.settings_tint_preview_success))
-            Button(onClick = {}) { Text(stringResource(R.string.settings_tint_preview_button)) }
-        }
-    }
-}
-
-@Composable
-private fun StatusLine(icon: ImageVector, colour: Color, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(icon, contentDescription = null, tint = colour, modifier = Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = colour)
     }
 }
 

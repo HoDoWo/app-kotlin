@@ -81,4 +81,22 @@
     <string name="settings_cancel">Cancel</string>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
+
+    <!-- Colour filter preview and comfort-aid note (#225). -->
+    <string name="colour_sample_brand">Brand</string>
+    <string name="colour_sample_error">Error</string>
+    <string name="colour_sample_ok">OK</string>
+    <string name="colour_sample_rating">Stars</string>
+    <string name="colour_preview_intro">Try each filter on the sample below before you apply it. The filter you use now is paused on this screen, so you can compare.</string>
+    <string name="colour_preview_compare">Compare side by side</string>
+    <string name="colour_preview_without">Without filter</string>
+    <string name="colour_preview_with">With: %1$s</string>
+    <string name="colour_preview_sample_description">Sample of the app. %1$s</string>
+    <string name="colour_preview_apply">Apply this filter</string>
+    <string name="colour_preview_turn_off">Turn off the filter</string>
+    <string name="colour_preview_in_use">In use</string>
+    <string name="colour_preview_aid_title">A comfort aid, not a medical device</string>
+    <string name="colour_preview_aid_body">These filters change how HoDoWo looks, so that colours are easier to tell apart. They do not diagnose, treat or correct colour blindness, and they only work inside this app. For the whole phone, use Colour correction in Android\'s accessibility settings.</string>
+    <string name="colour_preview_open_correction">Open Android colour correction</string>
+    <string name="colour_preview_open_accessibility">Open Android accessibility settings</string>
 </resources>
