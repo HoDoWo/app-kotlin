@@ -47,6 +47,16 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.focusRing
+import com.hodowo.ui.components.tabMovesFocus
+import com.hodowo.ui.components.sendOnEnter
+import com.hodowo.ui.components.isActivationKey
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.draw.clip
 
 /**
  * Persistent Bottom Chat & Voice Repair Dock with Speech-to-Text hold-to-talk.
@@ -93,7 +103,7 @@ fun PersistentBottomChatDock(
                     // Camera Action
                     IconButton(
                         onClick = onOpenCamera,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.focusRing()
                     ) {
                         Icon(
                             imageVector = Icons.Default.PhotoCamera,
@@ -106,7 +116,7 @@ fun PersistentBottomChatDock(
                     // Attach File / Gallery Action
                     IconButton(
                         onClick = onPickGallery,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.focusRing()
                     ) {
                         Icon(
                             imageVector = Icons.Default.AttachFile,
@@ -134,7 +144,11 @@ fun PersistentBottomChatDock(
                                 fontSize = 14.sp
                             ),
                             maxLines = 4,
-                            modifier = Modifier.fillMaxWidth()
+                            // Hardware keyboard (#227): Enter sends, Shift+Enter new line, Tab leaves the field.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tabMovesFocus()
+                                .sendOnEnter(canSend = text.isNotBlank() && !isSending && !isRateLimited, onSend = onSend)
                         )
                     }
 
@@ -161,6 +175,18 @@ fun PersistentBottomChatDock(
                         shape = CircleShape,
                         color = animatedMicBg,
                         modifier = Modifier
+                            // 48dp to tap (#227); the round button keeps its 36dp look.
+                            .minimumInteractiveComponentSize()
+                            .focusRing()
+                            // A keyboard or switch starts dictation with Enter / Space and stops it the same way.
+                            .onKeyEvent { event ->
+                                if (!event.isActivationKey()) return@onKeyEvent false
+                                if (event.type == KeyEventType.KeyUp) {
+                                    if (isListening) onMicRelease() else onMicPress()
+                                }
+                                true
+                            }
+                            .focusable()
                             .size(36.dp)
                             .scale(animatedMicScale)
                             .semantics(mergeDescendants = true) {
@@ -201,7 +227,9 @@ fun PersistentBottomChatDock(
                         else Primary.copy(alpha = 0.4f),
                         shadowElevation = 1.dp,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(36.dp)
+                            .clip(CircleShape)
                             .clickable(enabled = text.isNotBlank() && !isSending && !isRateLimited, role = Role.Button) { onSend() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {

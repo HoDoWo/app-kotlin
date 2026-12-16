@@ -48,6 +48,8 @@ import com.hodowo.data.AuthManager
 import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.Primary
 import kotlinx.coroutines.launch
+import com.hodowo.ui.components.initialFocusWithKeyboard
+import androidx.compose.ui.text.input.ImeAction
 
 @Composable
 fun AuthDialog(
@@ -154,7 +156,10 @@ fun AuthDialog(
                         label = { Text(stringResource(R.string.auth_email)) },
                         leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        // Next / Tab go field to field in the order shown (#227); with a
+                        // hardware keyboard the dialog opens with the focus here.
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                        modifier = Modifier.initialFocusWithKeyboard().fillMaxWidth()
                     )
 
                     OutlinedTextField(
@@ -165,7 +170,8 @@ fun AuthDialog(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
-                            autoCorrectEnabled = false // Disables autocorrect and caching for security
+                            autoCorrectEnabled = false, // Disables autocorrect and caching for security
+                            imeAction = if (isSignUp) ImeAction.Next else ImeAction.Done
                         ),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -180,7 +186,8 @@ fun AuthDialog(
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Password,
-                                autoCorrectEnabled = false
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()

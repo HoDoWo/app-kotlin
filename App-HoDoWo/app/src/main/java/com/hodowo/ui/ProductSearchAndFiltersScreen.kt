@@ -112,6 +112,7 @@ import com.hodowo.ui.theme.Tertiary
 import com.hodowo.ui.theme.TertiaryContainer
 import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.viewmodel.MarketplaceViewModel
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 @Composable
 fun ProductSearchAndFiltersScreen(
@@ -323,6 +324,7 @@ fun ProductSearchAndFiltersScreen(
                 if (fitsBosch) {
                     Surface(
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .clip(CircleShape)
                             .clickable(role = Role.Button) { viewModel.toggleFitsBosch() },
                         color = Primary,
@@ -359,6 +361,7 @@ fun ProductSearchAndFiltersScreen(
                 if (under50) {
                     Surface(
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .clip(CircleShape)
                             .clickable(role = Role.Button) { viewModel.toggleUnder50() },
                         color = SurfaceContainer,
@@ -446,6 +449,7 @@ fun ProductSearchAndFiltersScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(8.dp))
                                         .toggleable(value = classification == "appliance", role = Role.Checkbox) {
                                             viewModel.setClassification(if (classification == "appliance") "all" else "appliance")
@@ -478,6 +482,7 @@ fun ProductSearchAndFiltersScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(8.dp))
                                         .toggleable(value = classification == "part", role = Role.Checkbox) {
                                             viewModel.setClassification(if (classification == "part") "all" else "part")
@@ -556,6 +561,7 @@ fun ProductSearchAndFiltersScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(10.dp))
                                         .toggleable(value = condition == "new" || condition == "all", role = Role.Checkbox) {
                                             viewModel.setCondition(if (condition == "new") "all" else "new")
@@ -588,6 +594,7 @@ fun ProductSearchAndFiltersScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(10.dp))
                                         .toggleable(value = condition == "used" || condition == "all", role = Role.Checkbox) {
                                             viewModel.setCondition(if (condition == "used") "all" else "used")

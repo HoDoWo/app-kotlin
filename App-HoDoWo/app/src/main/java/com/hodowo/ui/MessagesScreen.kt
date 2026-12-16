@@ -91,6 +91,11 @@ import kotlinx.coroutines.delay
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.focusRing
+import com.hodowo.ui.components.tabMovesFocus
+import com.hodowo.ui.components.sendOnEnter
+import androidx.compose.ui.focus.focusProperties
 
 private const val CURRENCY = "eur"
 private const val POLL_MILLIS = 10_000L
@@ -341,7 +346,8 @@ private fun InboxContent(
                                 RadioButton(
                                     selected = selectedApplianceId == id,
                                     onClick = { selectedApplianceId = id },
-                                    modifier = Modifier.clearAndSetSemantics {}
+                                    // Nor in the keyboard order: Tab stops once, on the card (#227).
+                                    modifier = Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false }
                                 )
                                 Text(
                                     text = label,
@@ -649,7 +655,11 @@ private fun ConversationInputRow(
                 value = text,
                 onValueChange = onTextChange,
                 placeholder = { Text(stringResource(R.string.messages_write)) },
-                modifier = Modifier.weight(1f),
+                // Hardware keyboard (#227): Enter sends, Shift+Enter new line, Tab leaves the field.
+                modifier = Modifier
+                    .weight(1f)
+                    .tabMovesFocus()
+                    .sendOnEnter(canSend = text.isNotBlank() && !isSending, onSend = onSend),
                 maxLines = 4,
                 shape = RoundedCornerShape(20.dp)
             )
@@ -657,7 +667,12 @@ private fun ConversationInputRow(
             IconButton(
                 onClick = onSend,
                 enabled = text.isNotBlank() && !isSending,
-                modifier = Modifier.size(44.dp).background(if (text.isNotBlank()) Primary else SurfaceContainerLow, CircleShape)
+                // 48dp to tap (#227) around the 44dp round button.
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .focusRing()
+                    .size(44.dp)
+                    .background(if (text.isNotBlank()) Primary else SurfaceContainerLow, CircleShape)
             ) {
                 if (isSending) {
                     // Keeps the button named while the spinner replaces its icon.

@@ -91,6 +91,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
+import com.hodowo.ui.components.MinTouchTarget
 
 private const val VIEWER_MAX_ZOOM = 5f
 private const val VIEWER_DOUBLE_TAP_ZOOM = 2.5f
@@ -367,14 +368,13 @@ private fun ZoomableGuideImage(
                         val isSelected = index == selected
                         val pinSize = scaledWithText(if (isSelected) 38.dp else 30.dp)
                         val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
-                        Surface(
-                            shape = CircleShape,
-                            color = pinColor(isSelected, pin.placed),
-                            border = BorderStroke(pinRingWidth(isSelected), OnOverlay),
-                            shadowElevation = 3.dp,
+                        // 48dp to tap at any zoom (#227); the dot inside keeps its size.
+                        val touch = maxOf(pinSize, MinTouchTarget)
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .offset(x = imageWidth * pin.x - pinSize / 2, y = imageHeight * pin.y - pinSize / 2)
-                                .size(pinSize)
+                                .offset(x = imageWidth * pin.x - touch / 2, y = imageHeight * pin.y - touch / 2)
+                                .size(touch)
                                 .graphicsLayer {
                                     scaleX = 1f / scale
                                     scaleY = 1f / scale
@@ -386,14 +386,22 @@ private fun ZoomableGuideImage(
                                     this.selected = isSelected
                                 }
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    "${step.number}",
-                                    color = OnOverlay,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = cappedFontSize(14.sp),
-                                    lineHeight = cappedFontSize(18.sp)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = pinColor(isSelected, pin.placed),
+                                border = BorderStroke(pinRingWidth(isSelected), OnOverlay),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier.size(pinSize)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "${step.number}",
+                                        color = OnOverlay,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = cappedFontSize(14.sp),
+                                        lineHeight = cappedFontSize(18.sp)
+                                    )
+                                }
                             }
                         }
                     }

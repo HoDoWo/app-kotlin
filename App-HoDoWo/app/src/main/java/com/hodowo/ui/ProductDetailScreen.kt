@@ -99,6 +99,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 /** Green used only for the "Fits" compatibility badge: not part of the theme palette. */
 
@@ -569,6 +570,7 @@ private fun SecondHandSection(
                 modifier = if (onOpenSellerProfile != null) {
                     Modifier
                         .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(
                             onClickLabel = stringResource(R.string.product_view_profile),

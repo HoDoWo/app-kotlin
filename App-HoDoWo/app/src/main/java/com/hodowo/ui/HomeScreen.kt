@@ -117,6 +117,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 /** Light orange of the "Market" action (tertiary-fixed in the mockup). */
 
@@ -321,6 +322,7 @@ private fun SectionHeader(section: ManualsSection, onSelect: (ManualsSection) ->
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
+                .minimumInteractiveComponentSize()
                 .semantics { heading() }
                 .clickable(onClickLabel = showOther, role = Role.Button) { onSelect(other) }
         )

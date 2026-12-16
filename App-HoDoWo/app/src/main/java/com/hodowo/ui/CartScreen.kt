@@ -133,6 +133,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.MinTouchTarget
+import com.hodowo.ui.components.focusRing
+import androidx.compose.ui.text.input.ImeAction
 
 /**
  * "Shopping Cart & Checkout" screen (#142, #143), following the Stitch design: the cart split
@@ -419,6 +423,7 @@ private fun CartMetaRow(
             )
             Row(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(enabled = enabled, role = Role.Button, onClick = onEmptyCart)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -431,6 +436,7 @@ private fun CartMetaRow(
         }
         Row(
             modifier = Modifier
+                .minimumInteractiveComponentSize()
                 .clip(RoundedCornerShape(8.dp))
                 .selectable(selected = allSelected, role = Role.Checkbox, onClick = onSelectAll),
             verticalAlignment = Alignment.CenterVertically
@@ -629,7 +635,8 @@ private fun CartLineCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = onRemove, enabled = !isUpdating, modifier = Modifier.size(28.dp)) {
+                        // Full 48dp button (#227); the icon keeps its size.
+                        IconButton(onClick = onRemove, enabled = !isUpdating, modifier = Modifier.focusRing()) {
                             Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.cart_remove_item), tint = OnSurfaceVariant,
                                 modifier = Modifier.size(18.dp))
                         }
@@ -695,7 +702,7 @@ private fun LineNotes(line: CartLine, currency: String) {
 internal fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: () -> Unit, onIncrease: () -> Unit) {
     val quantityDescription = stringResource(R.string.a11y_quantity, quantity)
     Row(
-        modifier = Modifier.background(SurfaceContainerLow, RoundedCornerShape(8.dp)).padding(2.dp),
+        modifier = Modifier.background(SurfaceContainerLow, RoundedCornerShape(8.dp)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         StepperButton(icon = Icons.Default.Remove, description = stringResource(R.string.cart_decrease), enabled = true, onClick = onDecrease)
@@ -717,7 +724,8 @@ internal fun QuantityStepper(quantity: Int, canIncrease: Boolean, onDecrease: ()
 @Composable
 private fun StepperButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        // 48dp (#227): was 28dp, too small to hit reliably.
+        modifier = Modifier.size(MinTouchTarget).clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -803,7 +811,7 @@ private fun ShippingAddressCard(address: ShippingAddress, needsStreet: Boolean, 
                 }
             }
         }
-        AddressField(address.phone, R.string.ship_address_phone, KeyboardType.Phone) {
+        AddressField(address.phone, R.string.ship_address_phone, KeyboardType.Phone, imeAction = ImeAction.Done) {
             onChange(address.copy(phone = it.filter { char -> char.isDigit() || char == '+' || char == ' ' }))
         }
     }
@@ -815,6 +823,8 @@ private fun AddressField(
     @StringRes label: Int,
     keyboard: KeyboardType,
     modifier: Modifier = Modifier.fillMaxWidth(),
+    // Next goes to the following field in the order shown (#227); the last one says Done.
+    imeAction: ImeAction = ImeAction.Next,
     onChange: (String) -> Unit
 ) {
     OutlinedTextField(
@@ -822,7 +832,7 @@ private fun AddressField(
         onValueChange = { onChange(it.take(MAX_ADDRESS_FIELD)) },
         label = { Text(stringResource(label)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = imeAction),
         modifier = modifier
     )
 }

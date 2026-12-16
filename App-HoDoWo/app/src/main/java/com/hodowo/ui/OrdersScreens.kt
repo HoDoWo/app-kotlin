@@ -118,6 +118,7 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.heightIn
+import com.hodowo.ui.components.focusRing
 
 // The deep indigo of the HoDoWo mockups.
 // The order accents follow the theme (#214).
@@ -323,13 +324,15 @@ private fun ConfirmationHero(state: OrderConfirmationState) {
                     val code = "#" + session.checkoutId.take(8).uppercase()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(code, fontWeight = FontWeight.SemiBold, color = OnSurface)
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            Icons.Default.ContentCopy,
-                            contentDescription = stringResource(R.string.orders_copy_code),
-                            tint = Secondary,
-                            modifier = Modifier.size(16.dp).clickable(role = Role.Button) { copyToClipboard(context, code, copiedText) }
-                        )
+                        // A 48dp button (#227) around the small copy icon.
+                        IconButton(onClick = { copyToClipboard(context, code, copiedText) }, modifier = Modifier.focusRing()) {
+                            Icon(
+                                Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.orders_copy_code),
+                                tint = Secondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

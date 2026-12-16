@@ -98,6 +98,7 @@ import com.hodowo.viewmodel.AuthMode
 import com.hodowo.viewmodel.AuthUiState
 import com.hodowo.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 /**
  * Stateful entry point: wires [AuthViewModel] and the Google account picker
@@ -475,6 +476,7 @@ private fun ModeSwitch(isRegister: Boolean, enabled: Boolean, onModeChange: (Aut
 private fun ModeTab(label: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .background(if (selected) Primary else Color.Transparent)
             .selectable(selected = selected, enabled = enabled && !selected, role = Role.Tab, onClick = onClick)

@@ -79,6 +79,10 @@ import com.hodowo.viewmodel.ChatViewModel
 import com.hodowo.viewmodel.Feedback
 import com.hodowo.viewmodel.Message
 import com.hodowo.viewmodel.SuggestedPart
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.focusRing
+import com.hodowo.ui.components.tabMovesFocus
+import com.hodowo.ui.components.initialFocusWithKeyboard
 
 @Composable
 fun ChatScreen(
@@ -178,14 +182,14 @@ fun ChatScreen(
             AppTopBar(
                 subtitle = stringResource(R.string.chat_section),
                 actions = {
-                    IconButton(onClick = { showHistory = true }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { showHistory = true }, modifier = Modifier.focusRing()) {
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = stringResource(R.string.chat_history),
                             tint = Primary
                         )
                     }
-                    IconButton(onClick = { viewModel.startNewChat() }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { viewModel.startNewChat() }, modifier = Modifier.focusRing()) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = stringResource(R.string.chat_new),
@@ -332,7 +336,7 @@ fun ChatScreen(
                             // Announced by TalkBack when it appears.
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
                         )
-                        IconButton(onClick = { viewModel.clearError() }, modifier = Modifier.size(24.dp)) {
+                        IconButton(onClick = { viewModel.clearError() }, modifier = Modifier.focusRing()) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_dismiss), modifier = Modifier.size(16.dp))
                         }
                     }
@@ -369,7 +373,7 @@ fun ChatScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 IconButton(
                                     onClick = { viewModel.clearSelectedImage() },
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.focusRing()
                                 ) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.chat_remove_photo), modifier = Modifier.size(16.dp))
                                 }
@@ -450,7 +454,8 @@ fun ChatScreen(
                     value = editText,
                     onValueChange = { editText = it },
                     maxLines = 6,
-                    modifier = Modifier.fillMaxWidth()
+                    // Keyboard (#227): focus starts here, Tab goes on to the buttons.
+                    modifier = Modifier.initialFocusWithKeyboard().fillMaxWidth().tabMovesFocus()
                 )
             },
             confirmButton = {
@@ -484,7 +489,7 @@ fun ChatScreen(
                     onValueChange = { dislikeComment = it },
                     placeholder = { Text(stringResource(R.string.chat_feedback_hint)) },
                     maxLines = 4,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.initialFocusWithKeyboard().fillMaxWidth().tabMovesFocus()
                 )
             },
             confirmButton = {
@@ -585,6 +590,7 @@ fun FeedbackPill(
         ),
         // A choice: TalkBack says whether it is selected.
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .selectable(selected = isSelected, role = Role.Button, onClick = onClick)
             .then(
                 if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel }

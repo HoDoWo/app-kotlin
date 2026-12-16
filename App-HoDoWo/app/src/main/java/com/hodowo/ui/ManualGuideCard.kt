@@ -79,6 +79,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.MinTouchTarget
+import com.hodowo.ui.components.focusRing
 
 /**
  * AI Diagnostic Response Box matching the HTML mock with enlarged typography.
@@ -145,7 +148,7 @@ fun ManualGuideCard(
                     // Bookmark Button
                     IconButton(
                         onClick = onToggleBookmark,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.focusRing()
                     ) {
                         Icon(
                             imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -292,6 +295,7 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (selected) PrimaryFixed else Color.Transparent)
                     // The chosen step is outlined, not only tinted (#229).
@@ -401,28 +405,36 @@ private fun GuideImage(
                     val selected = step.number == selectedStep
                     val size = scaledWithText(if (selected) 34.dp else 26.dp)
                     val pinDescription = stringResource(R.string.guide_step_pin, step.number, step.title)
-                    Surface(
-                        shape = CircleShape,
-                        color = pinColor(selected, pin.placed),
-                        border = BorderStroke(pinRingWidth(selected), OnOverlay),
-                        shadowElevation = 3.dp,
+                    // The pin takes taps in 48dp around it (#227); the dot keeps its size.
+                    val touch = maxOf(size, MinTouchTarget)
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .offset(x = maxWidth * pin.x - size / 2, y = maxHeight * pin.y - size / 2)
-                            .size(size)
+                            .offset(x = maxWidth * pin.x - touch / 2, y = maxHeight * pin.y - touch / 2)
+                            .size(touch)
+                            .clip(CircleShape)
                             .clickable(onClickLabel = openStepLabel, role = Role.Button) { onSelectStep(step.number) }
                             .semantics {
                                 contentDescription = pinDescription
                                 this.selected = selected
                             }
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                "${step.number}",
-                                color = OnOverlay,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = cappedFontSize(13.sp),
-                                lineHeight = cappedFontSize(17.sp)
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = pinColor(selected, pin.placed),
+                            border = BorderStroke(pinRingWidth(selected), OnOverlay),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier.size(size)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    "${step.number}",
+                                    color = OnOverlay,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = cappedFontSize(13.sp),
+                                    lineHeight = cappedFontSize(17.sp)
+                                )
+                            }
                         }
                     }
                 }

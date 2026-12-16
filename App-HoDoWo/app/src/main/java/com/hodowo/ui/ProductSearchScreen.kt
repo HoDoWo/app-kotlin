@@ -141,6 +141,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.focusRing
 
 // The deep indigo of the HoDoWo mockups.
 // The search accents follow the theme (#214).
@@ -342,7 +344,7 @@ private fun SearchHeader(
                         )
                     }
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = onClearQuery, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onClearQuery, modifier = Modifier.focusRing()) {
                             Icon(
                                 Icons.Default.Close,
                                 contentDescription = stringResource(R.string.common_clear_search),
@@ -358,7 +360,8 @@ private fun SearchHeader(
                 shape = RoundedCornerShape(12.dp),
                 color = if (sheetFilterCount > 0) PrimaryFixed else SurfaceContainerLowest,
                 shadowElevation = 1.dp,
-                modifier = Modifier.size(44.dp)
+                // Room for a 48dp touch target before the 44dp button (#227).
+                modifier = Modifier.minimumInteractiveComponentSize().size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     BadgedBox(
@@ -674,7 +677,7 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                             onClick = onAddToCart,
                             shape = RoundedCornerShape(10.dp),
                             color = SearchPrimary,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(

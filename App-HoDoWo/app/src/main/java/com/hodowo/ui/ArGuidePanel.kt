@@ -86,6 +86,17 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.MinTouchTarget
+import com.hodowo.ui.components.focusRing
+import com.hodowo.ui.components.initialFocusWithKeyboard
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 
 private const val STEP_TEXT_MAX_HEIGHT_DP = 140
 private const val PERF_REFRESH_MS = 1000L
@@ -114,7 +125,12 @@ internal class ArPanelActions(
 private class PanelAction(val label: String, val enabled: Boolean = true, val icon: ImageVector? = null, val onClick: () -> Unit)
 
 @Composable
-internal fun ArTopBar(onClose: () -> Unit, onOpenMenu: (() -> Unit)? = null) {
+internal fun ArTopBar(
+    onClose: () -> Unit,
+    onOpenMenu: (() -> Unit)? = null,
+    /** For the menu button: the focus comes back to it when the menu closes (#227). */
+    menuButtonModifier: Modifier = Modifier
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -144,6 +160,7 @@ internal fun ArTopBar(onClose: () -> Unit, onOpenMenu: (() -> Unit)? = null) {
         if (onOpenMenu != null) {
             IconButton(
                 onClick = onOpenMenu,
+                modifier = menuButtonModifier.focusRing(),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = OverlayScrim)
             ) {
                 Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.ar_menu), tint = OnOverlay)
@@ -175,6 +192,17 @@ internal fun ArMenu(
     Box(
         modifier = modifier
             .background(OverlayScrim)
+            // Modal for the keyboard too (#227): Tab stays in the menu, Escape closes it.
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Escape && event.type == KeyEventType.KeyUp) {
+                    onDismiss()
+                    true
+                } else {
+                    false
+                }
+            }
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup()
             .clickable(onClickLabel = closeLabel, onClick = onDismiss)
     ) {
         Surface(
@@ -206,7 +234,8 @@ internal fun ArMenu(
                             .weight(1f)
                             .semantics { heading() }
                     )
-                    IconButton(onClick = onDismiss) {
+                    // With a keyboard the focus starts here when the menu opens.
+                    IconButton(onClick = onDismiss, modifier = Modifier.initialFocusWithKeyboard().focusRing()) {
                         Icon(Icons.Filled.Close, contentDescription = closeLabel)
                     }
                 }
@@ -318,7 +347,8 @@ private fun SheetHandle(expanded: Boolean, onExpandedChange: (Boolean) -> Unit) 
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .height(28.dp)
+            // 48dp tall to tap (#227); the visible bar stays a thin line.
+            .height(MinTouchTarget)
             .clickable(onClickLabel = label, role = Role.Button) { onExpandedChange(!expanded) }
             .draggable(
                 orientation = Orientation.Vertical,
@@ -429,6 +459,7 @@ private fun ScanRow(number: Int, control: ScanLabel, selected: Boolean, onClick:
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .minimumInteractiveComponentSize()
             .clickable(enabled = control.placed, role = Role.Button, onClick = onClick)
             .background(if (selected) Primary.copy(alpha = 0.12f) else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 8.dp)

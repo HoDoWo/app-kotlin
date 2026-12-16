@@ -86,6 +86,8 @@ import com.hodowo.ui.theme.SurfaceContainer
 import com.hodowo.ui.theme.SurfaceContainerLow
 import java.text.SimpleDateFormat
 import java.util.Date
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 
 // ---------- parcel sizes (Vinted-like shipping, Backend docs/shipping.md) ----------
 
@@ -357,7 +359,9 @@ fun PickupPointSheet(
                     onValueChange = { zip = it.take(MAX_ZIP) },
                     label = { Text(stringResource(R.string.ship_address_zip)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    // The keyboard's Search key (or Enter) searches, as the button does (#227).
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { if (zip.isNotBlank()) onSearch(zip) }),
                     modifier = Modifier.weight(1f)
                 )
                 Button(onClick = { onSearch(zip) }, enabled = zip.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) {

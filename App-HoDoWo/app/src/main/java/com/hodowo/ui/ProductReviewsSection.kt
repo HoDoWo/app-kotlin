@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import com.hodowo.ui.components.tabMovesFocus
 
 
 /**
@@ -257,7 +258,8 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                     minLines = 3,
                     maxLines = 6,
                     enabled = !editor.isSending,
-                    modifier = Modifier.fillMaxWidth()
+                    // Multi-line: Tab still leaves the field (#227).
+                    modifier = Modifier.fillMaxWidth().tabMovesFocus()
                 )
                 editor.error?.let {
                     Text(

@@ -55,6 +55,7 @@ import com.hodowo.viewmodel.ListingStatus
 import com.hodowo.ui.imageData
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.hodowo.ui.components.focusRing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -271,7 +272,7 @@ fun ProfileScreen(
                                 }
                                 IconButton(
                                     onClick = { editNameInput = defaultName; showEditProfileDialog = true },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.focusRing()
                                 ) {
                                     Icon(Icons.Default.Edit, stringResource(R.string.profile_edit), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 }
@@ -340,7 +341,7 @@ fun ProfileScreen(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.clickable(
+                            modifier = Modifier.minimumInteractiveComponentSize().clickable(
                                 onClickLabel = stringResource(R.string.profile_add_appliance),
                                 role = Role.Button
                             ) {
@@ -415,7 +416,7 @@ fun ProfileScreen(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.clickable(role = Role.Button) { onPostProduct() }
+                            modifier = Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) { onPostProduct() }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

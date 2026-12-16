@@ -20,6 +20,7 @@ import coil.compose.AsyncImage
 import com.hodowo.ui.imageData
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 /**
  * Circular avatar shared by the top banners and the profile screen.
@@ -39,9 +40,10 @@ fun ProfileAvatar(
 
     // Material3's clickable Surface keeps the ripple inside the circle.
     if (onClick != null) {
+        // 48dp to tap and a visible keyboard focus (#227) around a smaller avatar.
         Surface(
             onClick = onClick,
-            modifier = sizedModifier,
+            modifier = modifier.minimumInteractiveComponentSize().focusRing().size(size.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer
         ) {

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hodowo.viewmodel.ScreenPoint
 import androidx.compose.ui.semantics.selected
+import com.hodowo.ui.components.MinTouchTarget
+import androidx.compose.foundation.layout.Arrangement
 
 private val CHIP_GAP = 6.dp
 private val EDGE_PADDING = 8.dp
@@ -111,9 +113,13 @@ private fun Modifier.above(point: ScreenPoint): Modifier = layout { measurable, 
 
 @Composable
 private fun LabelChip(label: OverlayLabel, modifier: Modifier) {
+    // At least 48dp to tap (#227): the extra room is above the badge, so the pointer
+    // still ends on the control.
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
         modifier = modifier
+            .defaultMinSize(MinTouchTarget, MinTouchTarget)
             .clickable(role = Role.Button, onClick = label.onClick)
             .semantics {
                 contentDescription = "${label.badge} · ${label.text}"
