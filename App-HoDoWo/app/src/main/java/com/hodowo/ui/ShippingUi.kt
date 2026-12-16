@@ -1,5 +1,7 @@
 package com.hodowo.ui
 
+import androidx.compose.foundation.border
+import com.hodowo.ui.components.FieldMessage
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -143,8 +145,9 @@ fun ParcelSizePicker(selected: String?, onSelect: (String) -> Unit, showError: B
             }
         }
         if (showError) {
-            Text(
+            FieldMessage(
                 stringResource(R.string.ship_size_required),
+                isError = true,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -261,7 +264,7 @@ private fun TrackingTimeline(shipment: Shipment) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         allSteps(shipment.service).forEach { code ->
             val at = reached[code]
-            // The dot shows only by colour whether the step is reached, so say it.
+            // A reached step has a filled dot, a pending one an empty ring (#229), and TalkBack says it.
             Row(
                 modifier = Modifier.semantics(mergeDescendants = true) {
                     stateDescription = if (at != null) doneText else pendingText
@@ -269,7 +272,11 @@ private fun TrackingTimeline(shipment: Shipment) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(12.dp).background(if (at != null) Primary else OutlineVariant, CircleShape)
+                    if (at != null) {
+                        Modifier.size(12.dp).background(Primary, CircleShape)
+                    } else {
+                        Modifier.size(12.dp).border(2.dp, OutlineVariant, CircleShape)
+                    }
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(

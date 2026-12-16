@@ -1,5 +1,7 @@
 package com.hodowo.ui
 
+import androidx.compose.ui.unit.Dp
+import com.hodowo.ui.components.selectedOutline
 import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.OverlayBrand
 import com.hodowo.ui.theme.OnPrimary
@@ -296,6 +298,8 @@ private fun StepsSection(guide: ManualGuide, selectedStep: Int?, onSelectStep: (
                     .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (selected) PrimaryFixed else Color.Transparent)
+                    // The chosen step is outlined, not only tinted (#229).
+                    .selectedOutline(selected, Primary, RoundedCornerShape(10.dp))
                     .then(
                         if (hasPins) {
                             Modifier.clickable(onClickLabel = highlightLabel, role = Role.Button) { onSelectStep(step.number) }
@@ -418,7 +422,7 @@ private fun GuideImage(
                         Surface(
                             shape = CircleShape,
                             color = pinColor(selected, pin.placed),
-                            border = BorderStroke(2.dp, OnOverlay),
+                            border = BorderStroke(pinRingWidth(selected), OnOverlay),
                             shadowElevation = 3.dp,
                             modifier = Modifier.size(size)
                         ) {
@@ -507,6 +511,15 @@ internal fun pinColor(selected: Boolean, placed: Boolean): Color = when {
 }
 
 /**
+ * White ring round a step pin: thicker on the chosen pin (#229), which is also bigger,
+ * so the choice shows without colour (the pins are all brand purple).
+ */
+internal fun pinRingWidth(selected: Boolean): Dp = if (selected) 4.dp else 2.dp
+
+/** Width of the line from a pin to its control: thicker for the chosen step. */
+internal fun pinLineWidth(selected: Boolean): Dp = if (selected) 3.dp else 2.dp
+
+/**
  * The line from each number to the exact point of its control, ending in a dot,
  * like the arrows of the annotated images. [zoom] keeps the lines thin while the
  * image is zoomed in.
@@ -519,9 +532,11 @@ internal fun PinLines(pins: List<PinMarker>, selectedIndex: Int?, modifier: Modi
             val anchorY = pin.anchorY ?: return@forEach
             val anchor = Offset(size.width * anchorX, size.height * anchorY)
             val number = Offset(size.width * pin.x, size.height * pin.y)
-            val color = if (pin.index == selectedIndex) OverlayBrand else OverlayBrand.copy(alpha = 0.85f)
-            drawLine(OnOverlay, number, anchor, strokeWidth = 4.dp.toPx() / zoom, cap = StrokeCap.Round)
-            drawLine(color, number, anchor, strokeWidth = 2.dp.toPx() / zoom, cap = StrokeCap.Round)
+            val chosen = pin.index == selectedIndex
+            val color = if (chosen) OverlayBrand else OverlayBrand.copy(alpha = 0.85f)
+            val line = pinLineWidth(chosen).toPx()
+            drawLine(OnOverlay, number, anchor, strokeWidth = (line + 2.dp.toPx()) / zoom, cap = StrokeCap.Round)
+            drawLine(color, number, anchor, strokeWidth = line / zoom, cap = StrokeCap.Round)
             drawCircle(OnOverlay, radius = 5.dp.toPx() / zoom, center = anchor)
             drawCircle(color, radius = 3.5f.dp.toPx() / zoom, center = anchor)
         }

@@ -1,6 +1,20 @@
 package com.hodowo.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import com.hodowo.ui.theme.isDarkScheme
+import com.hodowo.ui.theme.PrimaryContainer
+import com.hodowo.ui.theme.OutlineVariant
+import com.hodowo.data.MarketplaceProduct
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +78,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -97,39 +110,196 @@ fun NotificationsSheet(
                 state.items.isEmpty() -> EmptyNotifications(state.error)
                 else -> {
                     val now = System.currentTimeMillis()
+                    // Sponsored products go in their own section under the others, as a card
+                    // with a bigger photo, the price and a "View and buy" button, so they are
+                    // clearly ads and clearly lead to buying the product.
+                    val (sponsoredItems, otherItems) = state.items.partition { sponsoredProductOf(it) != null }
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 560.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
-                        items(state.items, key = { it.id }) { item ->
-                            val sponsored = (item.target as? NotificationTarget.Product)
-                                ?.product
-                                ?.takeIf { it.sponsored }
-                            if (sponsored != null) {
-                                SponsoredImpression(
-                                    product = sponsored,
-                                    surface = SponsoredEvent.Surface.NOTIFICATIONS,
-                                    recorder = tracker
-                                ) {
-                                    NotificationRow(
-                                        item = item,
-                                        isNew = state.isNew(item),
-                                        time = null,
-                                        onClick = {
-                                            tracker.recordClick(sponsored, SponsoredEvent.Surface.NOTIFICATIONS)
-                                            onOpen(item)
-                                        }
-                                    )
-                                }
-                            } else {
-                                NotificationRow(
+                        items(otherItems, key = { it.id }) { item ->
+                            NotificationRow(
+                                item = item,
+                                isNew = state.isNew(item),
+                                time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
+                                onClick = { onOpen(item) }
+                            )
+                        }
+                        if (sponsoredItems.isNotEmpty()) {
+                            item(key = "sponsored_header") { SponsoredSectionHeader(showDivider = otherItems.isNotEmpty()) }
+                        }
+                        items(sponsoredItems, key = { it.id }) { item ->
+                            val product = sponsoredProductOf(item) ?: return@items
+                            SponsoredImpression(
+                                product = product,
+                                surface = SponsoredEvent.Surface.NOTIFICATIONS,
+                                recorder = tracker
+                            ) {
+                                SponsoredNotificationCard(
                                     item = item,
+                                    product = product,
                                     isNew = state.isNew(item),
-                                    time = if (item.kind in UNDATED) null else relativeTimeText(item.createdAt, now),
-                                    onClick = { onOpen(item) }
+                                    onClick = {
+                                        tracker.recordClick(product, SponsoredEvent.Surface.NOTIFICATIONS)
+                                        onOpen(item)
+                                    }
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The sponsored product a notification opens, or null when it is not a sponsored one. */
+private fun sponsoredProductOf(item: AppNotification): MarketplaceProduct? =
+    (item.target as? NotificationTarget.Product)?.product?.takeIf { it.sponsored }
+
+/** A line and the "SPONSORED" label that set the ads apart from the user's own notifications. */
+@Composable
+private fun SponsoredSectionHeader(showDivider: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = if (showDivider) 8.dp else 0.dp)) {
+        if (showDivider) HorizontalDivider(color = OutlineVariant)
+        Row(
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Outlined.Campaign, contentDescription = null, tint = Primary, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(R.string.common_sponsored),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp,
+                color = Primary,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
+    }
+}
+
+/**
+ * A sponsored product as a small product card: a big photo, who sells it, the price and
+ * a "View and buy" button. The whole card opens the product page, where it can be bought.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SponsoredNotificationCard(
+    item: AppNotification,
+    product: MarketplaceProduct,
+    isNew: Boolean,
+    onClick: () -> Unit
+) {
+    val newText = stringResource(R.string.a11y_notification_new)
+    val dark = isDarkScheme
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (dark) SurfaceContainerHigh else PrimaryFixed.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, if (dark) PrimaryContainer else PrimaryFixed),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val url = product.imageUrl ?: item.imageUrl
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                if (url != null) {
+                    AsyncImage(
+                        model = url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
+                    )
+                } else {
+                    Icon(Icons.Outlined.Campaign, contentDescription = null, tint = Primary, modifier = Modifier.size(36.dp))
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // "New" written, like the other notifications (#229).
+                if (isNew) {
+                    Text(
+                        text = newText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary,
+                        modifier = Modifier
+                            .border(1.dp, Primary, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+                Text(
+                    text = product.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = product.partnerName ?: product.sellerName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = euroText(product.price),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Primary
+                        )
+                        product.originalPrice?.takeIf { it > product.price }?.let {
+                            Text(
+                                text = euroText(it),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnSurfaceVariant,
+                                textDecoration = TextDecoration.LineThrough,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
+                        }
+                    }
+                    // Looks like a button and says where the tap goes; the tap is the card's.
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Primary)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.ShoppingCart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.notifications_sponsored_cta),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -166,14 +336,19 @@ private fun EmptyNotifications(error: String?) {
 }
 
 @Composable
-private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
+internal fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
     val newText = stringResource(R.string.a11y_notification_new)
-    // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
+    // One item for TalkBack (the click merges title, "New", time and text). "New" is written
+    // next to the title (#229), so it is seen without the tint of the row and read once.
+    // Only what opens a screen is tappable; the tip and the energy advice are just read.
+    val tappable = item.opensScreen
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (isNew) stateDescription = newText }
+            .then(
+                if (tappable) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.semantics(mergeDescendants = true) {}
+            )
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -221,6 +396,18 @@ private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (isNew) {
+                    Text(
+                        text = newText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .border(1.dp, Primary, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
                 time?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
                 }

@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.FieldMessage
 import com.hodowo.ui.theme.OverlayBrandLight
 import com.hodowo.ui.theme.OverlayBrand
 import com.hodowo.ui.theme.OnOverlay
@@ -295,7 +296,7 @@ private fun AuthFormCard(
                 enabled = !state.isLoading,
                 isError = emailError != null,
                 supportingText = if (emailError != null) {
-                    { Text(emailErrorText.orEmpty()) }
+                    { FieldMessage(emailErrorText.orEmpty(), isError = true) }
                 } else {
                     null
                 },
@@ -315,7 +316,7 @@ private fun AuthFormCard(
                 enabled = !state.isLoading,
                 isError = passwordError != null,
                 supportingText = if (passwordError != null) {
-                    { Text(passwordErrorText.orEmpty()) }
+                    { FieldMessage(passwordErrorText.orEmpty(), isError = true) }
                 } else {
                     null
                 },
@@ -351,7 +352,7 @@ private fun AuthFormCard(
                     enabled = !state.isLoading,
                     isError = confirmError != null,
                     supportingText = if (confirmError != null) {
-                        { Text(confirmErrorText.orEmpty()) }
+                        { FieldMessage(confirmErrorText.orEmpty(), isError = true) }
                     } else {
                         null
                     },

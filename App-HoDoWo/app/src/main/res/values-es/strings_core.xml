@@ -161,6 +161,7 @@
     <string name="notifications_title">Notificaciones</string>
     <string name="notifications_empty">Estás al día</string>
     <string name="notifications_empty_body">Aquí aparecerán los mensajes, las ofertas sobre tus anuncios y los cambios de precio de tu carrito.</string>
+    <string name="notifications_sponsored_cta">Ver y comprar</string>
     <plurals name="time_minutes_ago">
         <item quantity="one">hace %d min</item>
         <item quantity="other">hace %d min</item>

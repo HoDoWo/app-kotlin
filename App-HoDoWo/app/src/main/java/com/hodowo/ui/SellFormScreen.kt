@@ -1,5 +1,8 @@
 ﻿package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedChipIconVector
+import com.hodowo.ui.components.selectedOutline
+import com.hodowo.ui.components.FieldMessage
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.material3.OutlinedButton
@@ -612,8 +615,9 @@ private fun PhotoSection(
         )
         PhotoGrid(images = images, onAdd = onAdd, onRemove = onRemove)
         if (showError) {
-            Text(
+            FieldMessage(
                 text = stringResource(R.string.sell_photos_required),
+                isError = true,
                 style = MaterialTheme.typography.bodySmall,
                 color = Error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -853,12 +857,13 @@ private fun IdentitySection(
                 isError = titleError,
                 placeholder = { Text(stringResource(R.string.sell_title_hint)) },
                 supportingText = {
-                    Text(
+                    FieldMessage(
                         text = if (titleError) {
                             stringResource(R.string.sell_title_short, MIN_TITLE_LENGTH)
                         } else {
                             stringResource(R.string.sell_title_help)
-                        }
+                        },
+                        isError = titleError
                     )
                 },
                 shape = RoundedCornerShape(12.dp)
@@ -880,6 +885,8 @@ private fun RowScope.ModeButton(
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) SurfaceContainerLowest else Color.Transparent)
+            // The chosen mode is outlined, not only lighter (#229).
+            .selectedOutline(selected, Primary, RoundedCornerShape(10.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -963,18 +970,27 @@ private fun BrandSuggestions(current: String, onSelect: (String) -> Unit) {
         )
         POPULAR_BRANDS.forEach { brandName ->
             val selected = current.equals(brandName, ignoreCase = true)
-            Text(
-                text = brandName,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selected) Primary else OnSurface,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            Row(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) PrimaryFixed else SurfaceContainer)
                     .selectable(selected = selected, role = Role.RadioButton) { onSelect(brandName) }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-            )
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // A tick on the chosen brand, not only a tint (#229).
+                selectedChipIconVector(selected)?.let { tick ->
+                    Icon(tick, contentDescription = null, tint = Primary, modifier = Modifier.size(14.dp))
+                }
+                Text(
+                    text = brandName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) Primary else OnSurface,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                )
+            }
         }
     }
 }
@@ -1180,14 +1196,16 @@ private fun NarrativeSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
+            FieldMessage(
                 text = if (description.trim().length < MIN_DESCRIPTION_LENGTH) {
                     stringResource(R.string.sell_description_min, MIN_DESCRIPTION_LENGTH)
                 } else {
                     stringResource(R.string.sell_description_ok)
                 },
+                isError = descriptionError,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (descriptionError) Error else OnSurfaceVariant
+                color = if (descriptionError) Error else OnSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Text(
                 text = stringResource(R.string.sell_counter, description.length, MAX_DESCRIPTION_LENGTH),
@@ -1246,8 +1264,9 @@ private fun PricingSection(
                 shape = RoundedCornerShape(12.dp)
             )
             if (priceError) {
-                Text(
+                FieldMessage(
                     text = priceErrorText,
+                    isError = true,
                     style = MaterialTheme.typography.bodySmall,
                     color = Error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1301,8 +1320,9 @@ private fun PricingSection(
         }
 
         if (handoverError) {
-            Text(
+            FieldMessage(
                 text = stringResource(R.string.sell_handover_required),
+                isError = true,
                 style = MaterialTheme.typography.bodySmall,
                 color = Error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

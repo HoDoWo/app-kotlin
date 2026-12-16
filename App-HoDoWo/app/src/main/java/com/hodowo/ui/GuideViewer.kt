@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedOutline
 import com.hodowo.ui.accessibility.windowColourVisionFilter
 import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.MediaBackground
@@ -388,7 +389,7 @@ private fun ZoomableGuideImage(
                             Surface(
                                 shape = CircleShape,
                                 color = pinColor(isSelected, pin.placed),
-                                border = BorderStroke(2.dp, OnOverlay),
+                                border = BorderStroke(pinRingWidth(isSelected), OnOverlay),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier.size(pinSize)
                             ) {
@@ -470,6 +471,8 @@ private fun StepRow(step: ManualStep, isSelected: Boolean, onClick: () -> Unit) 
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(if (isSelected) PrimaryFixed else Color.Transparent)
+            // The chosen step is outlined, not only tinted (#229).
+            .selectedOutline(isSelected, Primary, RoundedCornerShape(12.dp))
             .clickable(onClickLabel = highlightLabel, role = Role.Button, onClick = onClick)
             // One item per step, a heading to jump from step to step.
             .semantics {
