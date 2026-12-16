@@ -162,6 +162,7 @@
     <string name="notifications_title">Notifiche</string>
     <string name="notifications_empty">Sei in pari</string>
     <string name="notifications_empty_body">Qui compariranno messaggi, offerte sui tuoi annunci e variazioni di prezzo nel carrello.</string>
+    <string name="notifications_sponsored_cta">Vedi e acquista</string>
     <plurals name="time_minutes_ago">
         <item quantity="one">%d min fa</item>
         <item quantity="other">%d min fa</item>
