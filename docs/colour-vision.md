@@ -67,14 +67,14 @@ How different the pairs look to a protanope (CIEDE2000; about 2 is just noticeab
 
 | Pair | No filter | Classic daltonisation (#219) | Tuned |
 |---|---|---|---|
-| Error / success, light | 20.0 | 29.0 | **41.3** |
-| Error / success, dark | 12.2 | 25.8 | **34.3** |
-| Panel dial / display, light | 4.3 | 31.8 | **29.0** |
-| Panel dial / display, dark | 14.8 | 12.4 | **32.2** |
-| Panel button / switch, dark | 10.6 | 6.1 | **20.8** |
-| Error / secondary text, dark | 15.0 | – | **30.7** |
-| Ishihara-like confusion pairs (median) | 0.0 | 13.7 | **24.0** |
-| Error text on white, contrast | 6.46 | **3.97 (fails AA)** | 8.79 |
+| Error / success, light | 20.0 | 29.0 | **39.1** |
+| Error / success, dark | 12.2 | 25.8 | **33.1** |
+| Panel dial / display, light | 4.3 | 31.8 | **30.7** |
+| Panel dial / display, dark | 14.8 | 12.4 | **31.9** |
+| Panel button / switch, dark | 10.6 | 6.1 | **20.1** |
+| Error / secondary text, dark | 15.0 | – | **29.1** |
+| Ishihara-like confusion pairs (median) | 0.0 | 13.7 | **22.6** |
+| Error text on white, contrast | 6.46 | **3.97 (fails AA)** | 8.63 |
 
 `ProtanopiaFilterTest` keeps these properties (AA, separation of every pair) so a
 later change of the matrix or the palette cannot silently break them.
@@ -103,21 +103,21 @@ How different the pairs look to a deuteranope (CIEDE2000; about 2 is just notice
 
 | Pair | No filter | Classic daltonisation (#219) | Tuned |
 |---|---|---|---|
-| Error / success, light | 7.5 | 16.1 | **45.9** |
-| Error / success, dark | 3.6 | 20.2 | **35.7** |
-| Panel dial / display, light | 17.8 | 24.3 | **48.1** |
-| Panel dial / display, dark | 16.7 | 11.2 | **30.7** |
-| Panel button / switch, dark | 6.5 | 5.7 | **20.8** |
-| Error / secondary text, dark | 20.1 | 11.1 | **28.0** |
-| Warning / success, light | 9.9 | 1.7 | **39.9** |
-| Warning / success, dark | 11.5 | 8.1 | **40.5** |
-| Warning / error, light | 3.7 | 16.8 | **10.6** |
-| Warning / error, dark | 14.0 | 19.9 | **8.6** |
-| Ishihara-like confusion pairs (median) | 0.0 | 9.6 | **25.9** |
-| Error text on white, contrast | 6.46 | 5.59 | 4.56 |
-| Warning text on light surface, contrast | 6.39 | – | 6.09 |
+| Error / success, light | 7.5 | 16.1 | **43.3** |
+| Error / success, dark | 3.6 | 20.2 | **34.0** |
+| Panel dial / display, light | 17.8 | 24.3 | **46.4** |
+| Panel dial / display, dark | 16.7 | 11.2 | **29.9** |
+| Panel button / switch, dark | 6.5 | 5.7 | **19.4** |
+| Error / secondary text, dark | 20.1 | 11.1 | **29.4** |
+| Warning / success, light | 9.9 | 1.7 | **38.2** |
+| Warning / success, dark | 11.5 | 8.1 | **39.5** |
+| Warning / error, light | 3.7 | 16.8 | **9.0** |
+| Warning / error, dark | 14.0 | 19.9 | **8.7** |
+| Ishihara-like confusion pairs (median) | 0.0 | 9.6 | **24.6** |
+| Error text on white, contrast | 6.46 | 5.59 | 4.50 |
+| Warning text on light surface, contrast | 6.39 | – | 5.54 |
 
-Photos stay natural: mean ColorChecker drift 7.0 dE2000, brand purples at most 7.9.
+Photos stay natural: mean ColorChecker drift 6.5 dE2000, brand purples at most 5.4.
 
 `DeuteranopiaFilterTest` keeps these properties: AA for error, success, warning
 and brand text, every app pair at least as far apart as without the filter,
@@ -128,9 +128,9 @@ the Ishihara-style plate: the digit is invisible to a deuteranope without the fi
 and readable with it.
 
 **Limits:** warning/error in the dark theme is less distinct than without the
-filter (8.6 vs 14.0, still clearly visible); classic daltonisation kept it higher
+filter (8.7 vs 14.0, still clearly visible); classic daltonisation kept it higher
 but made warning and success almost identical in the light theme (1.7). Error text
-on white keeps AA with little margin (4.56). As with protanopia, warnings and
+on white keeps AA with no margin (4.50). As with protanopia, warnings and
 errors must not rely on colour alone: text plus an icon (#229).
 
 ## Tritanopia (#222)
@@ -147,25 +147,25 @@ How different the pairs look to a tritanope (CIEDE2000; about 2 is just noticeab
 
 | Pair | No filter | Classic daltonisation (#219) | Tuned |
 |---|---|---|---|
-| Link / body text, light | 25.8 | 48.1 | **26.0** |
-| Link / secondary text, light | 17.2 | 36.2 | **17.0** |
-| Link / error, dark | 28.4 | 13.9 | **43.5** |
-| Panel button / display, dark | 9.1 | 9.4 | **12.8** |
-| Panel dial / switch, dark | 12.5 | 16.7 | **16.6** |
-| Rating star / secondary text, light | 36.3 | 14.3 | **47.1** |
-| Discount badge / surface | 18.0 | 12.5 | **23.3** |
-| Sponsored label / violet strip, light | 53.6 | 22.2 | **53.8** |
-| Warning / success, light | 46.8 | 31.8 | **60.3** |
-| Link / body text, dark | 8.1 | 12.1 | **10.3** |
-| Link / secondary text, dark | 5.5 | 14.1 | **6.2** |
+| Link / body text, light | 25.8 | 48.1 | **26.2** |
+| Link / secondary text, light | 17.2 | 36.2 | **17.2** |
+| Link / error, dark | 28.4 | 13.9 | **41.5** |
+| Panel button / display, dark | 9.1 | 9.4 | **12.5** |
+| Panel dial / switch, dark | 12.5 | 16.7 | **16.0** |
+| Rating star / secondary text, light | 36.3 | 14.3 | **43.5** |
+| Discount badge / surface | 18.0 | 12.5 | **22.9** |
+| Sponsored label / violet strip, light | 53.6 | 22.2 | **53.5** |
+| Warning / success, light | 46.8 | 31.8 | **59.5** |
+| Link / body text, dark | 8.1 | 12.1 | **9.8** |
+| Link / secondary text, dark | 5.5 | 14.1 | **5.6** |
 | Warning / error, dark | 3.7 | 12.0 | **4.2** |
-| Confusion pairs (median) | 7.4 | 16.0 | **9.5** |
-| Violet link text on light surface, contrast | 6.41 | 2.95 ✗ | 6.97 |
-| Sponsored label on violet strip, contrast | 5.22 | 2.04 ✗ | 5.23 |
-| White on brand, contrast | 6.73 | 3.04 ✗ | 7.33 |
-| Success text on white, contrast | 6.34 | 9.04 | 4.76 |
+| Confusion pairs (median) | 7.4 | 16.0 | **8.8** |
+| Violet link text on light surface, contrast | 6.41 | 2.95 ✗ | 6.88 |
+| Sponsored label on violet strip, contrast | 5.22 | 2.04 ✗ | 5.18 |
+| White on brand, contrast | 6.73 | 3.04 ✗ | 7.23 |
+| Success text on white, contrast | 6.34 | 9.04 | 4.79 |
 
-Photos stay natural: mean ColorChecker drift 5.9 dE2000, brand purples at most 3.9
+Photos stay natural: mean ColorChecker drift 5.4 dE2000, brand purples at most 2.8
 (classic daltonisation: 10.2 and 45.0).
 
 The classic filter separated more pairs on paper, but it made violet text, the
@@ -175,13 +175,13 @@ into another colour. That is what the app shipped with since #219.
 **Limits:** no 3×3 matrix pulls the dark theme's lavender links (`#C8BFFF`) far from
 its grey text while keeping the rest. Lavender against secondary text reaches ~12
 only if the light panel's blue button and purple switch drop from 52 to 24. Those
-pairs are only kept no worse (link/secondary text 5.5 → 6.2), and the
+pairs are only kept no worse (link/secondary text 5.5 → 5.6), and the
 tuning keeps them out of the maximised set because they held the search at the
 identity. Links in chat are underlined and the verified partner name has a ✓ icon,
 so they do not rely on colour. Warning against error in the dark theme
 (orange `#FFB95F` against salmon `#FFB4AB`) is nearly one colour for a tritanope
 with or without the filter (3.7 → 4.2), and warning/error in the light theme
-stays where it was (14.3 → 14.2). Statuses must carry text and an icon (#229).
+stays where it was (14.3). Statuses must carry text and an icon (#229).
 
 `TritanopiaFilterTest` keeps these properties: AA for link, sponsored, brand and
 status text, the pairs above apart and never harder to tell apart than without the
@@ -190,6 +190,17 @@ links and highlights. `python3 scripts/colour-vision/colour_vision_preview.py
 tritanopia OUT_DIR` renders a plate in lavender and sage, the two ends of the
 tritan confusion axis: the digit is barely visible to a tritanope without the
 filter and readable with it.
+
+## Retuned for the contrast audit (#228)
+
+The three matrices above were tuned again for #228. The search now also keeps every
+colour pair of the contrast audit at its WCAG minimum (4.5:1 text, 3:1 icons and
+borders, 170 pairs over the four schemes): `scripts/colour-vision/contrast_pairs.json`,
+written by `ContrastAuditTest` from `ContrastPairs`. The #220–#222 matrices took several of
+those pairs below AA (brand purple on its tints, the sign-in header, status pills).
+The separations above stay within a few dE of the #220–#222 results. Deuteranopia
+also keeps warning/error dark at least at its #221 value and stays visibly different
+from protanopia. See `docs/contrast-audit.md`.
 
 ## Grayscale (#223)
 

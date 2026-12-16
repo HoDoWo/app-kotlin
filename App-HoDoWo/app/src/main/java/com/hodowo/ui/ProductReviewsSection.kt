@@ -1,6 +1,7 @@
 package com.hodowo.ui
 
 import com.hodowo.ui.components.starIcon
+import com.hodowo.ui.theme.Outline
 import com.hodowo.ui.theme.Rating
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -219,7 +220,7 @@ private fun Stars(rating: Int, size: Int) {
             Icon(
                 starIcon(filled = index < rating),
                 contentDescription = null,
-                tint = if (index < rating) Rating else OutlineVariant,
+                tint = if (index < rating) Rating else Outline,
                 modifier = Modifier.size(size.dp)
             )
         }
@@ -243,7 +244,7 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                             Icon(
                                 imageVector = starIcon(filled = stars <= editor.rating),
                                 contentDescription = pluralStringResource(R.plurals.reviews_stars, stars, stars),
-                                tint = if (stars <= editor.rating) Rating else OutlineVariant,
+                                tint = if (stars <= editor.rating) Rating else Outline,
                                 modifier = Modifier.size(32.dp)
                             )
                         }

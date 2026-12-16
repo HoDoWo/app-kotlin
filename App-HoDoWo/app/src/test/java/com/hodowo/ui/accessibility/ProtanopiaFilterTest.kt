@@ -66,7 +66,7 @@ class ProtanopiaFilterTest {
             "panel dial/display dark" to (rgb(0xFFB74D) to rgb(0xA5D6A7)),
             "panel button/switch light" to (rgb(0x1976D2) to rgb(0x8E24AA)),
             "panel button/switch dark" to (rgb(0x90CAF9) to rgb(0xCE93D8)),
-            "error/outline light" to (rgb(0xBA1A1A) to rgb(0x707881)),
+            "error/outline light" to (rgb(0xBA1A1A) to rgb(0x5E666F)),
             "error/onSurfaceVariant light" to (rgb(0xBA1A1A) to rgb(0x3F4850)),
             "error/onSurfaceVariant dark" to (rgb(0xFFB4AB) to rgb(0xBFC7D2)),
             "error/onSurface dark" to (rgb(0xFFB4AB) to rgb(0xDDE3EE))

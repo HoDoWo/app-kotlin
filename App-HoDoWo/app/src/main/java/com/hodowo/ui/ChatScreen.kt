@@ -71,6 +71,7 @@ import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.ProfileAvatar
 import com.hodowo.ui.components.SpeechToTextHelper
+import com.hodowo.ui.theme.Outline
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLowest
@@ -242,7 +243,7 @@ fun ChatScreen(
                                 Text(
                                     text = formatConversationStart(first.timestamp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -580,7 +581,7 @@ fun FeedbackPill(
         // Chosen: a thicker outline as well as the tint (#229).
         border = androidx.compose.foundation.BorderStroke(
             selectionOutlineWidth(isSelected),
-            if (isSelected) selectedColor else SurfaceContainerHigh
+            if (isSelected) selectedColor else Outline
         ),
         // A choice: TalkBack says whether it is selected.
         modifier = Modifier
