@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accessibility statement (#225). The English text is also in docs/accessibility-statement.md. -->
+<resources>
+    <string name="a11y_statement_title">Declaración de accesibilidad</string>
+    <string name="a11y_statement_row_value">Qué ofrece la app y cómo informar de una barrera</string>
+    <string name="a11y_statement_intro">HoDoWo quiere ayudar a todo el mundo a reparar y cuidar sus electrodomésticos, sea cual sea su vista, oído, movilidad o forma de leer. Esta declaración cubre la app de HoDoWo para Android.</string>
+    <string name="a11y_statement_status_title">Cómo de accesible es la app</string>
+    <string name="a11y_statement_status_body">Nuestro objetivo es cumplir las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2 en el nivel AA, aplicadas a una app móvil. La app las cumple parcialmente: la mayoría de pantallas sí, y abajo están las carencias que conocemos.</string>
+    <string name="a11y_statement_features_title">Qué puedes hacer</string>
+    <string-array name="a11y_statement_features">
+        <item>Hacer el texto de la app más pequeño o más grande, hasta el doble del tamaño normal, además del tamaño de texto del teléfono.</item>
+        <item>Usar un tema claro u oscuro, y Alto contraste para textos y contornos más marcados.</item>
+        <item>Usar filtros de color para protanopía, deuteranopía y tritanopía, escala de grises o un tinte de color suave, y probar cada uno antes de aplicarlo.</item>
+        <item>Distinguir estados sin color: los errores, las selecciones y los estados también tienen texto, un icono o una forma.</item>
+        <item>Usar TalkBack: los botones e imágenes tienen etiqueta, las pantallas tienen encabezados, y se anuncian los errores y las respuestas de la IA.</item>
+        <item>Usar un teclado físico o Accesibilidad con interruptores, con un indicador de foco visible. Los controles miden al menos 48 dp, la pauta de Android, para que sea fácil pulsarlos.</item>
+        <item>Preguntar a la IA con la voz o escribiendo.</item>
+        <item>Usar la app en inglés, español, catalán o italiano.</item>
+    </string-array>
+    <string name="a11y_statement_limits_title">Limitaciones conocidas</string>
+    <string-array name="a11y_statement_limits">
+        <item>Los filtros de color no cambian la vista de cámara de AR, que Android dibuja fuera de la app. El panel y los botones de encima sí se filtran.</item>
+        <item>Las barras de estado y de navegación del teléfono no se filtran.</item>
+        <item>Las fotos y descripciones de los anuncios del Market las escriben los vendedores y puede que no describan el artículo del todo.</item>
+        <item>Aún está en curso una revisión completa del contraste de todas las pantallas con todos los filtros de color.</item>
+    </string-array>
+    <string name="a11y_statement_aid_title">Sobre los filtros de color</string>
+    <string name="a11y_statement_contact_title">Informar de una barrera</string>
+    <string name="a11y_statement_contact_body">Si algo de la app te resulta difícil o imposible de usar, cuéntanoslo. Dinos en qué pantalla era y qué intentabas hacer y, si puedes, el modelo de tu teléfono y los ajustes de accesibilidad que usas.</string>
+    <string name="a11y_statement_contact_button">Escríbenos</string>
+    <string name="a11y_statement_contact_subject">Accesibilidad de HoDoWo</string>
+    <string name="a11y_statement_review_title">Revisión</string>
+    <string name="a11y_statement_review_body">Esta declaración se preparó el 16 de diciembre de 2026 y se revisó por última vez el 16 de diciembre de 2026. Se vuelve a revisar cada vez que cambian las funciones de accesibilidad de la app.</string>
+</resources>
