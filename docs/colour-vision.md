@@ -16,6 +16,29 @@ at once, without a restart.
 
 The filters are a comfort aid, not a medical device or a replacement for Android's
 own *Colour correction* (Settings › Accessibility), which filters the whole phone.
+The preview screen says so and links to both (#225).
+
+## Preview before applying (#225)
+
+**Colour filter** opens `ColourVisionScreen`, not a dialog: the list of modes with their
+summaries, and a sample of the app (`ColourSampleCard`: the brand, error, confirmation and
+rating colours, a photo-like gradient, text, a link, an error, a confirmation and a button).
+
+- Choosing a mode only previews it; **Apply this filter** stores it (Colour tint then opens
+  the tint screen, as before).
+- **Compare side by side** (on by default) shows the sample *Without filter* and *With: …*.
+  They sit side by side when both fit at the current text size and stack otherwise (large
+  text, narrow phones). Off shows only the filtered sample, full width.
+- The app-wide filter is **paused** on this screen (`PauseColourVisionFilter()`), so
+  "Without filter" is really unfiltered and the filtered sample applies only the mode being
+  tried (`Modifier.colourVisionFilter`). It comes back when the screen closes.
+- For TalkBack each sample is one item ("Sample of the app. With: Grayscale"); its colours
+  cannot be read out and its button does nothing.
+- **Open Android colour correction** tries `android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS`
+  (not public API) and falls back to the Accessibility settings.
+
+The accessibility statement ([accessibility-statement.md](accessibility-statement.md)) is
+reached from the same Settings section.
 
 ## How it works
 
@@ -313,6 +336,9 @@ measurement (`adb shell dumpsys gfxinfo com.hodowo`).
   app's palette (shared colour maths in `ColourScience`).
 - `GrayscaleFilterTest` (JVM): grayscale on the app's palette and the non-colour cues
   that replace it (#223).
+- `ColourVisionPreviewTest` (JVM, Robolectric): every mode can be previewed without being
+  stored, Apply and Turn off, side by side vs stacked at 200 % text, the app-wide filter
+  paused while the preview is open, and the statement's sections and text at 200 % (#225).
 - `TintSafetyTest` (JVM): every tint at its limit keeps all text AA, the limit is
   tight, and presets and custom hues leave a useful range (#224).
 - `ColourVisionFilterTest` (device): every mode is drawn by the GPU as its matrix

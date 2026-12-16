@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accessibility statement (#225). The English text is also in docs/accessibility-statement.md. -->
+<resources>
+    <string name="a11y_statement_title">Declaració d\'accessibilitat</string>
+    <string name="a11y_statement_row_value">Què ofereix l\'app i com informar d\'una barrera</string>
+    <string name="a11y_statement_intro">HoDoWo vol ajudar tothom a reparar i cuidar els seus electrodomèstics, sigui quina sigui la seva vista, oïda, mobilitat o manera de llegir. Aquesta declaració cobreix l\'app d\'HoDoWo per a Android.</string>
+    <string name="a11y_statement_status_title">Com d\'accessible és l\'app</string>
+    <string name="a11y_statement_status_body">El nostre objectiu és complir les Pautes d\'Accessibilitat per al Contingut Web (WCAG) 2.2 al nivell AA, aplicades a una app mòbil. L\'app les compleix parcialment: la majoria de pantalles sí, i a sota hi ha les mancances que coneixem.</string>
+    <string name="a11y_statement_features_title">Què pots fer</string>
+    <string-array name="a11y_statement_features">
+        <item>Fer el text de l\'app més petit o més gran, fins al doble de la mida normal, a més de la mida de text del telèfon.</item>
+        <item>Fer servir un tema clar o fosc, i Contrast alt per a textos i contorns més marcats.</item>
+        <item>Fer servir filtres de color per a protanopia, deuteranopia i tritanopia, escala de grisos o un tint de color suau, i provar cadascun abans d\'aplicar-lo.</item>
+        <item>Distingir estats sense color: els errors, les seleccions i els estats també tenen text, una icona o una forma.</item>
+        <item>Fer servir TalkBack: els botons i les imatges tenen etiqueta, les pantalles tenen encapçalaments, i s\'anuncien els errors i les respostes de la IA.</item>
+        <item>Fer servir un teclat físic o l\'Accés amb commutadors, amb un indicador de focus visible. Els controls fan almenys 48 dp, la pauta d\'Android, perquè sigui fàcil tocar-los.</item>
+        <item>Preguntar a la IA amb la veu o escrivint.</item>
+        <item>Fer servir l\'app en anglès, castellà, català o italià.</item>
+    </string-array>
+    <string name="a11y_statement_limits_title">Limitacions conegudes</string>
+    <string-array name="a11y_statement_limits">
+        <item>Els filtres de color no canvien la vista de càmera de RA, que Android dibuixa fora de l\'app. El tauler i els botons de sobre sí que es filtren.</item>
+        <item>Les barres d\'estat i de navegació del telèfon no es filtren.</item>
+        <item>Les fotos i descripcions dels anuncis del Market les escriuen els venedors i potser no descriuen l\'article del tot.</item>
+        <item>Encara està en curs una revisió completa del contrast de totes les pantalles amb tots els filtres de color.</item>
+    </string-array>
+    <string name="a11y_statement_aid_title">Sobre els filtres de color</string>
+    <string name="a11y_statement_contact_title">Informa d\'una barrera</string>
+    <string name="a11y_statement_contact_body">Si alguna cosa de l\'app et resulta difícil o impossible de fer servir, explica-ho. Digues-nos a quina pantalla era i què intentaves fer i, si pots, el model del telèfon i els ajustos d\'accessibilitat que fas servir.</string>
+    <string name="a11y_statement_contact_button">Escriu-nos</string>
+    <string name="a11y_statement_contact_subject">Accessibilitat d\'HoDoWo</string>
+    <string name="a11y_statement_review_title">Revisió</string>
+    <string name="a11y_statement_review_body">Aquesta declaració es va preparar el 16 de desembre de 2026 i es va revisar per última vegada el 16 de desembre de 2026. Es torna a revisar cada vegada que canvien les funcions d\'accessibilitat de l\'app.</string>
+</resources>

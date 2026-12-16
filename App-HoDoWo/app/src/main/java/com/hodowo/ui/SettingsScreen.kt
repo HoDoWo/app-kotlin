@@ -65,7 +65,7 @@ private val ROW_MIN_HEIGHT = 56.dp
 private val SCREEN_PADDING = 16.dp
 
 /** Which choice dialog is open. */
-private enum class SettingsDialog { THEME, COLOUR_FILTER, LANGUAGE, RESET }
+private enum class SettingsDialog { THEME, LANGUAGE, RESET }
 
 /**
  * Settings hub (#210): appearance, accessibility and language in one place, each row
@@ -80,6 +80,29 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     var showTextSize by rememberSaveable { mutableStateOf(false) }
     var showTint by rememberSaveable { mutableStateOf(false) }
+    var showColourVision by rememberSaveable { mutableStateOf(false) }
+    var showStatement by rememberSaveable { mutableStateOf(false) }
+    if (showColourVision) {
+        BackHandler { showColourVision = false }
+        ColourVisionScreen(
+            storedMode = current.colourVisionMode,
+            tint = current.colourTint,
+            tintStrength = current.tintStrength,
+            onApply = {
+                viewModel.setColourVisionMode(it)
+                showColourVision = false
+                // The tint needs a colour and an intensity: choose them right away (#224).
+                if (it == ColourVisionMode.TINT) showTint = true
+            },
+            onBack = { showColourVision = false }
+        )
+        return
+    }
+    if (showStatement) {
+        BackHandler { showStatement = false }
+        AccessibilityStatementScreen(onBack = { showStatement = false })
+        return
+    }
     if (showTextSize) {
         BackHandler { showTextSize = false }
         TextSizeScreen(
@@ -162,7 +185,8 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
                 ValueRow(
                     title = stringResource(R.string.settings_colour_filter),
                     value = stringResource(current.colourVisionMode.label()),
-                    onClick = { dialog = SettingsDialog.COLOUR_FILTER }
+                    // Every filter can be tried on a sample before it is applied (#225).
+                    onClick = { showColourVision = true }
                 )
             }
             if (current.colourVisionMode == ColourVisionMode.TINT) {
@@ -173,6 +197,14 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
                         onClick = { showTint = true }
                     )
                 }
+            }
+
+            item {
+                ValueRow(
+                    title = stringResource(R.string.a11y_statement_title),
+                    value = stringResource(R.string.a11y_statement_row_value),
+                    onClick = { showStatement = true }
+                )
             }
 
             item { SectionHeader(R.string.settings_section_language) }
@@ -204,29 +236,6 @@ fun SettingsScreen(viewModel: AppPreferencesViewModel, onBack: () -> Unit) {
             selected = current.themeMode,
             onSelect = { viewModel.setThemeMode(it); close() },
             onDismiss = close
-        )
-        SettingsDialog.COLOUR_FILTER -> ChoiceDialog(
-            title = stringResource(R.string.settings_colour_filter),
-            options = ColourVisionMode.entries.map { it to stringResource(it.label()) },
-            selected = current.colourVisionMode,
-            onSelect = {
-                viewModel.setColourVisionMode(it)
-                close()
-                // The tint needs a colour and an intensity: choose them right away (#224).
-                if (it == ColourVisionMode.TINT) showTint = true
-            },
-            onDismiss = close,
-            summaries = ColourVisionMode.entries
-                .mapNotNull { mode -> mode.summary()?.let { mode to stringResource(it) } }
-                .toMap(),
-            footer = {
-                Text(
-                    stringResource(R.string.settings_colour_filter_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
         )
         SettingsDialog.LANGUAGE -> ChoiceDialog(
             title = stringResource(R.string.settings_app_language),
@@ -314,19 +323,14 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
     }
 }
 
-/**
- * A single-choice dialog with radio buttons; choosing closes it. An option with an
- * entry in [summaries] shows that one-sentence explanation under its label.
- */
+/** A single-choice dialog with radio buttons; choosing closes it. */
 @Composable
 private fun <T> ChoiceDialog(
     title: String,
     options: List<Pair<T, String>>,
     selected: T?,
     onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-    summaries: Map<T, String> = emptyMap(),
-    footer: @Composable () -> Unit = {}
+    onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -349,19 +353,9 @@ private fun <T> ChoiceDialog(
                     ) {
                         RadioButton(selected = option == selected, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                            Text(label, style = MaterialTheme.typography.bodyLarge)
-                            summaries[option]?.let { summary ->
-                                Text(
-                                    summary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 8.dp))
                     }
                 }
-                footer()
             }
         },
         confirmButton = {
@@ -389,7 +383,7 @@ internal fun ColourVisionMode.label(): Int = when (this) {
 
 /** One sentence on what the filter does; Off needs none. */
 @StringRes
-private fun ColourVisionMode.summary(): Int? = when (this) {
+internal fun ColourVisionMode.summary(): Int? = when (this) {
     ColourVisionMode.PROTANOPIA -> R.string.settings_colour_filter_protanopia_summary
     ColourVisionMode.DEUTERANOPIA -> R.string.settings_colour_filter_deuteranopia_summary
     ColourVisionMode.TRITANOPIA -> R.string.settings_colour_filter_tritanopia_summary
