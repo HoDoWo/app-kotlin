@@ -11,9 +11,13 @@ Pipeline evaluated, as on the phone:
 Search over 3x3 matrices whose rows sum to 1 (white and greys unchanged):
 - maximise the weakest app pair (PAIRS, and STATUS_PAIRS for deuteranopia) plus the
   10th percentile of generic confusion pairs for that deficiency (Ishihara-like);
-- keep WCAG AA for text (TEXT), never make a PAIRS or GUARD_PAIRS pair worse than no filter,
+- keep WCAG AA for text (TEXT) and for every pair of the contrast audit (#228,
+  contrast_pairs.json, written by ContrastAuditTest: 4.5:1 text, 3:1 icons and borders),
+  never make a PAIRS or GUARD_PAIRS pair worse than no filter,
   brand drift <= 8 and mean ColorChecker drift <= 8 dE2000, coefficients within ±1.25.
 """
+import json
+import pathlib
 import sys
 import numpy as np
 
@@ -104,7 +108,7 @@ PAIRS = {
     'button/switch dark':    ('#90CAF9', '#CE93D8'),
     # An error must also stand out from neutral text and outlines (a red outline
     # next to grey ones, error text under normal text).
-    'error/outline light':   ('#BA1A1A', '#707881'),
+    'error/outline light':   ('#BA1A1A', '#5E666F'),
     'error/onSurfaceVar light': ('#BA1A1A', '#3F4850'),
     'error/onSurfaceVar dark':  ('#FFB4AB', '#BFC7D2'),
     'error/onSurface dark':  ('#FFB4AB', '#DDE3EE'),
@@ -124,6 +128,16 @@ if DEFICIENCY == 'deuteranopia':
         'warning/success dark':  ('#FFB95F', '#7DDC93'),
     }
     GUARD_PAIRS = {'warning/error light': ('#825100', '#BA1A1A')}
+
+# Deuteranopia: floors kept from #221 now that the contrast audit (#228) constrains the
+# search. Warning/error dark may not fall below the #221 result, and the filter must stay
+# visibly different from the protanopia one on the status colours (DeuteranopiaFilterTest).
+WARNING_ERROR_DARK_FLOOR = 8.6
+PROTANOPIA_TUNED = np.array([[0.5337, 0.0444, 0.4219],
+                             [0.2424, 0.7698, -0.0122],
+                             [-0.5959, 0.7837, 0.8122]])
+STATUS_COLOURS = ['#BA1A1A', '#1B8A3A', '#825100', '#FFB4AB', '#7DDC93', '#FFB95F']
+MIN_DIFFERENCE_FROM_PROTANOPIA = 6.0
 # Text that must stay readable (foreground, background): WCAG AA 4.5:1.
 TEXT = {
     'error on white':        ('#BA1A1A', '#FFFFFF'),
@@ -163,7 +177,7 @@ if DEFICIENCY == 'tritanopia':
     GUARD_PAIRS = {
         'sponsored label/strip light': ('#FFDDB8', '#583AE2'),
         'discount badge/surface':      ('#FFDDB8', '#F8F9FF'),
-        'star/onSurfaceVar light':     ('#A36700', '#3F4850'),
+        'star/onSurfaceVar light':     ('#966000', '#3F4850'),
         'warning/link light':          ('#825100', '#583AE2'),
         'warning/success light':       ('#825100', '#146E35'),
         'error/link light':            ('#BA1A1A', '#583AE2'),
@@ -188,7 +202,13 @@ if DEFICIENCY == 'tritanopia':
         'warning on dark surface':  ('#FFB95F', '#0E141B'),
         'error on dark surface':    ('#FFB4AB', '#141218'),
     }
-BRAND = ['#583AE2', '#7258FC', '#26008C']
+BRAND = ['#583AE2', '#684CF2', '#26008C']
+
+# Every pair the screens draw, in the four schemes (#228): the filter may not take any of
+# them below its WCAG minimum (or below its unfiltered value, if that is already lower).
+AUDIT = {}
+for _pair in json.loads((pathlib.Path(__file__).parent / 'contrast_pairs.json').read_text()):
+    AUDIT.setdefault((_pair['fg'], _pair['bg']), (f"{_pair['scheme']}: {_pair['name']}", _pair['min']))
 
 def evaluate(filt):
     des = {k: de2000(lab(seen(hexrgb(x), filt)), lab(seen(hexrgb(y), filt))) for k, (x, y) in PAIRS.items()}
@@ -246,11 +266,13 @@ def metrics(m):
     conf = np.array([de_seen(x, y, m) for x, y in CONF])
     def filt(c): return np.clip(m @ c, 0, 1) if m is not None else c
     crs = {k: contrast(filt(hexrgb(f)), filt(hexrgb(b))) for k, (f, b) in TEXT.items()}
+    crs.update({AUDIT[(f, b)][0]: contrast(filt(hexrgb(f)), filt(hexrgb(b))) for f, b in AUDIT})
     checker = np.mean([de2000(lab(seen(hexrgb(c), None)), lab(seen(hexrgb(c), m))) for c in CHECKER]) if m is not None else 0
     brand = max(de2000(lab(seen(hexrgb(c), None)), lab(seen(hexrgb(c), m))) for c in BRAND) if m is not None else 0
     return app, status, guard, conf, crs, checker, brand
 
 BASE_APP, BASE_STATUS, BASE_GUARD, BASE_CONF, BASE_CRS, _, _ = metrics(None)
+MINIMUM = {name: minimum for name, minimum in AUDIT.values()}
 
 def matrix(p):
     m = np.zeros((3, 3)); off = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
@@ -261,11 +283,17 @@ def matrix(p):
 def score(p):
     m = matrix(p)
     app, status, guard, conf, crs, checker, brand = metrics(m)
-    pen = sum(max(0, min(4.5, BASE_CRS[k]) - crs[k]) * 100 for k in crs)
+    pen = sum(max(0, min(MINIMUM.get(k, 4.5), BASE_CRS[k]) - crs[k]) * 100 for k in crs)
     pen += sum(max(0, BASE_APP[k] - app[k]) * 10 for k in app)
     pen += sum(max(0, BASE_GUARD[k] - guard[k]) * 10 for k in guard)
     pen += max(0, checker - MAX_CHECKER_DRIFT) * 10 + max(0, brand - MAX_BRAND_DRIFT) * 10
     pen += max(0, np.abs(m).max() - MAX_COEF) * 100
+    if DEFICIENCY == 'deuteranopia':
+        pen += max(0, WARNING_ERROR_DARK_FLOOR - status['warning/error dark']) * 10
+        for colour in STATUS_COLOURS:
+            c = hexrgb(colour)
+            apart = de2000(lab(np.clip(m @ c, 0, 1)), lab(np.clip(PROTANOPIA_TUNED @ c, 0, 1)))
+            pen += max(0, MIN_DIFFERENCE_FROM_PROTANOPIA - apart) * 10
     return min([*app.values(), *status.values()]) + np.percentile(conf, 10) - pen
 
 def show(name, m):
@@ -277,6 +305,9 @@ def show(name, m):
     for k in GUARD_PAIRS: print(f'  dE {k:26} {guard[k]:5.1f}  (kept >= {BASE_GUARD[k]:.1f})')
     print(f'  confusion pairs dE: p10 {np.percentile(conf, 10):.1f}  median {np.median(conf):.1f}')
     for k in TEXT: print(f'  AA {k:24} {crs[k]:5.2f}{"  <AA" if crs[k] < 4.5 else ""}')
+    failing = [(k, v) for k, v in crs.items() if k in MINIMUM and v < min(MINIMUM[k], BASE_CRS[k]) - 1e-4]
+    print(f'  audit (#228): {len(MINIMUM) - len(failing)}/{len(MINIMUM)} pairs keep their WCAG minimum')
+    for k, v in failing: print(f'    below: {k} {v:.2f} (needs {MINIMUM[k]})')
     print(f'  ColorChecker drift {checker:.1f}   brand drift {brand:.1f}   max|coef| {np.abs(m).max() if m is not None else 1:.2f}')
 
 if __name__ == '__main__':

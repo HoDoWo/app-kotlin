@@ -204,7 +204,7 @@ private fun AuthHeader() {
             Text(
                 stringResource(R.string.auth_tagline),
                 style = MaterialTheme.typography.bodyMedium,
-                color = OnOverlay.copy(alpha = 0.88f),
+                color = OnOverlay,
                 textAlign = TextAlign.Center,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {

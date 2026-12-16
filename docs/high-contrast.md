@@ -16,13 +16,13 @@ The tokens Material has no role for are in `ui/theme/ExtendedColors.kt` (`extend
 | onSurface | `#0B1C30` → `#000000` | `#DDE3EE` → `#FFFFFF` |
 | onSurfaceVariant (secondary text) | `#3F4850` → `#1B232B` | `#BFC7D2` → `#F0F4FA` |
 | primary | `#583AE2` → `#2E0F9E` | `#C8BFFF` → `#F2EEFF` |
-| outline | `#707881` → `#242C35` | `#89929C` → `#E9EEF5` |
+| outline | `#5E666F` → `#242C35` | `#89929C` → `#E9EEF5` |
 | outlineVariant (dividers, card borders) | `#BFC7D2` → `#3A434D` | `#3F4850` → `#BCC4CF` |
 | error | `#BA1A1A` → `#600004` | `#FFB4AB` → `#FFECE9` |
 | PrimaryFixed (selected rows, chips) | `#E5DEFF` → `#C8BFFF` | `#33296E` → `#4126C9` |
 | SecondaryFixed | `#DAE2FD` → `#B9C3E6` | `#2E3549` → `#3E465C` |
 | Success ("it fits") | `#146E35` → `#0B5A23` | `#7DDC93` (same) |
-| Rating (stars) | `#B86E00` → `#7A4500` | `#FFC14D` (same) |
+| Rating (stars) | `#A86300` → `#7A4500` | `#FFC14D` (same) |
 | Control kinds (panel legend) | Material 700 → 900 tones | same |
 | Pressed / focused state layer | 10% → 24% | 10% → 24% |
 

@@ -132,7 +132,7 @@ fun PersistentBottomChatDock(
                             Text(
                                 text = stringResource(if (isListening) R.string.dock_listening else R.string.dock_hint),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (isListening) Primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                color = if (isListening) Primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (isListening) FontWeight.SemiBold else FontWeight.Normal
                             )
                         }

@@ -37,7 +37,7 @@ import com.hodowo.data.OffPeak
 import com.hodowo.ui.theme.Error
 import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.OutlineVariant
-import com.hodowo.ui.theme.Rating
+import com.hodowo.ui.theme.Tertiary
 import com.hodowo.ui.theme.Success
 import com.hodowo.ui.theme.SurfaceContainerLow
 import java.text.DateFormat
@@ -124,7 +124,14 @@ private fun LevelPill(level: String) {
             .background(colour.copy(alpha = PILL_ALPHA), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Text(stringResource(levelName(level)), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colour)
+        // Neutral text on the coloured wash: coloured text on it drops below AA through the
+        // colour filters (#228). The bolt and the bars keep the level colour.
+        Text(
+            stringResource(levelName(level)),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
@@ -180,7 +187,7 @@ private fun TipsLine(offPeak: OffPeak, now: Long, locale: Locale) {
 private fun levelColour(level: String): Color = when (level) {
     LEVEL_CHEAP -> Success
     LEVEL_PEAK -> Error
-    else -> Rating
+    else -> Tertiary
 }
 
 @StringRes

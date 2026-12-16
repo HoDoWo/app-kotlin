@@ -1,6 +1,7 @@
 ﻿package com.hodowo.ui
 
 import com.hodowo.ui.accessibility.windowColourVisionFilter
+import com.hodowo.ui.theme.Outline
 import com.hodowo.ui.theme.TertiaryFixed
 import com.hodowo.ui.theme.OnPrimary
 import androidx.compose.foundation.BorderStroke
@@ -426,7 +427,7 @@ private fun HomeSearchBar(onSearch: (String) -> Unit) {
             focusedContainerColor = SurfaceContainerLowest,
             unfocusedContainerColor = SurfaceContainerLowest,
             focusedBorderColor = Primary,
-            unfocusedBorderColor = OutlineVariant.copy(alpha = 0.5f)
+            unfocusedBorderColor = Outline
         )
     )
 }

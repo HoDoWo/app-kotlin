@@ -625,7 +625,7 @@ private fun MessageBubble(message: ConversationMessage, sellerName: String) {
                     Text(
                         text = relativeTimeText(ts, System.currentTimeMillis()).orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = textColor.copy(alpha = 0.7f),
+                        color = textColor,
                         modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
                     )
                 }

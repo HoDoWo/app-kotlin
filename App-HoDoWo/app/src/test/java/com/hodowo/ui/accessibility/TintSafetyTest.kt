@@ -72,8 +72,9 @@ class TintSafetyTest {
         val defaults = UserPreferences()
         assertEquals(TintSafety.Preset.AMBER, TintSafety.presetOf(defaults.colourTint))
         assertTrue(defaults.tintStrength <= TintSafety.maxStrength(defaults.colourTint))
-        // The previous default (#FFC107 at 30 %) took container text below AA.
-        assertFalse(TintSafety.isReadable(0xFFFFC107.toInt(), 0.3f))
+        // The previous default, saturated #FFC107, allows a narrower range than the pale
+        // amber preset (at 30 % it took container text below AA until the audit, #228).
+        assertTrue(TintSafety.maxStrength(0xFFFFC107.toInt()) < TintSafety.maxStrength(defaults.colourTint))
     }
 
     @Test

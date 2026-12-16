@@ -56,9 +56,9 @@ object ColourVisionMatrix {
      * natural) and coefficients within ±1.25. See docs/colour-vision.md for results.
      */
     internal val PROTANOPIA_CORRECTION = floatArrayOf(
-        0.6612f, -0.1778f, 0.5166f,
-        0.1328f, 0.9169f, -0.0497f,
-        -0.7423f, 0.8871f, 0.8552f
+        0.5337f, 0.0444f, 0.4219f,
+        0.2424f, 0.7698f, -0.0122f,
+        -0.5959f, 0.7837f, 0.8122f
     )
 
     /**
@@ -73,9 +73,9 @@ object ColourVisionMatrix {
      * Warning text keeps WCAG AA as well. See docs/colour-vision.md for results.
      */
     internal val DEUTERANOPIA_CORRECTION = floatArrayOf(
-        0.8967f, 0.0074f, 0.0959f,
-        0.4764f, 0.3733f, 0.1503f,
-        -0.2283f, 0.3440f, 0.8843f
+        0.9419f, 0.0144f, 0.0437f,
+        0.4587f, 0.4761f, 0.0652f,
+        -0.2678f, 0.3512f, 0.9166f
     )
 
     /**
@@ -94,9 +94,9 @@ object ColourVisionMatrix {
      * See docs/colour-vision.md for results.
      */
     internal val TRITANOPIA_CORRECTION = floatArrayOf(
-        1.2232f, 0.1907f, -0.4139f,
-        -0.2898f, 1.2221f, 0.0677f,
-        -0.0892f, 0.0382f, 1.0510f
+        1.1908f, 0.1618f, -0.3526f,
+        -0.2809f, 1.2192f, 0.0617f,
+        -0.0884f, 0.0249f, 1.0635f
     )
 
     private val IDENTITY_3 = floatArrayOf(
