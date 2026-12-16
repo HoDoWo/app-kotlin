@@ -3,6 +3,8 @@ package com.hodowo.ui.accessibility
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.hodowo.ui.theme.ContrastKind
+import com.hodowo.ui.theme.ContrastPairs
 import com.hodowo.ui.theme.DarkColors
 import com.hodowo.ui.theme.DarkHighContrastColors
 import com.hodowo.ui.theme.LightColors
@@ -113,7 +115,10 @@ object TintSafety {
         return safe / STEPS.toFloat()
     }
 
-    /** Text (foreground, background) of every scheme, as sRGB channels 0..1. */
+    /**
+     * Text (foreground, background) of every scheme, as sRGB channels 0..1: the Material
+     * roles below plus every text pair of the contrast audit (#228, [ContrastPairs]).
+     */
     internal val TEXT_PAIRS: List<Pair<FloatArray, FloatArray>> by lazy {
         val schemes = listOf(
             Triple(LightColors, false, false),
@@ -122,8 +127,11 @@ object TintSafety {
             Triple(DarkHighContrastColors, true, true)
         )
         schemes.flatMap { (scheme, dark, highContrast) ->
-            schemePairs(scheme) + listOf(extendedPalette(dark, highContrast).success to scheme.surface)
-        }.plus(
+            schemePairs(scheme) + listOf(extendedPalette(dark, highContrast).success to scheme.surface) +
+                ContrastPairs.forScheme(dark, highContrast)
+                    .filter { it.kind == ContrastKind.TEXT }
+                    .map { it.foreground to it.background }
+        }.distinct().plus(
             listOf(
                 // The sponsored strip (light) and the discount badge.
                 TertiaryFixed to LightColors.primary,

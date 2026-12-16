@@ -2,6 +2,8 @@ package com.hodowo.ui
 
 import com.hodowo.ui.components.selectedOutline
 import com.hodowo.ui.components.starIcon
+import com.hodowo.ui.theme.Outline
+import com.hodowo.ui.theme.OnSurfaceVariant
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.Rating
 import com.hodowo.ui.theme.Success
@@ -523,7 +525,7 @@ private fun StarRow(rating: Int) {
             Icon(
                 starIcon(filled = index < rating),
                 contentDescription = null,
-                tint = if (index < rating) Rating else OutlineVariant,
+                tint = if (index < rating) Rating else Outline,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -664,7 +666,7 @@ internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: Stri
     val color = when (compatibility) {
         PartCompatibility.FITS -> Success
         PartCompatibility.DOES_NOT_FIT -> Error
-        PartCompatibility.UNKNOWN -> OutlineVariant
+        PartCompatibility.UNKNOWN -> OnSurfaceVariant
     }
     val label = stringResource(
         when (compatibility) {
@@ -684,7 +686,14 @@ internal fun CompatibilityBadge(compatibility: PartCompatibility, evidence: Stri
                 // A different icon for each state, not only a different colour (#223): in
                 // grayscale or for colour-blind users the colours can look the same.
                 Icon(compatibility.icon(), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-                Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color)
+                // Neutral text: green or red text on its own wash drops below AA through the
+                // colour filters (#228); the icon and the wash keep the colour.
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
         evidence?.let {

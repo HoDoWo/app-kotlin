@@ -86,6 +86,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.ui.theme.OnBrandDeep
+import com.hodowo.ui.theme.BrandDeepContainer
+import com.hodowo.ui.theme.BrandDeep
 import com.hodowo.ui.theme.InverseOnSurface
 import com.hodowo.ui.theme.InverseSurface
 import com.hodowo.ui.theme.OnPrimary
@@ -706,7 +709,7 @@ private fun TopPromotedOemHeroCard(
                     .fillMaxWidth()
                     .background(
                         Brush.horizontalGradient(
-                            listOf(PrimaryContainer, Primary, PrimaryContainer)
+                            listOf(BrandDeepContainer, BrandDeep, BrandDeepContainer)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -733,7 +736,7 @@ private fun TopPromotedOemHeroCard(
                 }
                 Text(
                     text = product.warrantyInfo ?: "Factory Guarantee",
-                    color = PrimaryFixed,
+                    color = OnBrandDeep,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )

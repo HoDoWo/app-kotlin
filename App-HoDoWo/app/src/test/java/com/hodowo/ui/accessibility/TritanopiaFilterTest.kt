@@ -122,7 +122,7 @@ class TritanopiaFilterTest {
             "panel button/display dark" to (rgb(0x90CAF9) to rgb(0xA5D6A7)),
             "panel dial/switch dark" to (rgb(0xFFB74D) to rgb(0xCE93D8)),
             "error/link dark" to (rgb(0xFFB4AB) to rgb(0xC8BFFF)),
-            "rating star/onSurfaceVariant light" to (rgb(0xA36700) to rgb(0x3F4850)),
+            "rating star/onSurfaceVariant light" to (rgb(0x966000) to rgb(0x3F4850)),
             "warning/link light" to (rgb(0x825100) to rgb(0x583AE2)),
             "warning/success light" to (rgb(0x825100) to rgb(0x146E35))
         )
@@ -158,6 +158,6 @@ class TritanopiaFilterTest {
         )
 
         /** Links and highlights: brand violet (light, dark), peach label, amber star and warning, panel blue, success. */
-        val HIGHLIGHT_COLOURS = listOf(0x583AE2, 0xC8BFFF, 0xFFDDB8, 0xA36700, 0x825100, 0xFFB95F, 0x1976D2, 0x146E35).map(::rgb)
+        val HIGHLIGHT_COLOURS = listOf(0x583AE2, 0xC8BFFF, 0xFFDDB8, 0x966000, 0x825100, 0xFFB95F, 0x1976D2, 0x146E35).map(::rgb)
     }
 }

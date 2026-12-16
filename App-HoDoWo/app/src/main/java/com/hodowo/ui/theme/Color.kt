@@ -79,7 +79,7 @@ val OnTertiaryFixed = Color(0xFF2A1700)
  * a dark scrim, which read well on any image.
  */
 val OverlayBrand = Color(0xFF583AE2)
-val OverlayBrandLight = Color(0xFF7258FC)
+val OverlayBrandLight = Color(0xFF684CF2)
 val OnOverlay = Color(0xFFFFFFFF)
 val OverlayScrim = Color(0x99000000)
 val MediaBackground = Color(0xFF000000)
@@ -87,3 +87,6 @@ val MediaBackground = Color(0xFF000000)
 /** Brand header gradient (login, search, orders): deep purples with white text in every theme. */
 val BrandDeep = Color(0xFF26008C)
 val BrandDeepContainer = Color(0xFF3B02C7)
+
+/** Secondary text on the brand gradient (pale lavender, at least 9:1 on both deep purples, #228). */
+val OnBrandDeep = Color(0xFFE5DEFF)

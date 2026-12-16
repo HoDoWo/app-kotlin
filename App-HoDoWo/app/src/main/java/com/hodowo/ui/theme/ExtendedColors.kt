@@ -40,7 +40,7 @@ internal data class ExtendedPalette(
 
 private val LightExtended = ExtendedPalette(
     success = Color(0xFF146E35),
-    rating = Color(0xFFB86E00),
+    rating = Color(0xFFA86300),
     controlButton = Color(0xFF1976D2),
     controlDial = Color(0xFFE65100),
     controlSwitch = Color(0xFF8E24AA),
