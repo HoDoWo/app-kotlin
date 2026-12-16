@@ -136,6 +136,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.MinTouchTarget
+import com.hodowo.ui.components.tabMovesFocus
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.text.input.ImeAction
 
 private const val MAX_LISTING_PHOTOS = 8
 private const val MIN_TITLE_LENGTH = 3
@@ -713,22 +718,30 @@ private fun RowScope.PhotoTile(uri: Uri, isCover: Boolean, onRemove: () -> Unit)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
+        // 48dp to tap (#227) in the corner of the photo; the round "x" keeps its 22dp look.
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .size(22.dp)
+                .size(MinTouchTarget)
                 .clip(CircleShape)
-                .background(InverseSurface.copy(alpha = 0.82f))
-                .clickable(role = Role.Button, onClick = onRemove),
-            contentAlignment = Alignment.Center
+                .clickable(role = Role.Button, onClick = onRemove)
+                .padding(4.dp),
+            contentAlignment = Alignment.TopEnd
         ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.sell_remove_photo),
-                tint = InverseOnSurface,
-                modifier = Modifier.size(14.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(InverseSurface.copy(alpha = 0.82f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.sell_remove_photo),
+                    tint = InverseOnSurface,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
@@ -786,6 +799,8 @@ private fun IdentitySection(
                 onValueChange = { onBrandChange(it.take(80)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                // The keyboard's Next / Tab go from field to field in the order they are shown (#227).
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 placeholder = { Text(stringResource(R.string.sell_brand_hint)) },
                 trailingIcon = if (brand.isNotBlank()) {
                     {
@@ -811,6 +826,7 @@ private fun IdentitySection(
                 onValueChange = { onModelCodeChange(it.take(80)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 placeholder = { Text(stringResource(R.string.sell_model_hint)) },
                 trailingIcon = {
                     LabelScanButton(
@@ -833,6 +849,7 @@ private fun IdentitySection(
                 onValueChange = onTitleChange,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 isError = titleError,
                 placeholder = { Text(stringResource(R.string.sell_title_hint)) },
                 supportingText = {
@@ -860,6 +877,7 @@ private fun RowScope.ModeButton(
 ) {
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) SurfaceContainerLowest else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -951,6 +969,7 @@ private fun BrandSuggestions(current: String, onSelect: (String) -> Unit) {
                 color = if (selected) Primary else OnSurface,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) PrimaryFixed else SurfaceContainer)
                     .selectable(selected = selected, role = Role.RadioButton) { onSelect(brandName) }
@@ -1146,7 +1165,8 @@ private fun NarrativeSection(
             minLines = 4,
             maxLines = 8,
             isError = descriptionError,
-            modifier = Modifier.fillMaxWidth().semantics {
+            // Multi-line: Tab still leaves the field (#227).
+            modifier = Modifier.fillMaxWidth().tabMovesFocus().semantics {
                 if (descriptionError) error(descriptionErrorText)
             },
             placeholder = {
@@ -1222,7 +1242,7 @@ private fun PricingSection(
                     )
                 },
                 placeholder = { Text(priceInputText(0.0)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(12.dp)
             )
             if (priceError) {
@@ -1258,7 +1278,7 @@ private fun PricingSection(
                     modifier = Modifier.width(160.dp),
                     singleLine = true,
                     label = { Text(stringResource(R.string.sell_zip)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -1405,7 +1425,7 @@ private fun HandoverCard(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().toggleable(
+            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().toggleable(
                 value = checked,
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange
@@ -1416,7 +1436,8 @@ private fun HandoverCard(
             Checkbox(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                modifier = Modifier.clearAndSetSemantics {}
+                // Nor in the keyboard order: Tab stops once, on the row (#227).
+                modifier = Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false }
             )
             Column(
                 modifier = Modifier.weight(1f).padding(start = 4.dp),

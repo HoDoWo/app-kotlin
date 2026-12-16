@@ -88,6 +88,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
+import com.hodowo.ui.components.tabMovesFocus
 
 /** Filter chips at the top of "My Listings". */
 private enum class ListingFilter(@param:StringRes val labelRes: Int) {
@@ -578,7 +579,8 @@ private fun EditListingDialog(
                     supportingText = {
                         Text(stringResource(R.string.listings_description_hint, trimmedDescription.length))
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    // Multi-line: Tab still goes on to the next field (#227).
+                    modifier = Modifier.fillMaxWidth().tabMovesFocus()
                 )
                 Text(stringResource(R.string.listings_condition), style = MaterialTheme.typography.labelLarge)
                 Row(

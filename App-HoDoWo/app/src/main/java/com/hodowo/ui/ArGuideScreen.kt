@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 
 /** The bottom panel never covers more than this share of the screen, also at large font sizes. */
 private const val PANEL_MAX_SCREEN_SHARE = 0.55f
@@ -188,7 +190,14 @@ fun ArGuideScreen(
     // The full list (every scanned control, the other actions) opens from the top button;
     // a number tapped on the device shows only its own explanation in the panel.
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = menuOpen) { menuOpen = false }
+    // Closing the menu gives the keyboard focus back to the button that opened it (#227).
+    val menuButtonFocus = remember { FocusRequester() }
+    var menuClosed by remember { mutableStateOf(false) }
+    val closeMenu = {
+        menuOpen = false
+        menuClosed = true
+    }
+    BackHandler(enabled = menuOpen) { closeMenu() }
     val actions = ArPanelActions(
         onAllowCamera = askCamera,
         onOpenSettings = { context.openAppSettings() },
@@ -233,7 +242,18 @@ fun ArGuideScreen(
             ArPerformanceOverlay(placement = placement, modifier = Modifier.align(Alignment.TopEnd))
         }
 
-        ArTopBar(onClose = onClose, onOpenMenu = if (hasMenu) ({ menuOpen = true }) else null)
+        ArTopBar(
+            onClose = onClose,
+            onOpenMenu = if (hasMenu) ({ menuOpen = true }) else null,
+            menuButtonModifier = Modifier.focusRequester(menuButtonFocus)
+        )
+        LaunchedEffect(menuClosed, hasMenu) {
+            if (menuClosed) {
+                menuClosed = false
+                // Not on a touch screen, where the button is not focusable: nothing happens.
+                if (hasMenu) menuButtonFocus.requestFocus()
+            }
+        }
 
         // Landscape: the panel moves to the right side, so the camera keeps most of the screen.
         val landscape = maxWidth > maxHeight
@@ -261,7 +281,7 @@ fun ArGuideScreen(
                 state = state,
                 actions = actions,
                 maxWidth = if (landscape) SIDE_PANEL_MAX_WIDTH else maxWidth,
-                onDismiss = { menuOpen = false },
+                onDismiss = closeMenu,
                 modifier = Modifier.fillMaxSize()
             )
         }

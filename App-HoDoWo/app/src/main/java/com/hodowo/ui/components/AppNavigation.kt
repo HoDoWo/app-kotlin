@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.focus.focusProperties
 
 /** Sections shown in the bottom navigation bar. */
 enum class AppNavTab(@param:StringRes val labelRes: Int, val icon: ImageVector) {
@@ -109,8 +110,10 @@ fun BottomNavBar(
                             .background(
                                 color = if (isSelected) SecondaryContainer else Color.Transparent
                             )
+                            // Same action as the whole cell, whose label says the name; not a
+                            // second Tab stop for the keyboard either (#227).
+                            .focusProperties { canFocus = false }
                             .clickable { onTabSelected(tab) }
-                            // Same action as the whole cell, whose label says the name.
                             .semantics { hideFromAccessibility() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -191,6 +194,7 @@ fun AppNavigationRail(
                 NavigationRailItem(
                     selected = isSelected,
                     onClick = { onTabSelected(tab) },
+                    modifier = Modifier.focusRing(RoundedCornerShape(16.dp)),
                     icon = {
                         Icon(
                             imageVector = tab.icon,

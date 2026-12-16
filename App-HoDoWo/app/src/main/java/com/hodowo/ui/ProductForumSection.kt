@@ -78,6 +78,10 @@ import com.hodowo.viewmodel.ProductForumViewModel
 import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hodowo.ui.components.focusRing
+import com.hodowo.ui.components.tabMovesFocus
+import com.hodowo.ui.components.sendOnEnter
 
 /** What a report is about: a question (replyId null) or one of its replies. */
 private data class ReportTarget(val threadId: String, val replyId: String?)
@@ -202,7 +206,7 @@ private fun QuestionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (!thread.isMine) {
-                    IconButton(onClick = onReport, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onReport, modifier = Modifier.focusRing()) {
                         Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.forum_report_question), modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -246,7 +250,7 @@ private fun ReplyBlock(reply: ForumReply, onVote: (() -> Unit)? = null, onReport
                     onVote?.let { UpvotePill(reply.upvotes, reply.votedByMe, enabled = !reply.isMine, onClick = it) }
                     Spacer(modifier = Modifier.weight(1f))
                     if (onReport != null && !reply.isMine) {
-                        IconButton(onClick = onReport, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onReport, modifier = Modifier.focusRing()) {
                             Icon(Icons.Outlined.Flag, contentDescription = stringResource(R.string.forum_report_reply), modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -302,7 +306,10 @@ private fun UpvotePill(upvotes: Int, voted: Boolean, enabled: Boolean, onClick: 
     Surface(
         shape = RoundedCornerShape(50),
         color = SurfaceContainer,
-        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -356,7 +363,8 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
                 supportingText = { Text(stringResource(R.string.forum_counter, ask.title.trim().length, ProductForumViewModel.TITLE_MAX)) },
                 singleLine = false,
                 maxLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                // Multi-line fields: Tab still goes field to field (#227).
+                modifier = Modifier.fillMaxWidth().tabMovesFocus()
             )
             OutlinedTextField(
                 value = ask.details,
@@ -366,7 +374,7 @@ private fun AskQuestionSheet(ask: AskQuestionState, viewModel: ProductForumViewM
                 supportingText = { Text(stringResource(R.string.forum_counter, ask.details.trim().length, ProductForumViewModel.DETAILS_MAX)) },
                 minLines = 3,
                 maxLines = 6,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().tabMovesFocus()
             )
             ask.error?.let {
                 Text(
@@ -483,7 +491,11 @@ private fun ReplyComposer(open: OpenThreadState, viewModel: ProductForumViewMode
                     onValueChange = viewModel::onReplyDraftChange,
                     placeholder = { Text(stringResource(R.string.forum_reply_hint)) },
                     maxLines = 4,
-                    modifier = Modifier.weight(1f)
+                    // Hardware keyboard (#227): Enter sends, Shift+Enter new line, Tab leaves the field.
+                    modifier = Modifier
+                        .weight(1f)
+                        .tabMovesFocus()
+                        .sendOnEnter(canSend = open.replyDraft.isNotBlank() && !open.isSending, onSend = viewModel::sendReply)
                 )
                 IconButton(onClick = viewModel::sendReply, enabled = !open.isSending) {
                     if (open.isSending) {

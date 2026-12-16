@@ -34,6 +34,7 @@ import com.hodowo.data.isDark
 import com.hodowo.notifications.PhoneNotificationsWorker
 import com.hodowo.notifications.PhoneNotifier
 import com.hodowo.ui.theme.HoDoWoTheme
+import com.hodowo.ui.components.ProvideFocusRing
 import com.hodowo.viewmodel.AppPreferencesViewModel
 import kotlinx.coroutines.launch
 
@@ -86,10 +87,13 @@ class MainActivity : AppCompatActivity() {
                         // SkeletonScreen (#49) stays in the code base but is no longer
                         // the start screen: its backend client will be plugged into
                         // ChatViewModel in a follow-up PR.
-                        HoDoWoApp(
-                            openNotifications = openNotifications.value,
-                            onNotificationsOpened = { openNotifications.value = false }
-                        )
+                        // Keyboard and switch access: the focused element shows a ring (#227).
+                        ProvideFocusRing {
+                            HoDoWoApp(
+                                openNotifications = openNotifications.value,
+                                onNotificationsOpened = { openNotifications.value = false }
+                            )
+                        }
                     }
                 }
             }

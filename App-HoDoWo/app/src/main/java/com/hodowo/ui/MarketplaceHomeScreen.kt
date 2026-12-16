@@ -125,6 +125,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.heightIn
 import com.hodowo.ui.components.isLargeFontScale
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 @Composable
 fun MarketplaceHomeScreen(
@@ -284,6 +285,7 @@ fun MarketplaceHomeScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                         .clickable(role = Role.Button) { onOpenSearch() },
                                     shape = RoundedCornerShape(12.dp),
                                     color = SurfaceContainerLowest,
@@ -313,7 +315,7 @@ fun MarketplaceHomeScreen(
                                 }
                                 val activeFilters = listOf(selectedTypeChip, selectedStateChip).count { it != FILTER_ALL }
                                 Surface(
-                                    modifier = Modifier.clickable(role = Role.Button) { showFilters = true },
+                                    modifier = Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) { showFilters = true },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (activeFilters > 0) PrimaryFixed else SurfaceContainerLowest,
                                     shadowElevation = 1.dp
@@ -426,6 +428,7 @@ fun MarketplaceHomeScreen(
                                 }
                                 Row(
                                     modifier = Modifier
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(6.dp))
                                         .clickable(role = Role.Button) { onOpenSearch() }
                                         .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -803,6 +806,7 @@ private fun CommunitySellPromptBanner(
 private fun PostItemButton(onPostItem: () -> Unit) {
     Surface(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button) { onPostItem() },
         color = SurfaceContainerLowest,
@@ -948,6 +952,7 @@ private fun PartnerDealCarouselCard(
 
                     Surface(
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(34.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(role = Role.Button) { onAddToCart() },
@@ -1124,6 +1129,7 @@ private fun CommunityDealRowItem(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Surface(
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(role = Role.Button) { onChat() },
                             color = SurfaceContainer,
@@ -1267,7 +1273,10 @@ private fun FilterGroup(
                 val isSelected = option == selected
                 val color = colorOf(option)
                 Surface(
-                    modifier = Modifier.clip(CircleShape).selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option) },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option) },
                     shape = CircleShape,
                     color = if (isSelected) color else SurfaceContainerLowest,
                     border = BorderStroke(1.dp, if (isSelected) color else OutlineVariant)
@@ -1298,7 +1307,10 @@ private fun FilterGroup(
 private fun ActiveFilterChip(label: String, color: Color, onRemove: () -> Unit) {
     val removeLabel = stringResource(R.string.market_remove_filter, label)
     Surface(
-        modifier = Modifier.clip(CircleShape).clickable(onClickLabel = removeLabel, role = Role.Button, onClick = onRemove),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .clickable(onClickLabel = removeLabel, role = Role.Button, onClick = onRemove),
         shape = CircleShape,
         color = color
     ) {

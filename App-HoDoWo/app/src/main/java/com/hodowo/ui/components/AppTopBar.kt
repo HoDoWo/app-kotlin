@@ -196,7 +196,7 @@ fun NotificationIconButton(onClick: (() -> Unit)? = null) {
             }
         }
     ) {
-        IconButton(onClick = onClick ?: bell?.open ?: {}, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onClick ?: bell?.open ?: {}, modifier = Modifier.focusRing()) {
             Icon(
                 imageVector = Icons.Default.Notifications,
                 contentDescription = if (badge > 0) {
@@ -217,7 +217,7 @@ private const val MAX_BADGE = 9
 /** The gear that opens Settings (#210), next to the notification bell. */
 @Composable
 fun SettingsIconButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.focusRing()) {
         Icon(
             imageVector = Icons.Default.Settings,
             contentDescription = stringResource(R.string.settings_open),

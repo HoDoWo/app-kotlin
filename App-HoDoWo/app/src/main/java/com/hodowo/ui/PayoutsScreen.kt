@@ -63,6 +63,7 @@ import com.hodowo.viewmodel.PayoutsUiState
 import com.hodowo.viewmodel.PayoutsViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
+import androidx.compose.ui.text.input.ImeAction
 
 /** Where the seller is paid (IBAN checked with mod-97) and the money of their sales (test mode). */
 @Composable
@@ -222,7 +223,8 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                             holderError ?: stringResource(R.string.payouts_holder_hint)
                         )
                     },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    // Next goes on to the IBAN, in the order shown (#227).
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth().semantics { holderError?.let { error(it) } }
                 )
                 state.suggestedHolder?.let { suggestion ->
@@ -244,7 +246,8 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
-                        keyboardType = KeyboardType.Ascii
+                        keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Done
                     ),
                     modifier = Modifier.fillMaxWidth().semantics { ibanError?.let { error(it) } }
                 )
