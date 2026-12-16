@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +32,25 @@ import com.hodowo.data.UserPreferences
  * this through [Modifier.windowColourVisionFilter] so they match the screen.
  */
 val LocalColourVisionFilter = compositionLocalOf<ColorFilter?> { null }
+
+/** How many screens have paused the app-wide filter ([PauseColourVisionFilter]). */
+private val LocalColourVisionPauses = staticCompositionLocalOf<MutableIntState?> { null }
+
+/**
+ * Turns the app-wide filter off while the caller is shown (#225). The colour-vision
+ * preview needs it: its "without filter" sample must really be unfiltered, and the
+ * "with filter" sample applies the candidate filter itself with
+ * [Modifier.colourVisionFilter], which would otherwise be applied on top of the
+ * stored one. Dialogs follow, since [LocalColourVisionFilter] is null too.
+ */
+@Composable
+fun PauseColourVisionFilter() {
+    val pauses = LocalColourVisionPauses.current ?: return
+    DisposableEffect(pauses) {
+        pauses.intValue++
+        onDispose { pauses.intValue-- }
+    }
+}
 
 /**
  * The Compose colour filter for [mode], or null for none. The tint strength is limited
@@ -52,10 +75,12 @@ fun colourVisionColorFilter(mode: ColourVisionMode, tintArgb: Int, tintStrength:
  */
 @Composable
 fun ColourVisionFilter(preferences: UserPreferences, content: @Composable () -> Unit) {
-    val filter = remember(preferences.colourVisionMode, preferences.colourTint, preferences.tintStrength) {
+    val stored = remember(preferences.colourVisionMode, preferences.colourTint, preferences.tintStrength) {
         colourVisionColorFilter(preferences.colourVisionMode, preferences.colourTint, preferences.tintStrength)
     }
-    CompositionLocalProvider(LocalColourVisionFilter provides filter) {
+    val pauses = remember { mutableIntStateOf(0) }
+    val filter = if (pauses.intValue > 0) null else stored
+    CompositionLocalProvider(LocalColourVisionFilter provides filter, LocalColourVisionPauses provides pauses) {
         // propagateMinConstraints: the app below is laid out exactly as without the Box.
         Box(Modifier.fillMaxSize().colourVisionFilter(filter), propagateMinConstraints = true) {
             content()
@@ -65,7 +90,8 @@ fun ColourVisionFilter(preferences: UserPreferences, content: @Composable () -> 
 
 /**
  * Draws this element through [filter] (nothing changes when it is null). Inside the
- * main window the content is already filtered: applying it again would filter twice.
+ * main window the content is already filtered: applying it again would filter twice,
+ * unless the screen has called [PauseColourVisionFilter].
  */
 fun Modifier.colourVisionFilter(filter: ColorFilter?): Modifier =
     if (filter == null) {
