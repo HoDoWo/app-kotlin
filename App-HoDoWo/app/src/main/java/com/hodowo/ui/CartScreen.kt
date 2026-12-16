@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -441,24 +443,33 @@ private fun CartMetaRow(
 }
 
 /** "Official Partner Shipment" with the partner's pill, or the community seller's row. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupHeader(group: CartGroup) {
     val community = group.sellerKind == SELLER_COMMUNITY
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = if (community) Icons.Default.NearMe else Icons.Default.VerifiedUser,
-                contentDescription = null,
-                tint = if (community) Secondary else Primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = stringResource(if (community) R.string.cart_community_seller else R.string.cart_partner_shipment),
-                style = MaterialTheme.typography.titleSmall,
-                color = OnSurface,
-                modifier = Modifier.weight(1f).semantics { heading() }
-            )
+        // With large text the partner's pill moves below the title instead of squeezing
+        // "Official Partner Shipment" to one letter per line (#218).
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (community) Icons.Default.NearMe else Icons.Default.VerifiedUser,
+                    contentDescription = null,
+                    tint = if (community) Secondary else Primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(if (community) R.string.cart_community_seller else R.string.cart_partner_shipment),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OnSurface,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             if (!community) Pill(text = group.sellerName, background = PrimaryFixed, color = Primary)
         }
         if (community) {

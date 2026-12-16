@@ -12,7 +12,7 @@ at once, without a restart.
 | Deuteranopia (green/red) | Tuned matrix: the red/green difference a deuteranope loses is moved into brightness and blue | #221 |
 | Tritanopia (blue/yellow) | Tuned matrix: the blue/yellow difference a tritanope loses is moved into red and green | #222 |
 | Grayscale | Rec. 709 luminance in every channel, so lightness and contrast are kept | #223 |
-| Colour tint | Blend towards a monochrome image in the chosen colour, 0–100 % | #224 |
+| Colour tint | Every colour takes the tint's hue at its own luminance; presets or a custom hue, intensity capped so text stays AA | #224 |
 
 The filters are a comfort aid, not a medical device or a replacement for Android's
 own *Colour correction* (Settings › Accessibility), which filters the whole phone.
@@ -215,6 +215,65 @@ unchanged, text stays AA, the pairs above are recorded as collapsing (so a later
 palette change that separates them is noticed), and every control kind and
 compatibility state has its own pattern or icon.
 
+## Colour tint (#224)
+
+Settings › Accessibility › Colour filter › Colour tint opens the tint screen
+(`ColourTintScreen`), and while the tint is on, *Tint colour and intensity* opens
+it again. It offers three presets, **warm amber** `#FFCC80` (the default, at 30 %),
+**cool blue** `#90CAF9` and **rose** `#F8BBD0`, plus a **custom** hue slider
+(0–360°, at 30 % saturation and full brightness), an **intensity** slider, a sample
+card and **Turn off tint**, which goes back to no filter and the default tint.
+
+**Contrast-preserving blend.** `ColourVisionMatrix.tint` computes
+`(1 − s) · colour + s · luminance · tint / luminance(tint)`. Every colour moves
+towards the tint's hue but keeps its luminance, and WCAG contrast depends only
+on luminance. The #219 blend went towards `luminance · tint`, which darkened
+every light background: with `#FFC107` at its 30 % default, the light theme's
+container text (4.54–4.57 without a tint) fell below AA, and only 13 % was safe.
+
+**The cap.** Contrast still drops where a channel clips at 1, on near-white
+backgrounds with deep tints. `TintSafety.maxStrength(tint)` is the strongest
+whole percent at which all 58 text pairs of the app stay AA (or, if a pair is
+already below AA, get no worse). The pairs cover every `on…`/background role of the
+light, dark and both high-contrast schemes, success text, the sponsored strip and
+the discount badge. The slider stops there, a note says why ("Limited to 83 % with
+this colour…"), and at the limit it says that this is the strongest readable tint.
+`colourVisionColorFilter` applies the same cap, so a stored value from before,
+or one left over after switching to a deeper colour, can never be drawn above it.
+
+| Tint | Limit |
+|---|---|
+| Warm amber `#FFCC80` | 83 % |
+| Cool blue `#90CAF9` | 79 % |
+| Rose `#F8BBD0` | 77 % |
+| Custom: orange, yellow, green, cyan, sky (30°–210°) | 96–100 % |
+| Custom: red, magenta, pink (0°, 300°, 330°) | 50–58 % |
+| Custom: blue, violet (240°, 270°) | 39–56 % |
+| #219 default `#FFC107` (old blend) | 13 % |
+
+What sets every limit is the light theme's container text: `onPrimaryContainer`,
+`onTertiaryContainer` and `onSecondaryContainer` on their containers are only
+4.54–4.57:1 without any tint. Raising them (#228) would widen every range.
+
+**Live preview.** The whole app is the preview. While a slider is dragged,
+`AppPreferencesViewModel.previewColourTint` lays the tint over the stored
+preferences without writing them. When the finger lifts (or a preset is
+chosen), `setColourTint` stores it and ends the preview, so the app never
+flashes back. The colour and the intensity are kept in DataStore like the other
+modes and survive a restart.
+
+**Limits:** a tint replaces hue with its own. Near the top of the range, error,
+success and links take on the tint's hue and are told apart by brightness, their
+icons and the link underline, not by colour (#229). The tint is a comfort aid and
+does not replace a colour-vision filter. As with the other modes, the AR camera
+feed is not tinted.
+
+`TintSafetyTest` checks that every preset and every custom hue (every 30°), at its
+limit, keeps all 58 pairs AA, that 2 % more breaks at least one, that the presets
+allow at least 70 % and every hue at least 30 %, and that the default is inside its
+limit. `ColourVisionMatrixTest` checks that the blend keeps luminance, and
+`ColourVisionFilterTest` (device) checks that a tint above the limit is drawn at it.
+
 ## Known limitations and fallback
 
 | Not filtered | Why | Fallback |
@@ -238,10 +297,14 @@ measurement (`adb shell dumpsys gfxinfo com.hodowo`).
 ## Tests
 
 - `ColourVisionMatrixTest` (JVM): sizes, alpha kept, white/black kept, grayscale
-  luminance, red/green separation improved, tint blend and clamping.
+  luminance, red/green separation improved, tint blend (luminance kept) and clamping.
 - `ProtanopiaFilterTest`, `DeuteranopiaFilterTest`, `TritanopiaFilterTest` (JVM): the tuned matrices on the
   app's palette (shared colour maths in `ColourScience`).
 - `GrayscaleFilterTest` (JVM): grayscale on the app's palette and the non-colour cues
   that replace it (#223).
+- `TintSafetyTest` (JVM): every tint at its limit keeps all text AA, the limit is
+  tight, and presets and custom hues leave a useful range (#224).
 - `ColourVisionFilterTest` (device): every mode is drawn by the GPU as its matrix
-  says. Run with `./gradlew connectedDebugAndroidTest`.
+  says, and a tint above its limit is drawn at the limit. `ColourTintScreenTest`
+  (device): the tint screen's slider, limit note, presets and Turn off tint. Run
+  with `./gradlew connectedDebugAndroidTest`.

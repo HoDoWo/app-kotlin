@@ -14,6 +14,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +35,7 @@ import androidx.compose.material.icons.Icons
 import com.hodowo.ui.theme.OutlineVariant
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.ModalBottomSheet
+import com.hodowo.ui.components.AppModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Recycling
@@ -89,9 +91,14 @@ import coil.compose.AsyncImage
 import com.hodowo.ui.adaptive.AdaptiveContent
 import com.hodowo.ui.adaptive.LocalAppLayout
 import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.ProfileAvatar
+import com.hodowo.ui.components.SponsoredImpression
 import com.hodowo.ui.theme.OnOverlay
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.OnSecondary
@@ -135,7 +142,8 @@ fun MarketplaceHomeScreen(
     /** Opens the messages with buyers and sellers; null hides the icon. */
     onOpenMessages: (() -> Unit)? = null,
     /** Unread messages, shown on the messages icon. */
-    unreadMessages: Int = 0
+    unreadMessages: Int = 0,
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     val context = LocalContext.current
     // Follows a language change; used in click handlers, which cannot call stringResource.
@@ -358,7 +366,23 @@ fun MarketplaceHomeScreen(
                     val featured = partnerDeals.firstOrNull { it.sponsored } ?: partnerDeals.firstOrNull()
                     if (featured != null) {
                         item(key = "featured-${featured.id}") {
-                            FeaturedPartnerBanner(product = featured, onOpen = { onOpenProduct(featured) })
+                            if (featured.sponsored) {
+                                SponsoredImpression(
+                                    product = featured,
+                                    surface = SponsoredEvent.Surface.MARKET_HOME,
+                                    recorder = tracker
+                                ) {
+                                    FeaturedPartnerBanner(
+                                        product = featured,
+                                        onOpen = {
+                                            tracker.recordClick(featured, SponsoredEvent.Surface.MARKET_HOME)
+                                            onOpenProduct(featured)
+                                        }
+                                    )
+                                }
+                            } else {
+                                FeaturedPartnerBanner(product = featured, onOpen = { onOpenProduct(featured) })
+                            }
                         }
                     }
 
@@ -428,13 +452,28 @@ fun MarketplaceHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(partnerDeals, key = { it.id }) { item ->
-                                    PartnerDealCarouselCard(
-                                        product = item,
-                                        onOpen = { onOpenProduct(item) },
-                                        onAddToCart = {
-                                            viewModel.addToCart(item)
+                                    if (item.sponsored) {
+                                        SponsoredImpression(
+                                            product = item,
+                                            surface = SponsoredEvent.Surface.MARKET_HOME,
+                                            recorder = tracker
+                                        ) {
+                                            PartnerDealCarouselCard(
+                                                product = item,
+                                                onOpen = {
+                                                    tracker.recordClick(item, SponsoredEvent.Surface.MARKET_HOME)
+                                                    onOpenProduct(item)
+                                                },
+                                                onAddToCart = { viewModel.addToCart(item) }
+                                            )
                                         }
-                                    )
+                                    } else {
+                                        PartnerDealCarouselCard(
+                                            product = item,
+                                            onOpen = { onOpenProduct(item) },
+                                            onAddToCart = { viewModel.addToCart(item) }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -500,7 +539,7 @@ fun MarketplaceHomeScreen(
  * Featured partner banner: one real product of the catalogue (sponsored first). The whole card
  * opens it; the old price and the discount appear only when the catalogue has them.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun FeaturedPartnerBanner(
     product: MarketplaceProduct,
@@ -523,13 +562,14 @@ private fun FeaturedPartnerBanner(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Header: the partner, what it is and the "Ad" label for a sponsored product.
-            Row(
+            // With large text the labels move to a second line instead of cutting the
+            // partner's name to its first letter (#218).
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -576,7 +616,8 @@ private fun FeaturedPartnerBanner(
                             text = stringResource(if (product.isPart) R.string.market_badge_part_new else R.string.market_badge_appliance_new),
                             color = Primary,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
                         )
                     }
                     if (product.sponsored) {
@@ -589,7 +630,8 @@ private fun FeaturedPartnerBanner(
                                 text = stringResource(R.string.market_ad),
                                 color = OnSurfaceVariant,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
                             )
                         }
                     }
@@ -821,7 +863,7 @@ private fun PartnerDealCarouselCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
-                        .background(SurfaceContainerLowest.copy(alpha = 0.9f), CircleShape)
+                        .background(SurfaceContainerLowest.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Row(
@@ -834,11 +876,14 @@ private fun PartnerDealCarouselCard(
                             tint = Primary,
                             modifier = Modifier.size(12.dp)
                         )
+                        // One line with "…": a wrapped label made a big circle over the photo (#218).
                         Text(
                             text = stringResource(if (product.isPart) R.string.market_badge_part_new else R.string.market_badge_full_appliance_new),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = OnSurface
+                            color = OnSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -1157,7 +1202,7 @@ private fun MarketFiltersSheet(
 ) {
     var draftType by remember { mutableStateOf(type) }
     var draftCondition by remember { mutableStateOf(condition) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = SurfaceContainerLowest) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, containerColor = SurfaceContainerLowest) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)

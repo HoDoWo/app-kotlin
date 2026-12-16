@@ -61,7 +61,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.hodowo.ui.components.AppModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -101,6 +101,12 @@ import com.hodowo.data.model.USED_CONDITIONS
 import com.hodowo.data.model.activeFilterCount
 import com.hodowo.data.model.key
 import com.hodowo.data.model.kind
+import com.hodowo.data.NoSponsoredEventRecorder
+import com.hodowo.data.SponsoredEvent
+import com.hodowo.data.SponsoredEventRecorder
+import com.hodowo.data.recordClick
+import com.hodowo.ui.components.SponsoredImpression
+import com.hodowo.ui.components.recordClick
 import com.hodowo.ui.theme.Background
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.OnPrimaryContainer
@@ -151,7 +157,8 @@ fun ProductSearchScreen(
     viewModel: ProductViewModel,
     onBack: () -> Unit = {},
     onCart: () -> Unit = {},
-    onProductClick: (Product) -> Unit = {}
+    onProductClick: (Product) -> Unit = {},
+    tracker: SponsoredEventRecorder = NoSponsoredEventRecorder
 ) {
     val state by viewModel.uiState.collectAsState()
     val filters by viewModel.filtersState.collectAsState()
@@ -223,7 +230,8 @@ fun ProductSearchScreen(
                     state = s,
                     onOpen = onProductClick,
                     onAddToCart = viewModel::addToCart,
-                    onLoadMore = viewModel::loadMore
+                    onLoadMore = viewModel::loadMore,
+                    tracker = tracker
                 )
             }
         }
@@ -462,7 +470,8 @@ private fun ResultList(
     state: ProductUiState.Success,
     onOpen: (Product) -> Unit,
     onAddToCart: (Product) -> Unit,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    tracker: SponsoredEventRecorder
 ) {
     val listState = rememberLazyListState()
     // The next page starts loading a few rows before the end.
@@ -495,7 +504,24 @@ private fun ResultList(
             )
         }
         items(state.products, key = { it.key() }) { product ->
-            ResultCard(product = product, onOpen = { onOpen(product) }, onAddToCart = { onAddToCart(product) })
+            if (product.sponsored) {
+                SponsoredImpression(
+                    product = product,
+                    surface = SponsoredEvent.Surface.SEARCH,
+                    recorder = tracker
+                ) {
+                    ResultCard(
+                        product = product,
+                        onOpen = {
+                            tracker.recordClick(product, SponsoredEvent.Surface.SEARCH)
+                            onOpen(product)
+                        },
+                        onAddToCart = { onAddToCart(product) }
+                    )
+                }
+            } else {
+                ResultCard(product = product, onOpen = { onOpen(product) }, onAddToCart = { onAddToCart(product) })
+            }
         }
         if (state.isLoadingMore) {
             item { CenteredBox(Modifier.padding(16.dp)) { CircularProgressIndicator(color = SearchPrimary) } }
@@ -711,7 +737,7 @@ private fun FilterSheet(
     var condition by rememberSaveable { mutableStateOf(filters.usedCondition) }
     val secondHand = filters.kind == SearchKind.SECOND_HAND
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SurfaceContainerLowest
