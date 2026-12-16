@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -166,14 +166,14 @@ private fun EmptyNotifications(error: String?) {
 }
 
 @Composable
-private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
+internal fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
     val newText = stringResource(R.string.a11y_notification_new)
-    // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
+    // One item for TalkBack (the click merges title, "New", time and text). "New" is written
+    // next to the title (#229), so it is seen without the tint of the row and read once.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (isNew) stateDescription = newText }
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -221,6 +221,18 @@ private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (isNew) {
+                    Text(
+                        text = newText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .border(1.dp, Primary, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
                 time?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
                 }

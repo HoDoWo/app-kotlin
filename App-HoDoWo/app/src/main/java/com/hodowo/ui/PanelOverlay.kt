@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedChipIcon
 import com.hodowo.ui.theme.ControlButton
 import com.hodowo.ui.theme.ControlDial
 import com.hodowo.ui.theme.ControlSwitch
@@ -255,7 +256,9 @@ fun PanelOverlayScreen(
                                 },
                                 label = {
                                     Text(control.label)
-                                }
+                                },
+                                // A tick on the chosen control, not only a tint (#229).
+                                leadingIcon = selectedChipIcon(control.id == selectedId)
                             )
                         }
                     }
