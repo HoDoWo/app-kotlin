@@ -1,5 +1,7 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedOutline
+import com.hodowo.ui.components.starIcon
 import com.hodowo.ui.theme.OnPrimary
 import com.hodowo.ui.theme.Rating
 import com.hodowo.ui.theme.Success
@@ -349,6 +351,8 @@ private fun ImageGallery(images: List<String>, badgeText: String?) {
                             .size(56.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) SurfaceContainerHigh else SurfaceContainerLowest)
+                            // The photo shown is outlined, not only tinted (#229).
+                            .selectedOutline(isSelected, Primary, RoundedCornerShape(8.dp))
                             .selectable(selected = isSelected, role = Role.Tab) { selectedIndex = index }
                             .padding(4.dp)
                     ) {
@@ -515,8 +519,9 @@ private fun StarRow(rating: Int) {
     val description = pluralStringResource(R.plurals.reviews_stars, rating, rating)
     Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
         repeat(5) { index ->
+            // Empty stars are outlined, not only grey (#229).
             Icon(
-                Icons.Default.Star,
+                starIcon(filled = index < rating),
                 contentDescription = null,
                 tint = if (index < rating) Rating else OutlineVariant,
                 modifier = Modifier.size(14.dp)

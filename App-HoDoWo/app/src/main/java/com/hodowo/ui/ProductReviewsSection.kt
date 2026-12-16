@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.starIcon
 import com.hodowo.ui.theme.Rating
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -216,8 +215,9 @@ private fun Stars(rating: Int, size: Int) {
     val description = pluralStringResource(R.plurals.reviews_stars, rating, rating)
     Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
         repeat(ProductReviewsViewModel.MAX_STARS) { index ->
+            // Empty stars are outlined, not only grey (#229).
             Icon(
-                Icons.Default.Star,
+                starIcon(filled = index < rating),
                 contentDescription = null,
                 tint = if (index < rating) Rating else OutlineVariant,
                 modifier = Modifier.size(size.dp)
@@ -241,7 +241,7 @@ private fun ReviewEditorDialog(editor: ReviewEditorState, viewModel: ProductRevi
                             modifier = Modifier.semantics { selected = stars == editor.rating }
                         ) {
                             Icon(
-                                imageVector = if (stars <= editor.rating) Icons.Default.Star else Icons.Outlined.StarOutline,
+                                imageVector = starIcon(filled = stars <= editor.rating),
                                 contentDescription = pluralStringResource(R.plurals.reviews_stars, stars, stars),
                                 tint = if (stars <= editor.rating) Rating else OutlineVariant,
                                 modifier = Modifier.size(32.dp)

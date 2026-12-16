@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.FieldMessage
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -283,7 +284,7 @@ private fun HandoverDialog(
                     enabled = !handover.locked,
                     isError = error != null,
                     supportingText = if (error != null) {
-                        { Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                        { FieldMessage(error, isError = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                     } else {
                         null
                     },

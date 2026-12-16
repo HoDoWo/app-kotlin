@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedChipIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -133,7 +134,8 @@ fun TextSizeScreen(storedScale: Float, onScaleChosen: (Float) -> Unit, onBack: (
                     FilterChip(
                         selected = scale == option.scale,
                         onClick = { choose(option.scale) },
-                        label = { Text(stringResource(option.label())) }
+                        label = { Text(stringResource(option.label())) },
+                        leadingIcon = selectedChipIcon(scale == option.scale)
                     )
                 }
             }
