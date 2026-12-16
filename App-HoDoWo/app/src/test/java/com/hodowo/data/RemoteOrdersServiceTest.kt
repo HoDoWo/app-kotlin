@@ -177,6 +177,55 @@ class RemoteOrdersServiceTest {
         assertEquals(OrderStatus.UNKNOWN, OrderStatus.of(null))
     }
 
+    @Test
+    fun theShipmentTrackingTimelineIsParsed() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"order_id": "o1", "checkout_id": "c1", "seller_name": "VoltaCasa",
+                    "items": [{"product_type": "part", "product_id": "p1", "title": "Drain pump",
+                               "quantity": 1, "price_cents": 2500}],
+                    "shipping_method": "standard", "total_cents": 2990, "status": "paid",
+                    "created_at": 1700000000000, "paid_at": 1700000005000,
+                    "shipment": {
+                        "carrier": "shipstation", "carrier_name": "UPS", "service": "home",
+                        "tracking_number": "1Z999AA10123456784", "status": "delivered",
+                        "mode": "sandbox", "provider": "shipstation",
+                        "events": [
+                            {"code": "label_created", "at": 1700000005000, "description": "Label created",
+                             "location": "Barcelona, ES"},
+                            {"code": "delivered", "at": 1700000060000, "description": "Delivered to the recipient",
+                             "location": null}
+                        ]}}"""
+            )
+        )
+
+        val shipment = service.getOrder("o1").shipment
+
+        assertTrue(shipment != null)
+        shipment!!
+        assertEquals("UPS", shipment.carrierName)
+        assertEquals("shipstation", shipment.carrier)
+        assertEquals("1Z999AA10123456784", shipment.trackingNumber)
+        assertEquals(2, shipment.events.size)
+        assertEquals("label_created", shipment.events[0].code)
+        assertEquals("Barcelona, ES", shipment.events[0].location)
+        assertNull(shipment.events[1].location)
+        assertEquals("Delivered to the recipient", shipment.events[1].description)
+        assertEquals("delivered", shipment.currentStatus)
+        assertTrue(shipment.isDelivered)
+    }
+
+    @Test
+    fun ordersWithoutShipmentKeepItNull() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"order_id": "o2", "checkout_id": "c1", "status": "paid", "items": [], "shipment": null}"""
+            )
+        )
+
+        assertNull(service.getOrder("o2").shipment)
+    }
+
     private suspend fun messageOf(call: suspend () -> Unit): String? = try {
         call()
         fail("expected an IOException")

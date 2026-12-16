@@ -87,6 +87,7 @@ import com.hodowo.data.DeliveryWindow
 import com.hodowo.data.Order
 import com.hodowo.data.OrderItem
 import com.hodowo.data.OrderStatus
+import com.hodowo.data.Shipment
 import com.hodowo.ui.theme.Background
 import com.hodowo.ui.theme.ErrorContainer
 import com.hodowo.ui.theme.OnErrorContainer
@@ -118,6 +119,9 @@ import com.hodowo.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.heightIn
+import com.hodowo.data.PICKUP_KIND_LOCAL
+import com.hodowo.data.PickupCode
+import com.hodowo.data.formatPickupCode
 import com.hodowo.ui.components.focusRing
 
 // The deep indigo of the HoDoWo mockups.
@@ -525,6 +529,217 @@ private fun SellerOrderCard(
                     scan = scan,
                     orderId = order.orderId,
                     onSimulateScan = { code -> onSimulateScan(order.orderId, code) }
+                )
+            }
+        }
+    }
+}
+
+/** Tracking timeline and step pills of a parcel. */
+@Composable
+private fun TrackingSection(shipment: Shipment) {
+    val events = shipment.events
+    Surface(shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.LocalShipping,
+                    contentDescription = null,
+                    tint = OrdersPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.orders_tracking),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Secondary,
+                        letterSpacing = 0.5.sp
+                    )
+                    Text(
+                        shipment.carrierName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    shipment.trackingNumber,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = OrdersPrimary,
+                    modifier = Modifier
+                        .background(SurfaceContainerLowest, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+            if (events.isEmpty()) {
+                Text(
+                    stringResource(R.string.orders_tracking_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnSurfaceVariant
+                )
+            } else {
+                events.reversed().forEachIndexed { index, event ->
+                    val latest = index == 0
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier
+                                .padding(top = 4.dp)
+                                .size(8.dp)
+                                .background(if (latest) OrdersPrimary else OutlineVariant, CircleShape)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                trackingEventLabel(event.code),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (latest) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (latest) OnSurface else OnSurfaceVariant
+                            )
+                            if (event.at > 0) {
+                                Text(formatDateTime(event.at), fontSize = 10.sp, color = Secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun trackingEventLabel(code: String): String = stringResource(
+    when (code) {
+        "label_created" -> R.string.tracking_event_label_created
+        "dropped_off" -> R.string.tracking_event_dropped_off
+        "in_transit" -> R.string.tracking_event_in_transit
+        "out_for_delivery" -> R.string.tracking_event_out_for_delivery
+        "ready_for_pickup" -> R.string.tracking_event_ready_for_pickup
+        "delivered" -> R.string.tracking_event_delivered
+        else -> R.string.orders_step_on_way
+    }
+)
+
+/** The buyer's pickup code card (pickup point / locker / local pickup). */
+@Composable
+private fun PickupCodeSection(
+    pickup: PickupCode,
+    service: String?,
+    scan: PickupScanState,
+    orderId: String,
+    onSimulateScan: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val isLocal = pickup.kind == PICKUP_KIND_LOCAL
+    val isLocker = service == "locker"
+    val isScanning = scan.scanningOrderId == orderId
+    val attemptsLeft = scan.attemptsLeft(orderId)
+
+    Surface(shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                stringResource(if (isLocal) R.string.pickup_code_local_title else R.string.pickup_code_point_title).uppercase(),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = Secondary,
+                letterSpacing = 0.5.sp
+            )
+
+            when {
+                pickup.isCollected -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OrdersPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(if (isLocal) R.string.pickup_code_local_collected else R.string.pickup_code_point_collected),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OnSurface
+                        )
+                    }
+                }
+                pickup.isReady -> {
+                    val codeText = pickup.code?.let { formatPickupCode(it) }.orEmpty()
+                    val copiedMsg = stringResource(R.string.pickup_code_copied)
+                    Text(
+                        stringResource(
+                            when {
+                                isLocal -> R.string.pickup_code_local_ready_body
+                                isLocker -> R.string.pickup_code_locker_ready_body
+                                else -> R.string.pickup_code_point_ready_body
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().background(SurfaceContainerLowest, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            codeText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp,
+                            color = OrdersPrimary
+                        )
+                        IconButton(onClick = { copyToClipboard(context, pickup.code.orEmpty(), copiedMsg) }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.orders_copy_code), tint = Secondary, modifier = Modifier.size(16.dp))
+                        }
+                    }
+
+                    // Test terminal button for local pickup and pickup points
+                    Surface(
+                        onClick = { if (!isScanning) onSimulateScan(pickup.code.orEmpty()) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = OrdersPrimaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isScanning) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = OnPrimary, strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Default.Science, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(if (isLocal) R.string.pickup_code_local_simulate else R.string.pickup_code_point_simulate),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OnPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Text(
+                        stringResource(if (isLocal) R.string.pickup_code_local_waiting_body else R.string.pickup_code_point_waiting_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant
+                    )
+                }
+            }
+
+            if (attemptsLeft != null && attemptsLeft < 5) {
+                Text(
+                    stringResource(R.string.pickup_code_attempts_left, attemptsLeft),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

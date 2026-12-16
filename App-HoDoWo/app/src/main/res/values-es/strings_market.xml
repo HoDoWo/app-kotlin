@@ -271,6 +271,8 @@
     <string name="orders_status_failed">Pago fallido</string>
     <string name="orders_status_cancelled">Cancelado</string>
     <string name="orders_status_unknown">Desconocido</string>
+    <string name="orders_tracking">Seguimiento</string>
+    <string name="orders_tracking_empty">El transportista aún no ha informado de ningún movimiento.</string>
     <string name="vm_orders_failed">No se han podido cargar tus pedidos</string>
     <string name="messages_section">MENSAJES</string>
     <string name="messages_section_with">CHATS CON %1$s</string>
