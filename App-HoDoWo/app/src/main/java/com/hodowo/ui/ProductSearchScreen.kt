@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedChipIcon
 import com.hodowo.ui.theme.Primary
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -845,6 +846,7 @@ private fun SheetChip(label: String, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
+        leadingIcon = selectedChipIcon(selected),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = SearchPrimaryContainer,
             selectedLabelColor = OnPrimary

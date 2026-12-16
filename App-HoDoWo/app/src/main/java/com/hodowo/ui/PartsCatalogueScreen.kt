@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectedChipIcon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -221,7 +222,8 @@ private fun FilterRow(label: String, options: List<String>, selected: String?, o
             FilterChip(
                 selected = option.equals(selected, ignoreCase = true),
                 onClick = { onSelect(if (option.equals(selected, ignoreCase = true)) null else option) },
-                label = { Text(option) }
+                label = { Text(option) },
+                leadingIcon = selectedChipIcon(option.equals(selected, ignoreCase = true))
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.FieldMessage
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -218,8 +219,9 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     singleLine = true,
                     isError = state.holderError != null,
                     supportingText = {
-                        Text(
-                            holderError ?: stringResource(R.string.payouts_holder_hint)
+                        FieldMessage(
+                            text = holderError ?: stringResource(R.string.payouts_holder_hint),
+                            isError = holderError != null
                         )
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
@@ -238,7 +240,7 @@ private fun BankCard(state: PayoutsUiState, viewModel: PayoutsViewModel) {
                     singleLine = true,
                     isError = state.ibanError != null,
                     supportingText = if (ibanError != null) {
-                        { Text(ibanError) }
+                        { FieldMessage(ibanError, isError = true) }
                     } else {
                         null
                     },

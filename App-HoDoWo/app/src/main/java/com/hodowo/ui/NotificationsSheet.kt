@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import com.hodowo.ui.theme.isDarkScheme
 import com.hodowo.ui.theme.PrimaryContainer
@@ -77,7 +78,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 
 /**
  * The list behind the bell: new messages, offers to answer (also on the
@@ -204,7 +204,6 @@ private fun SponsoredNotificationCard(
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (isNew) stateDescription = newText }
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -231,6 +230,18 @@ private fun SponsoredNotificationCard(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // "New" written, like the other notifications (#229).
+                if (isNew) {
+                    Text(
+                        text = newText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary,
+                        modifier = Modifier
+                            .border(1.dp, Primary, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
                 Text(
                     text = product.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -325,16 +336,19 @@ private fun EmptyNotifications(error: String?) {
 }
 
 @Composable
-private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
+internal fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?, onClick: () -> Unit) {
     val newText = stringResource(R.string.a11y_notification_new)
-    // One item for TalkBack (the click merges title, time and text); "New" is said, not only coloured.
+    // One item for TalkBack (the click merges title, "New", time and text). "New" is written
+    // next to the title (#229), so it is seen without the tint of the row and read once.
     // Only what opens a screen is tappable; the tip and the energy advice are just read.
     val tappable = item.opensScreen
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (tappable) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics(mergeDescendants = !tappable) { if (isNew) stateDescription = newText }
+            .then(
+                if (tappable) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.semantics(mergeDescendants = true) {}
+            )
             .background(if (isNew) PrimaryFixed.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -382,6 +396,18 @@ private fun NotificationRow(item: AppNotification, isNew: Boolean, time: String?
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (isNew) {
+                    Text(
+                        text = newText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .border(1.dp, Primary, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
                 time?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
                 }

@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectionOutlineWidth
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -576,8 +577,9 @@ fun FeedbackPill(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = if (isSelected) selectedColor.copy(alpha = 0.15f) else Color.Transparent,
+        // Chosen: a thicker outline as well as the tint (#229).
         border = androidx.compose.foundation.BorderStroke(
-            1.dp,
+            selectionOutlineWidth(isSelected),
             if (isSelected) selectedColor else SurfaceContainerHigh
         ),
         // A choice: TalkBack says whether it is selected.

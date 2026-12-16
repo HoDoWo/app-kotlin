@@ -1,5 +1,6 @@
 package com.hodowo.ui
 
+import com.hodowo.ui.components.selectionOutlineWidth
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,7 +168,11 @@ private fun ChatSessionRow(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = if (isOpen) SecondaryContainer else SurfaceContainerLowest,
-        border = BorderStroke(1.dp, if (isOpen) Primary.copy(alpha = 0.4f) else OutlineVariant.copy(alpha = 0.3f)),
+        // The open chat has a thicker, solid outline, not only a tint (#229).
+        border = BorderStroke(
+            selectionOutlineWidth(isOpen),
+            if (isOpen) Primary else OutlineVariant.copy(alpha = 0.3f)
+        ),
         // The open chat is the selected one of the list.
         modifier = Modifier.fillMaxWidth().semantics { selected = isOpen }
     ) {
