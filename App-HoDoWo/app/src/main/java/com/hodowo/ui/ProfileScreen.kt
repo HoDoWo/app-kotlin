@@ -285,7 +285,13 @@ fun ProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 if (memberSince.isNotBlank()) {
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    // The Account button keeps a 48 dp touch area (#227), so the
+                                    // pill is centred on it instead of sitting at the top.
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        modifier = Modifier.align(Alignment.CenterVertically)
+                                    ) {
                                         Text(
                                             text = memberSince,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
