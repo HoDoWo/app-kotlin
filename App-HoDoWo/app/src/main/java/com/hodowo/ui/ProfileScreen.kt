@@ -39,6 +39,7 @@ import com.hodowo.ui.adaptive.LocalAppLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.AuthManager
@@ -285,7 +286,12 @@ fun ProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 if (memberSince.isNotBlank()) {
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    // Centred on the Account button, which is taller than the pill.
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        modifier = Modifier.align(Alignment.CenterVertically)
+                                    ) {
                                         Text(
                                             text = memberSince,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -295,19 +301,24 @@ fun ProfileScreen(
                                         )
                                     }
                                 }
-                                OutlinedButton(
-                                    onClick = { if (isSignedIn) showAccountDialog = true else onOpenAuth() },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    // Grows with large text instead of cutting the label (#218).
-                                    modifier = Modifier.heightIn(min = 26.dp)
-                                ) {
-                                    Text(
-                                        if (isSignedIn) stringResource(R.string.profile_account) else stringResource(R.string.profile_sign_in),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
-                                    )
+                                // The 48 dp area reserved around the button left an empty band
+                                // above and below it in the header. Without it the touch area is
+                                // still 48 dp: Compose extends touches on small clickable items.
+                                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                                    OutlinedButton(
+                                        onClick = { if (isSignedIn) showAccountDialog = true else onOpenAuth() },
+                                        shape = CircleShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        // Grows with large text instead of cutting the label (#218).
+                                        modifier = Modifier.heightIn(min = 32.dp)
+                                    ) {
+                                        Text(
+                                            if (isSignedIn) stringResource(R.string.profile_account) else stringResource(R.string.profile_sign_in),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
