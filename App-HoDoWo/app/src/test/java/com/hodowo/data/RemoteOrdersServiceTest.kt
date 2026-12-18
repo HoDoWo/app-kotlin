@@ -208,10 +208,8 @@ class RemoteOrdersServiceTest {
         assertEquals("1Z999AA10123456784", shipment.trackingNumber)
         assertEquals(2, shipment.events.size)
         assertEquals("label_created", shipment.events[0].code)
-        assertEquals("Barcelona, ES", shipment.events[0].location)
-        assertNull(shipment.events[1].location)
-        assertEquals("Delivered to the recipient", shipment.events[1].description)
-        assertEquals("delivered", shipment.currentStatus)
+        assertEquals(1700000005000L, shipment.events[0].at)
+        assertEquals("delivered", shipment.status)
         assertTrue(shipment.isDelivered)
     }
 

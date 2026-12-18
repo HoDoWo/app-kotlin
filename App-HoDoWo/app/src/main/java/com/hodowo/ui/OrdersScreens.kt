@@ -617,12 +617,12 @@ private fun TrackingSection(shipment: Shipment) {
 @Composable
 private fun trackingEventLabel(code: String): String = stringResource(
     when (code) {
-        "label_created" -> R.string.tracking_event_label_created
-        "dropped_off" -> R.string.tracking_event_dropped_off
-        "in_transit" -> R.string.tracking_event_in_transit
-        "out_for_delivery" -> R.string.tracking_event_out_for_delivery
-        "ready_for_pickup" -> R.string.tracking_event_ready_for_pickup
-        "delivered" -> R.string.tracking_event_delivered
+        "label_created" -> R.string.track_label_created
+        "dropped_off" -> R.string.track_dropped_off
+        "in_transit" -> R.string.track_in_transit
+        "out_for_delivery" -> R.string.track_out_for_delivery
+        "ready_for_pickup" -> R.string.track_ready_for_pickup
+        "delivered" -> R.string.track_delivered
         else -> R.string.orders_step_on_way
     }
 )
@@ -639,8 +639,8 @@ private fun PickupCodeSection(
     val context = LocalContext.current
     val isLocal = pickup.kind == PICKUP_KIND_LOCAL
     val isLocker = service == "locker"
-    val isScanning = scan.scanningOrderId == orderId
-    val attemptsLeft = scan.attemptsLeft(orderId)
+    val isScanning = scan.collectingId == orderId
+    val attemptsLeft = if (scan.orderId == orderId) scan.attemptsLeft else null
 
     Surface(shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
         Column(
@@ -648,7 +648,7 @@ private fun PickupCodeSection(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                stringResource(if (isLocal) R.string.pickup_code_local_title else R.string.pickup_code_point_title).uppercase(),
+                stringResource(R.string.pickup_code_title).uppercase(),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = Secondary,
@@ -661,7 +661,7 @@ private fun PickupCodeSection(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OrdersPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            stringResource(if (isLocal) R.string.pickup_code_local_collected else R.string.pickup_code_point_collected),
+                            stringResource(R.string.pickup_code_collected),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
@@ -670,13 +670,13 @@ private fun PickupCodeSection(
                 }
                 pickup.isReady -> {
                     val codeText = pickup.code?.let { formatPickupCode(it) }.orEmpty()
-                    val copiedMsg = stringResource(R.string.pickup_code_copied)
+                    val copiedMsg = stringResource(R.string.orders_code_copied)
                     Text(
                         stringResource(
                             when {
-                                isLocal -> R.string.pickup_code_local_ready_body
-                                isLocker -> R.string.pickup_code_locker_ready_body
-                                else -> R.string.pickup_code_point_ready_body
+                                isLocal -> R.string.pickup_code_local_hint
+                                isLocker -> R.string.pickup_code_locker_hint
+                                else -> R.string.pickup_code_point_hint
                             }
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -717,7 +717,7 @@ private fun PickupCodeSection(
                                 Icon(Icons.Default.Science, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    stringResource(if (isLocal) R.string.pickup_code_local_simulate else R.string.pickup_code_point_simulate),
+                                    stringResource(R.string.pickup_code_simulate),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = OnPrimary
@@ -728,16 +728,22 @@ private fun PickupCodeSection(
                 }
                 else -> {
                     Text(
-                        stringResource(if (isLocal) R.string.pickup_code_local_waiting_body else R.string.pickup_code_point_waiting_body),
+                        stringResource(R.string.pickup_code_waiting),
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
                     )
                 }
             }
 
-            if (attemptsLeft != null && attemptsLeft < 5) {
+            if (scan.orderId == orderId && scan.locked) {
                 Text(
-                    stringResource(R.string.pickup_code_attempts_left, attemptsLeft),
+                    stringResource(R.string.pickup_code_locked),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else if (attemptsLeft != null && attemptsLeft < 5) {
+                Text(
+                    stringResource(R.string.pickup_code_wrong, attemptsLeft),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error
                 )
