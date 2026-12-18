@@ -271,6 +271,8 @@
     <string name="orders_status_failed">Pagament fallit</string>
     <string name="orders_status_cancelled">Cancel·lada</string>
     <string name="orders_status_unknown">Desconegut</string>
+    <string name="orders_tracking">Seguiment</string>
+    <string name="orders_tracking_empty">El transportista encara no ha informat de cap moviment.</string>
     <string name="vm_orders_failed">No s\'han pogut carregar les teves comandes</string>
     <string name="messages_section">MISSATGES</string>
     <string name="messages_section_with">XATS AMB %1$s</string>

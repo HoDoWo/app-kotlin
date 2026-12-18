@@ -272,6 +272,8 @@
     <string name="orders_status_failed">Payment failed</string>
     <string name="orders_status_cancelled">Cancelled</string>
     <string name="orders_status_unknown">Unknown</string>
+    <string name="orders_tracking">Tracking</string>
+    <string name="orders_tracking_empty">The carrier has not reported any movements yet.</string>
     <string name="vm_orders_failed">Could not load your orders</string>
     <string name="messages_section">MESSAGES</string>
     <string name="messages_section_with">CHATS WITH %1$s</string>
