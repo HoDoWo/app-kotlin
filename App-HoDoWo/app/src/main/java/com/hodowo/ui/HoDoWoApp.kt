@@ -72,9 +72,11 @@ import com.hodowo.ui.components.NotificationBell
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.ProfileAvatar
 import com.hodowo.ui.components.NewChatButton
+import com.hodowo.viewmodel.ApplianceEfficiencyViewModel
 import com.hodowo.viewmodel.CartViewModel
 import com.hodowo.viewmodel.ChatViewModel
 import com.hodowo.viewmodel.CheckoutViewModel
+import com.hodowo.viewmodel.DonationsViewModel
 import com.hodowo.viewmodel.HomeViewModel
 import com.hodowo.viewmodel.MarketplaceViewModel
 import com.hodowo.viewmodel.ProductViewModel
@@ -162,6 +164,10 @@ fun HoDoWoApp(
         factory = AppPreferencesViewModel.factory(LocalContext.current.applicationContext)
     )
     val checkoutViewModel: CheckoutViewModel = viewModel(factory = AiServiceProvider.checkoutViewModelFactory())
+    val donationsViewModel: DonationsViewModel = viewModel(factory = AiServiceProvider.donationsViewModelFactory())
+    val efficiencyViewModel: ApplianceEfficiencyViewModel = viewModel(
+        factory = AiServiceProvider.applianceEfficiencyViewModelFactory(context.applicationContext)
+    )
     val sponsoredPartnersViewModel: SponsoredPartnersViewModel = viewModel(
         factory = AiServiceProvider.sponsoredPartnersViewModelFactory()
     )
@@ -193,6 +199,8 @@ fun HoDoWoApp(
     val payoutsViewModel: PayoutsViewModel = viewModel(factory = AiServiceProvider.payoutsViewModelFactory())
     var showSales by rememberSaveable { mutableStateOf(false) }
     var showPayouts by rememberSaveable { mutableStateOf(false) }
+    // "Support us" donations (#20).
+    var showDonations by rememberSaveable { mutableStateOf(false) }
     // Messages and offers with buyers and sellers of second-hand listings.
     var showMessages by rememberSaveable { mutableStateOf(false) }
     val messagesViewModel: MessagesViewModel = viewModel(factory = AiServiceProvider.messagesViewModelFactory())
@@ -296,6 +304,7 @@ fun HoDoWoApp(
         showOrders = false
         showSales = false
         showPayouts = false
+        showDonations = false
         showOrderConfirmation = false
         showCart = false
         showMessages = false
@@ -376,6 +385,7 @@ fun HoDoWoApp(
                                     editingListing = null
                                     showSponsored = false
                                     showOrders = false
+                                    showDonations = false
                                     showOrderConfirmation = false
                                     showCart = false
                                     showMessages = false
@@ -396,6 +406,7 @@ fun HoDoWoApp(
                                             showMyListings = false
                                             showSponsored = false
                                             showOrders = false
+                                            showDonations = false
                                             showOrderConfirmation = false
                                             showCart = false
                                             selectedMarketProduct = null
@@ -467,6 +478,12 @@ fun HoDoWoApp(
                                             SettingsScreen(
                                                 viewModel = preferencesViewModel,
                                                 onBack = { showSettings = false }
+                                            )
+                                        } else if (showDonations) {
+                                            BackHandler { showDonations = false }
+                                            DonationsScreen(
+                                                viewModel = donationsViewModel,
+                                                onBack = { showDonations = false }
                                             )
                                         } else if (showPayouts) {
                                             BackHandler { showPayouts = false }
@@ -554,6 +571,13 @@ fun HoDoWoApp(
                                                 onOpenSales = { showSales = true },
                                                 onOpenPayouts = { showPayouts = true },
                                                 onOpenSettings = { showSettings = true },
+                                                efficiencyViewModel = efficiencyViewModel,
+                                                onOpenDonations = { showDonations = true },
+                                                onOpenBetterModels = { category ->
+                                                    productViewModel.searchFor(category)
+                                                    currentTab = AppNavTab.MARKET
+                                                    showMarketplaceSearch = true
+                                                },
                                                 onPostProduct = {
                                                     currentTab = AppNavTab.MARKET
                                                     showPostProduct = true
@@ -766,6 +790,7 @@ fun HoDoWoApp(
                                         showOrders = false
                                         showSales = false
                                         showPayouts = false
+                                        showDonations = false
                                         showOrderConfirmation = false
                                         showCart = false
                                         showMessages = false

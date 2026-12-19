@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appliance efficiency card and dialog (#22). -->
+<resources>
+    <string name="efficiency_title">Eficiencia energética</string>
+    <string name="efficiency_loading">Consultando la etiqueta energética…</string>
+    <string name="efficiency_class_label">Clase energética</string>
+    <string name="efficiency_energy_class">Clase energética %1$s</string>
+    <string name="efficiency_annual_kwh">%1$s kWh al año</string>
+    <string name="efficiency_water">Agua: %1$s L por ciclo</string>
+    <string name="efficiency_noise">Ruido: %1$s dB</string>
+    <string name="efficiency_price_label">Precio por kWh (€)</string>
+    <string name="efficiency_yearly_cost">Coste anual estimado: %1$s</string>
+    <string name="efficiency_best_class">Mejor clase de esta categoría: %1$s</string>
+    <string name="efficiency_already_best">Este modelo ya tiene la mejor clase de su categoría.</string>
+    <string name="efficiency_see_better">Ver modelos mejores</string>
+    <string name="efficiency_no_data_title">Sin datos de etiqueta energética</string>
+    <string name="efficiency_no_data_body">No tenemos la etiqueta energética de este modelo, así que no mostramos cifras estimadas.</string>
+    <string name="efficiency_error_title">Datos de eficiencia no disponibles</string>
+    <string name="efficiency_retry">Reintentar</string>
+    <string name="efficiency_close">Cerrar</string>
+    <string name="efficiency_card_summary">%1$s kWh/año · ≈ %2$s/año</string>
+    <string name="efficiency_card_no_data">Sin datos de etiqueta energética</string>
+    <string name="efficiency_card_unavailable">Datos de eficiencia no disponibles</string>
+</resources>

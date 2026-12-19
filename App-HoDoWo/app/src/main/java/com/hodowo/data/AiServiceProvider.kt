@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hodowo.BuildConfig
+import com.hodowo.viewmodel.ApplianceEfficiencyViewModel
 import com.hodowo.viewmodel.CartViewModel
+import com.hodowo.viewmodel.DonationsViewModel
 import com.hodowo.viewmodel.PayoutsViewModel
 import com.hodowo.viewmodel.SalesViewModel
 import com.hodowo.viewmodel.ChatViewModel
@@ -105,6 +107,20 @@ object AiServiceProvider {
         val backendUrl = BuildConfig.BACKEND_URL
         if (backendUrl.isBlank()) UnavailablePayoutsService
         else RemotePayoutsService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
+    /** "Support us": one-off donations (#20). */
+    val donationsService: DonationsService by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) UnavailableDonationsService
+        else RemoteDonationsService(backendUrl, FirebaseTokenProvider()::token)
+    }
+
+    /** Energy efficiency and running cost of an appliance model (#22). */
+    val applianceEfficiencyService: ApplianceEfficiencyService by lazy {
+        val backendUrl = BuildConfig.BACKEND_URL
+        if (backendUrl.isBlank()) UnavailableApplianceEfficiencyService
+        else RemoteApplianceEfficiencyService(backendUrl, FirebaseTokenProvider()::token)
     }
 
     /** "My sales": the seller's sold listings with label and drop-off. */
@@ -406,6 +422,28 @@ object AiServiceProvider {
         viewModelFactory {
             initializer {
                 MyListingsViewModel(service = listingsService)
+            }
+        }
+
+    /** Factory that builds [DonationsViewModel] (#20) with the Stripe publishable test key. */
+    fun donationsViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                DonationsViewModel(
+                    service = donationsService,
+                    publishableKey = BuildConfig.STRIPE_PUBLISHABLE_KEY
+                )
+            }
+        }
+
+    /** Factory that builds [ApplianceEfficiencyViewModel] (#22) with the stored tariff. */
+    fun applianceEfficiencyViewModelFactory(context: Context): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ApplianceEfficiencyViewModel(
+                    service = applianceEfficiencyService,
+                    priceStore = SharedPreferencesEfficiencyPriceStore(context.applicationContext)
+                )
             }
         }
 }

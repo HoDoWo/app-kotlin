@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appliance efficiency card and dialog (#22). -->
+<resources>
+    <string name="efficiency_title">Eficiència energètica</string>
+    <string name="efficiency_loading">Consultant l\'etiqueta energètica…</string>
+    <string name="efficiency_class_label">Classe energètica</string>
+    <string name="efficiency_energy_class">Classe energètica %1$s</string>
+    <string name="efficiency_annual_kwh">%1$s kWh a l\'any</string>
+    <string name="efficiency_water">Aigua: %1$s L per cicle</string>
+    <string name="efficiency_noise">Soroll: %1$s dB</string>
+    <string name="efficiency_price_label">Preu per kWh (€)</string>
+    <string name="efficiency_yearly_cost">Cost anual estimat: %1$s</string>
+    <string name="efficiency_best_class">Millor classe d\'aquesta categoria: %1$s</string>
+    <string name="efficiency_already_best">Aquest model ja té la millor classe de la seva categoria.</string>
+    <string name="efficiency_see_better">Veure models millors</string>
+    <string name="efficiency_no_data_title">Sense dades d\'etiqueta energètica</string>
+    <string name="efficiency_no_data_body">No tenim l\'etiqueta energètica d\'aquest model, per això no mostrem xifres estimades.</string>
+    <string name="efficiency_error_title">Dades d\'eficiència no disponibles</string>
+    <string name="efficiency_retry">Torna-ho a provar</string>
+    <string name="efficiency_close">Tanca</string>
+    <string name="efficiency_card_summary">%1$s kWh/any · ≈ %2$s/any</string>
+    <string name="efficiency_card_no_data">Sense dades d\'etiqueta energètica</string>
+    <string name="efficiency_card_unavailable">Dades d\'eficiència no disponibles</string>
+</resources>
