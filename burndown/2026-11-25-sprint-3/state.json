@@ -84,14 +84,14 @@
   "title": "Partner dashboard: company profile, sponsored products and performance"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q_Q": {
-  "c": 5.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 20,
   "title": "Support us / donations"
  },
  "PVTI_lADOFCkyKM4Bl88jzg-7q_4": {
-  "c": 6.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 22,
   "title": "Appliance efficiency and consumption data"
  },
@@ -306,14 +306,14 @@
   "title": "Partner accounts API: profile, approval status and partner roles"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgjRc": {
-  "c": 6.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 96,
   "title": "Sponsored campaigns API: date ranges, budgets and ranking by active campaigns"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgjiI": {
-  "c": 5.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 97,
   "title": "Sponsored performance statistics: event ingestion, daily aggregation and partner stats API"
  },
@@ -324,8 +324,8 @@
   "title": "Sponsored product impression and click events"
  },
  "PVTI_lADOFCkyKM4Bl88jzhNgkP4": {
-  "c": 3.0,
-  "done": false,
+  "c": 0.0,
+  "done": true,
   "issue": 277,
   "title": "OWASP ZAP security scan of the Sprint 3 endpoints"
  }
