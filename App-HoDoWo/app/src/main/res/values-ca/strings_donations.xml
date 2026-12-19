@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support us: one-off donations (#20). -->
+<resources>
+    <string name="donations_title">Dona suport a HoDoWo</string>
+    <string name="donations_intro_body">HoDoWo és gratuït. Una donació puntual ajuda a pagar els servidors, la IA i els manuals de reparació.</string>
+    <string name="donations_amount_title">Tria una quantitat</string>
+    <string name="donations_amount_preset">%1$d €</string>
+    <string name="donations_amount_label">Quantitat en euros (1–500)</string>
+    <string name="donations_invalid_amount">Introdueix una quantitat entre 1 € i 500 €</string>
+    <string name="donations_donate">Donar %1$s</string>
+    <string name="donations_donate_generic">Donar</string>
+    <string name="donations_secure">El pagament el gestiona Stripe. HoDoWo no veu mai les dades de la teva targeta.</string>
+    <string name="donations_history_title">Les teves donacions</string>
+    <string name="donations_history_empty">Encara no has donat. Qualsevol aportació ajuda.</string>
+    <string name="donations_history_loading">Carregant les teves donacions…</string>
+    <string name="donations_history_error">No s\'han pogut carregar les teves donacions.</string>
+    <string name="donations_retry">Torna-ho a provar</string>
+    <string name="donations_thanks_title">Gràcies!</string>
+    <string name="donations_thanks_body">La teva donació de %1$s ajuda a mantenir HoDoWo en marxa.</string>
+    <string name="donations_close">Tanca</string>
+    <string name="donations_preparing">Iniciant el pagament…</string>
+    <string name="donations_not_configured">Les donacions no estan disponibles en aquesta versió.</string>
+    <string name="donations_cancelled">Donació cancel·lada. No s\'ha cobrat res.</string>
+    <string name="donations_failed">No s\'ha pogut completar la donació.</string>
+    <string name="donations_start_failed">No s\'ha pogut iniciar la donació, comprova la connexió.</string>
+    <string name="donations_status_paid">Pagada</string>
+    <string name="donations_status_pending">Pendent</string>
+    <string name="donations_status_failed">Fallida</string>
+    <string name="donations_profile_title">Dona\'ns suport</string>
+    <string name="donations_profile_body">Fes una donació puntual a HoDoWo</string>
+    <string name="donations_open">Obre Dona\'ns suport</string>
+</resources>

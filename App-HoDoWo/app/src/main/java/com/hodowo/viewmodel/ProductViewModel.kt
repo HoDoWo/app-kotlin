@@ -81,6 +81,14 @@ class ProductViewModel(
 
     // ---------- filters ----------
 
+    /** Searches for [query] at once, e.g. "See better models" from the efficiency dialog (#22). */
+    fun searchFor(query: String) {
+        queryJob?.cancel()
+        val trimmed = query.trim()
+        recentSearches.add(trimmed)
+        update { copy(query = trimmed) }
+    }
+
     /** Waits for the user to stop typing, then searches. */
     fun onQueryChanged(query: String) {
         queryJob?.cancel()

@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hodowo.data.AuthManager
+import com.hodowo.data.DEFAULT_PRICE_PER_KWH
+import com.hodowo.viewmodel.ApplianceEfficiencyViewModel
+import com.hodowo.viewmodel.ApplianceRef
+import com.hodowo.viewmodel.EfficiencyResult
 import com.hodowo.ui.components.AppTopBar
 import com.hodowo.ui.components.NotificationIconButton
 import com.hodowo.ui.components.SettingsIconButton
@@ -81,6 +85,12 @@ fun ProfileScreen(
     onPostProduct: () -> Unit = {},
     /** Settings: appearance, accessibility and language (#210). */
     onOpenSettings: () -> Unit = {},
+    /** Energy efficiency of the owned appliances (#22). */
+    efficiencyViewModel: ApplianceEfficiencyViewModel? = null,
+    /** "Support us" one-off donations (#20). */
+    onOpenDonations: () -> Unit = {},
+    /** Opens the Market searching for better models of an efficiency category. */
+    onOpenBetterModels: (String) -> Unit = {},
     /** The login screen owns the session, so signing out here must show it again. */
     onSignedOut: () -> Unit = {}
 ) {
@@ -148,6 +158,8 @@ fun ProfileScreen(
     val bookmarkedGuides = chatState?.bookmarkedGuides ?: emptyList()
     val myListingsState = myListingsViewModel?.uiState?.collectAsState()?.value
     val listings = myListingsState?.listings ?: emptyList()
+    val efficiencyState = efficiencyViewModel?.uiState?.collectAsState()?.value
+    var efficiencyItem by remember { mutableStateOf<ApplianceItemData?>(null) }
 
     LaunchedEffect(isSignedIn) {
         if (isSignedIn) {
@@ -201,6 +213,18 @@ fun ProfileScreen(
             )
         }
         list
+    }
+
+    // Energy efficiency (#22): one lookup per registered model, kept in the ViewModel.
+    LaunchedEffect(isSignedIn, ownedAppliances.map { it.brand to it.model }) {
+        if (isSignedIn) {
+            val refs = ownedAppliances.mapNotNull { item ->
+                val brand = item.brand?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val model = item.model?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                ApplianceRef(brand = brand, model = model)
+            }
+            efficiencyViewModel?.load(refs)
+        }
     }
 
     Scaffold(
@@ -412,7 +436,10 @@ fun ProfileScreen(
                                 // Opens the appliance screen listing its related manuals
                                 viewModel?.openApplianceManuals(item.id, item.title, item.brand, item.model, item.isUserRegistered)
                                 onOpenApplianceManuals()
-                            }
+                            },
+                            efficiency = efficiencyState?.resultFor(item.brand, item.model),
+                            pricePerKwh = efficiencyState?.pricePerKwh ?: DEFAULT_PRICE_PER_KWH,
+                            onEfficiencyClick = { efficiencyItem = item }
                         )
                     }
                 }
@@ -585,6 +612,12 @@ fun ProfileScreen(
                         title = stringResource(R.string.payouts_title),
                         body = stringResource(R.string.profile_payouts_body),
                         onClick = onOpenPayouts
+                    )
+                    ProfileLinkCard(
+                        icon = Icons.Default.Favorite,
+                        title = stringResource(R.string.donations_profile_title),
+                        body = stringResource(R.string.donations_profile_body),
+                        onClick = onOpenDonations
                     )
                 }
                 // 5. ACCOUNT: signing out is a clear action at the end of the profile,
@@ -780,6 +813,26 @@ fun ProfileScreen(
         )
     }
 
+    // Energy efficiency details (#22).
+    efficiencyItem?.let { item ->
+        ApplianceEfficiencyDialog(
+            applianceTitle = item.title,
+            result = efficiencyState?.resultFor(item.brand, item.model),
+            pricePerKwh = efficiencyState?.pricePerKwh ?: DEFAULT_PRICE_PER_KWH,
+            onPriceChanged = { efficiencyViewModel?.onPriceChanged(it) },
+            onRetry = {
+                val brand = item.brand?.takeIf { it.isNotBlank() }
+                val model = item.model?.takeIf { it.isNotBlank() }
+                if (brand != null && model != null) efficiencyViewModel?.retry(ApplianceRef(brand, model))
+            },
+            onOpenBetterModels = { category ->
+                efficiencyItem = null
+                onOpenBetterModels(category)
+            },
+            onDismiss = { efficiencyItem = null }
+        )
+    }
+
 }
 
 /** Shared by Profile (bookmarks) and ApplianceManualsScreen. [onRemove] null = no Remove button. */
@@ -891,7 +944,10 @@ fun ApplianceCard(
     manualCount: String,
     subtitle: String,
     badgeColor: Color,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    efficiency: EfficiencyResult? = null,
+    pricePerKwh: Double = DEFAULT_PRICE_PER_KWH,
+    onEfficiencyClick: () -> Unit = {}
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -971,6 +1027,12 @@ fun ApplianceCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
+                    )
+                    EfficiencyCardLine(
+                        efficiency = efficiency,
+                        pricePerKwh = pricePerKwh,
+                        onClick = onEfficiencyClick,
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
             }

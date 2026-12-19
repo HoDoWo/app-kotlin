@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Support us: one-off donations (#20). -->
+<resources>
+    <string name="donations_title">Support HoDoWo</string>
+    <string name="donations_intro_body">HoDoWo is free. A one-off donation helps pay for the servers, the AI and the repair manuals.</string>
+    <string name="donations_amount_title">Choose an amount</string>
+    <string name="donations_amount_preset">%1$d €</string>
+    <string name="donations_amount_label">Amount in euros (1–500)</string>
+    <string name="donations_invalid_amount">Enter an amount between 1 € and 500 €</string>
+    <string name="donations_donate">Donate %1$s</string>
+    <string name="donations_donate_generic">Donate</string>
+    <string name="donations_secure">Payment is handled by Stripe. HoDoWo never sees your card details.</string>
+    <string name="donations_history_title">Your donations</string>
+    <string name="donations_history_empty">You have not donated yet. Every contribution helps.</string>
+    <string name="donations_history_loading">Loading your donations…</string>
+    <string name="donations_history_error">Could not load your donations.</string>
+    <string name="donations_retry">Retry</string>
+    <string name="donations_thanks_title">Thank you!</string>
+    <string name="donations_thanks_body">Your donation of %1$s helps keep HoDoWo running.</string>
+    <string name="donations_close">Close</string>
+    <string name="donations_preparing">Starting payment…</string>
+    <string name="donations_not_configured">Donations are not available in this build.</string>
+    <string name="donations_cancelled">Donation cancelled. Nothing was charged.</string>
+    <string name="donations_failed">The donation could not be completed.</string>
+    <string name="donations_start_failed">Could not start the donation, check your connection.</string>
+    <string name="donations_status_paid">Paid</string>
+    <string name="donations_status_pending">Pending</string>
+    <string name="donations_status_failed">Failed</string>
+    <string name="donations_profile_title">Support us</string>
+    <string name="donations_profile_body">Make a one-off donation to HoDoWo</string>
+    <string name="donations_open">Open Support us</string>
+</resources>
