@@ -1,6 +1,6 @@
 # Earned Value – HoDoWo
 
-Status on **2026-12-24** (generated 2026-12-24 12:30 UTC).
+Status on **2026-12-25** (generated 2026-12-25 12:16 UTC).
 
 | KPI | Name | Formula | Sprint 0 | Sprint 1 | Sprint 2 | Sprint 3 (current) | Cumulative | Hours (cumulative) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -41,7 +41,7 @@ A finished Sprint ends with SPI 1.00 once all its items are Done: "SPI (end)" co
 ## Inputs
 
 - BAC: 9,879 € (total cost estimated in Sprint 0), 440 h planned for the whole project; each Sprint's budget is its baseline hours / 440 h × BAC.
-- % planned: 440.0 h of the Sprint 0 baseline by 2026-12-24 → 100.0%.
+- % planned: 440.0 h of the Sprint 0 baseline by 2026-12-25 → 100.0%.
 - % completed (per Sprint): estimated hours of the items in Done / estimated hours of all the items of the Sprint. Overall 440.0 h of the baseline earned → 100.0%.
 - AC: 512.2 h spent × 20 €/h + 181 € of services.
 - Hypothetical costs: the team uses free tiers and pays nothing. Each service counts with the price planned in Sprint 0 from the date it is used.
