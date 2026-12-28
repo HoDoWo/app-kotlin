@@ -469,6 +469,14 @@ fun HoDoWoApp(
                                                 showMessages = false
                                                 currentTab = AppNavTab.MARKET
                                                 selectedMarketProduct = part.toMarketplaceProduct()
+                                            },
+                                            // Product recommended by the chat for a shopping request:
+                                            // its Product Detail page, in the marketplace tab.
+                                            onOpenRecommendedProduct = { product ->
+                                                showCart = false
+                                                showMessages = false
+                                                currentTab = AppNavTab.MARKET
+                                                selectedMarketProduct = product
                                             }
                                         )
                                     }

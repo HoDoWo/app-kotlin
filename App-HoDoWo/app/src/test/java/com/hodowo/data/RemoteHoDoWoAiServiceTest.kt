@@ -573,4 +573,35 @@ class RemoteHoDoWoAiServiceTest {
         assertEquals("POST", request.method)
         assertTrue(request.getHeader("Content-Type")?.contains("multipart/form-data") == true)
     }
+
+    @Test
+    fun streamAnswerEventsReadsRecommendedProducts() = runTest {
+        val sseResponse = """
+            event: response
+            data: {"reply": "Here are some options", "recommended_products": [{"id": "p1", "title": "Bosch slim dishwasher", "price": 549.0, "listing_kind": "appliance", "condition": "new", "type": "new", "image_urls": ["https://x.test/p.jpg"]}]}
+            
+        """.trimIndent()
+        mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody(sseResponse))
+
+        val events = service.streamAnswerEvents("i need a small dishwasher", null, null, emptyList()).toList()
+
+        val response = events.single() as ChatStreamEvent.Response
+        assertEquals("Here are some options", response.fullText)
+        assertEquals(1, response.recommendations.size)
+        assertEquals("p1", response.recommendations.single().id)
+        assertEquals(549.0, response.recommendations.single().price, 0.001)
+        assertEquals("https://x.test/p.jpg", response.recommendations.single().imageUrl)
+    }
+
+    @Test
+    fun streamAnswerEventsWithoutRecommendationsHaveAnEmptyList() = runTest {
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200).setBody("event: response\ndata: {\"reply\": \"ok\"}\n\n")
+        )
+
+        val events = service.streamAnswerEvents("Hello", null, null, emptyList()).toList()
+
+        val response = events.single() as ChatStreamEvent.Response
+        assertTrue(response.recommendations.isEmpty())
+    }
 }

@@ -210,6 +210,7 @@ object ChatJson {
             .put("feedback_comment", message.feedbackComment ?: JSONObject.NULL)
             .put("is_bookmarked", message.isBookmarked)
             .put("guide", message.manualGuide?.let(ManualJson::guideToJson) ?: JSONObject.NULL)
+            .put("recommended_products", marketplaceProductsToJson(message.recommendedProducts))
 
     private fun messageFromJson(item: JSONObject): Message? {
         if (!item.has("id")) return null
@@ -224,7 +225,8 @@ object ChatJson {
             feedback = item.textOrNull("feedback")?.let { name -> Feedback.entries.firstOrNull { it.name == name } },
             feedbackComment = item.textOrNull("feedback_comment"),
             manualGuide = item.optJSONObject("guide")?.let(ManualJson::guideFromJson),
-            isBookmarked = item.optBoolean("is_bookmarked")
+            isBookmarked = item.optBoolean("is_bookmarked"),
+            recommendedProducts = parseMarketplaceProducts(item.optJSONArray("recommended_products"))
         )
     }
 }

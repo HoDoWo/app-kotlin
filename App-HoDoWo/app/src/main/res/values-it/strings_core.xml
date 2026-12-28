@@ -183,4 +183,5 @@
         <item quantity="one">Comandi rilevati (%d)</item>
         <item quantity="other">Comandi rilevati (%d)</item>
     </plurals>
+    <string name="chat_recommended_products">Prodotti consigliati</string>
 </resources>

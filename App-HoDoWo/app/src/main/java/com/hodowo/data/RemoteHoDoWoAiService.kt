@@ -307,6 +307,10 @@ class RemoteHoDoWoAiService(
                                 val isManual = json.optBoolean("is_manual", false)
                                 val manualId = json.textOrNull("manual_id")
 
+                                val recommendations = parseMarketplaceProducts(
+                                    json.optJSONArray("recommended_products")
+                                )
+
                                 val manualGuide = if (isManual) {
                                     val stepsArray = json.optJSONArray("steps")
                                     val steps = mutableListOf<com.hodowo.viewmodel.ManualStep>()
@@ -339,7 +343,14 @@ class RemoteHoDoWoAiService(
                                 } else null
 
                                 answered = true
-                                emit(com.hodowo.viewmodel.ChatStreamEvent.Response(reply, manualGuide, imageUrl))
+                                emit(
+                                    com.hodowo.viewmodel.ChatStreamEvent.Response(
+                                        reply,
+                                        manualGuide,
+                                        imageUrl,
+                                        recommendations
+                                    )
+                                )
                             }
                             "error" -> {
                                 // The backend reports its failures as an "error" event:

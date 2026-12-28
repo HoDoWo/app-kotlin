@@ -559,7 +559,7 @@ private fun ResultList(
 
 /** A result: photo, type badge, sponsored label, title, who sells it, rating (if any) and price. */
 @Composable
-private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> Unit) {
+internal fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: (() -> Unit)? = null) {
     val kind = product.kind()
     Surface(
         onClick = onOpen,
@@ -673,19 +673,21 @@ private fun ResultCard(product: Product, onOpen: () -> Unit, onAddToCart: () -> 
                             color = OnSurface,
                             modifier = Modifier.weight(1f)
                         )
-                        Surface(
-                            onClick = onAddToCart,
-                            shape = RoundedCornerShape(10.dp),
-                            color = SearchPrimary,
-                            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.AddShoppingCart,
-                                    contentDescription = stringResource(R.string.common_add_to_cart),
-                                    tint = OnPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                        if (onAddToCart != null) {
+                            Surface(
+                                onClick = onAddToCart,
+                                shape = RoundedCornerShape(10.dp),
+                                color = SearchPrimary,
+                                modifier = Modifier.minimumInteractiveComponentSize().size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.AddShoppingCart,
+                                        contentDescription = stringResource(R.string.common_add_to_cart),
+                                        tint = OnPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
