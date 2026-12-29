@@ -9,6 +9,7 @@ import com.hodowo.data.AiQuotaExceededException
 import com.hodowo.data.AiQuotaStore
 import com.hodowo.data.AuthManager
 import com.hodowo.data.FirebaseRepository
+import com.hodowo.data.MarketplaceProduct
 import com.hodowo.data.ProfilePhotoStore
 import com.hodowo.data.RemoteAiQuotaService
 import kotlinx.coroutines.CancellationException
@@ -113,7 +114,10 @@ data class Message(
     val manualGuide: ManualGuide? = null,
 
     /** True if user bookmarked this manual guide. */
-    val isBookmarked: Boolean = false
+    val isBookmarked: Boolean = false,
+
+    /** Marketplace products the chat recommends for a shopping request; empty otherwise. */
+    val recommendedProducts: List<MarketplaceProduct> = emptyList()
 )
 
 /**
@@ -201,7 +205,8 @@ sealed class ChatStreamEvent {
     data class Response(
         val fullText: String,
         val manualGuide: ManualGuide? = null,
-        val imageUrl: String? = null
+        val imageUrl: String? = null,
+        val recommendations: List<MarketplaceProduct> = emptyList()
     ) : ChatStreamEvent()
 }
 
@@ -239,7 +244,9 @@ data class ChatUiState(
     val error: String? = null
 ) {
     val isWaitingForAnswer: Boolean
-        get() = isSending && messages.none { it.isStreaming && (!it.text.isNullOrBlank() || it.manualGuide != null) }
+        get() = isSending && messages.none {
+            it.isStreaming && (!it.text.isNullOrBlank() || it.manualGuide != null || it.recommendedProducts.isNotEmpty())
+        }
 }
 
 /**
@@ -1116,7 +1123,12 @@ class ChatViewModel(
                             appendToMessage(answerId, event.token)
                         }
                         is ChatStreamEvent.Response -> {
-                            setFinalMessageContent(answerId, event.fullText, event.manualGuide)
+                            setFinalMessageContent(
+                                answerId,
+                                event.fullText,
+                                event.manualGuide,
+                                event.recommendations
+                            )
                             // If guide was returned, persist it to Firebase
                             event.manualGuide?.let { guide ->
                                 _uiState.update { currentState ->
@@ -1170,13 +1182,19 @@ class ChatViewModel(
         }
     }
 
-    private fun setFinalMessageContent(id: Long, text: String, manualGuide: ManualGuide?) {
+    private fun setFinalMessageContent(
+        id: Long,
+        text: String,
+        manualGuide: ManualGuide?,
+        recommendedProducts: List<MarketplaceProduct> = emptyList()
+    ) {
         _uiState.value = _uiState.value.copy(
             messages = _uiState.value.messages.map { current ->
                 if (current.id == id) {
                     current.copy(
                         text = if (current.text.isNullOrBlank()) text else current.text,
-                        manualGuide = manualGuide ?: current.manualGuide
+                        manualGuide = manualGuide ?: current.manualGuide,
+                        recommendedProducts = recommendedProducts.ifEmpty { current.recommendedProducts }
                     )
                 } else {
                     current
@@ -1222,7 +1240,7 @@ class ChatViewModel(
         val message = messages.firstOrNull { it.id == id } ?: return
 
         _uiState.value = _uiState.value.copy(
-            messages = if (message.text.isNullOrBlank() && message.manualGuide == null) {
+            messages = if (message.text.isNullOrBlank() && message.manualGuide == null && message.recommendedProducts.isEmpty()) {
                 messages.filterNot { it.id == id }
             } else {
                 messages.map { current ->

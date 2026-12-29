@@ -75,6 +75,7 @@ import com.hodowo.ui.theme.Outline
 import com.hodowo.ui.theme.Primary
 import com.hodowo.ui.theme.SurfaceContainerHigh
 import com.hodowo.ui.theme.SurfaceContainerLowest
+import com.hodowo.data.MarketplaceProduct
 import com.hodowo.viewmodel.ChatViewModel
 import com.hodowo.viewmodel.Feedback
 import com.hodowo.viewmodel.Message
@@ -90,7 +91,9 @@ fun ChatScreen(
     onOpenCamera: () -> Unit,
     onOpenAuth: () -> Unit,
     /** "Buy part" of the part suggested by a diagnosis (#149). */
-    onBuyPart: (SuggestedPart) -> Unit = {}
+    onBuyPart: (SuggestedPart) -> Unit = {},
+    /** Opens the Product Detail of a product the chat recommends for a shopping request. */
+    onOpenRecommendedProduct: (MarketplaceProduct) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
@@ -290,7 +293,8 @@ fun ChatScreen(
                                 },
                                 onToggleBookmark = { viewModel.toggleBookmark(message.id) },
                                 onImageClick = { url -> fullscreenImageUrl = url },
-                                onBuyPart = onBuyPart
+                                onBuyPart = onBuyPart,
+                                onOpenRecommendedProduct = onOpenRecommendedProduct
                             )
                         }
                     }

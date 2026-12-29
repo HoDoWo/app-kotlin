@@ -262,4 +262,42 @@ class FileChatHistoryStoreTest {
         assertEquals(100L, kept.last().id)
         assertTrue(kept.size < 100)
     }
+
+    @Test
+    fun recommendedProductsAreKeptWithTheChat() = runTest {
+        val store = FileChatHistoryStore(folder.root)
+        val product = MarketplaceProduct(
+            id = "p-bosch-small",
+            title = "Bosch Serie 2 slim dishwasher 45 cm",
+            description = "Compact dishwasher",
+            type = "new",
+            condition = "new",
+            price = 549.0,
+            sellerName = "NordHome",
+            partnerName = "NordHome",
+            imageUrl = "https://x.test/small.jpg",
+            category = "dishwasher",
+            brand = "Bosch",
+            model = "SMS2HTW01E",
+            isPart = false,
+            compatibility = com.hodowo.viewmodel.PartCompatibility.UNKNOWN
+        )
+        val saved = chat("c1", 1_000).copy(
+            messages = listOf(
+                Message(id = 1, text = "i need a small bosch dishwasher", isUser = true, timestamp = 1_000),
+                Message(
+                    id = 2,
+                    text = "Here are some options",
+                    isUser = false,
+                    timestamp = 1_000,
+                    recommendedProducts = listOf(product)
+                )
+            )
+        )
+
+        store.save("user-1", saved)
+
+        assertEquals(saved, store.load("user-1").single())
+        assertEquals(saved, ChatJson.chatFromJson(org.json.JSONObject(ChatJson.compactChat(saved))))
+    }
 }

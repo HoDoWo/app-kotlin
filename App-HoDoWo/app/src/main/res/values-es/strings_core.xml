@@ -182,4 +182,5 @@
         <item quantity="one">Mandos detectados (%d)</item>
         <item quantity="other">Mandos detectados (%d)</item>
     </plurals>
+    <string name="chat_recommended_products">Productos recomendados</string>
 </resources>

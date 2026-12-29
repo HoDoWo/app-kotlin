@@ -459,54 +459,6 @@ class RemoteMarketplaceService(
         throw IOException("Invalid server response", e)
     }
 
-    private fun parseMarketplaceProduct(item: JSONObject): MarketplaceProduct {
-        val rawPrice = if (item.has("price") && !item.isNull("price")) {
-            item.optDouble("price", 0.0)
-        } else if (item.has("price_cents")) {
-            item.optLong("price_cents", 0) / 100.0
-        } else 0.0
-
-        val origPrice = if (item.has("original_price") && !item.isNull("original_price")) {
-            item.optDouble("original_price")
-        } else null
-
-        val conditionVal = item.optString("condition", "used-good")
-        // A partner product has no listing_kind: it is a part only when the backend says so.
-        val kind = item.textOrNull("listing_kind") ?: item.textOrNull("item_type")
-        val isPartVal = if (kind != null) kind == "part" else item.optString("type") == "part"
-        val isRefurbishedVal = conditionVal.contains("refurbished", ignoreCase = true)
-
-        val imageUrl = item.optJSONArray("image_urls")?.optString(0)?.takeIf { it.isNotBlank() }
-            ?: item.textOrNull("image_url")
-
-        return MarketplaceProduct(
-            id = item.optString("id"),
-            title = item.optString("title").ifBlank { item.optString("name", "Marketplace item") },
-            description = item.textOrNull("description").orEmpty(),
-            type = item.optString("type", if (isPartVal) "part" else "appliance"),
-            condition = conditionVal,
-            price = rawPrice,
-            originalPrice = origPrice,
-            discountPercent = if (item.has("discount_percent") && !item.isNull("discount_percent")) item.optInt("discount_percent") else null,
-            sellerName = item.textOrNull("seller_name") ?: "Community seller",
-            partnerName = item.textOrNull("partner_name"),
-            sponsored = item.optBoolean("sponsored", false),
-            campaignId = item.textOrNull("campaign") ?: item.textOrNull("campaign_id"),
-            imageUrl = imageUrl,
-            category = item.textOrNull("category"),
-            brand = item.textOrNull("brand"),
-            model = item.textOrNull("model"),
-            partNumber = item.textOrNull("part_number"),
-            rating = item.optDouble("rating", 0.0).takeUnless { it.isNaN() } ?: 0.0,
-            reviewCount = item.optInt("review_count", 0),
-            distanceKm = if (item.has("distance_km") && !item.isNull("distance_km")) item.optDouble("distance_km") else null,
-            warrantyInfo = item.textOrNull("warranty_info"),
-            isPart = isPartVal,
-            isRefurbished = isRefurbishedVal,
-            compatibility = parseProductCompatibility(item)
-        )
-    }
-
     private fun filterProducts(
         list: List<MarketplaceProduct>,
         query: String,
@@ -547,16 +499,6 @@ class RemoteMarketplaceService(
                 item.price <= maxPrice
             }
             matchQuery && matchType && matchCondition && matchBrand && matchPrice
-        }
-    }
-
-    /** `compatible: true | false | null`; anything else (or nothing) is unknown, never "fits". */
-    private fun parseProductCompatibility(item: JSONObject): PartCompatibility {
-        if (item.isNull("compatible")) return PartCompatibility.UNKNOWN
-        return when (item.opt("compatible")) {
-            true -> PartCompatibility.FITS
-            false -> PartCompatibility.DOES_NOT_FIT
-            else -> PartCompatibility.UNKNOWN
         }
     }
 

@@ -3,6 +3,7 @@ package com.hodowo.viewmodel
 import android.net.Uri
 import com.hodowo.data.AuthManager
 import com.hodowo.data.FirebaseRepository
+import com.hodowo.data.MarketplaceProduct
 import com.hodowo.data.RemoteAiQuotaService
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -772,6 +773,66 @@ class ChatViewModelTest {
         val answeredMsg = Message(id = 1L, text = "Hello", isUser = false, isStreaming = true)
         val answeredState = ChatUiState(isSending = true, messages = listOf(answeredMsg))
         assertFalse(answeredState.isWaitingForAnswer)
+    }
+
+    @Test
+    fun recommendationsFromTheAnswerAreKeptOnTheMessage() = runTest(dispatcher) {
+        val product = MarketplaceProduct(
+            id = "p1",
+            title = "Bosch slim dishwasher",
+            description = "",
+            price = 549.0,
+            isPart = false
+        )
+        service.streamEvents = flow {
+            emit(ChatStreamEvent.Response("Here are some options", null, null, listOf(product)))
+        }
+
+        viewModel.sendTextMessage("i need a small bosch dishwasher")
+        advanceUntilIdle()
+
+        val answer = viewModel.uiState.value.messages.last()
+        assertEquals("Here are some options", answer.text)
+        assertEquals(listOf(product), answer.recommendedProducts)
+        assertFalse(answer.isStreaming)
+    }
+
+    @Test
+    fun anAnswerWithOnlyRecommendationsIsNotDropped() = runTest(dispatcher) {
+        val product = MarketplaceProduct(
+            id = "p1",
+            title = "Bosch slim dishwasher",
+            description = "",
+            isPart = false
+        )
+        service.streamEvents = flow {
+            emit(ChatStreamEvent.Response("", null, null, listOf(product)))
+        }
+
+        viewModel.sendTextMessage("recommend me something")
+        advanceUntilIdle()
+
+        val answer = viewModel.uiState.value.messages.last()
+        assertEquals(listOf(product), answer.recommendedProducts)
+        assertFalse(answer.isStreaming)
+    }
+
+    @Test
+    fun aStreamingMessageWithRecommendationsIsNoLongerWaitingForTheAnswer() {
+        val product = MarketplaceProduct(
+            id = "p1",
+            title = "Bosch slim dishwasher",
+            description = "",
+            isPart = false
+        )
+        val state = ChatUiState(
+            isSending = true,
+            messages = listOf(
+                Message(id = 1L, isUser = false, isStreaming = true, recommendedProducts = listOf(product))
+            )
+        )
+
+        assertFalse(state.isWaitingForAnswer)
     }
 
     @Test

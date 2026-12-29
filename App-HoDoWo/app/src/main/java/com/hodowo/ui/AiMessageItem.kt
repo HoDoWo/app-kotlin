@@ -21,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hodowo.data.MarketplaceProduct
+import com.hodowo.data.toProduct
 import com.hodowo.ui.theme.PrimaryContainer
 import com.hodowo.viewmodel.Message
 import com.hodowo.viewmodel.SuggestedPart
@@ -42,7 +45,8 @@ fun AiMessageItem(
     onDislike: () -> Unit,
     onToggleBookmark: () -> Unit,
     onImageClick: (String) -> Unit = {},
-    onBuyPart: (SuggestedPart) -> Unit = {}
+    onBuyPart: (SuggestedPart) -> Unit = {},
+    onOpenRecommendedProduct: (MarketplaceProduct) -> Unit = {}
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -88,6 +92,26 @@ fun AiMessageItem(
                     onLike = onLike,
                     onDislike = onDislike
                 )
+            }
+
+            if (message.recommendedProducts.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.chat_recommended_products),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    message.recommendedProducts.forEach { product ->
+                        ResultCard(
+                            product = product.toProduct(),
+                            onOpen = { onOpenRecommendedProduct(product) },
+                            onAddToCart = null
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(2.dp))

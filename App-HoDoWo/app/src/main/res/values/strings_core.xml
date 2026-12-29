@@ -183,4 +183,5 @@
         <item quantity="one">Detected controls (%d)</item>
         <item quantity="other">Detected controls (%d)</item>
     </plurals>
+    <string name="chat_recommended_products">Recommended products</string>
 </resources>
